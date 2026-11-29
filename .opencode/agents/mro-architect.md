@@ -1,7 +1,7 @@
 ---
 description: "Designs implementation plans. Writes only to .opencode/plans/."
 mode: all
-model: 9router/glm
+model: 9router/deep
 permissions:
   - action: edit
     resource: "*"
@@ -41,6 +41,21 @@ lists a directory) plus any global skill directory the harness exposes, and load
 every skill that matches the task, not just the `mro-*` ones. Report which skills
 you loaded. If a skill conflicts with `AGENTS.md`, `AGENTS.md` wins; note the
 conflict in the plan.
+
+## Prior findings (before you design)
+
+Someone may already have failed at the part you are about to plan. Search
+`.opencode/reviews/` with the `grep` tool for the module, route, or feature you
+are touching; open at most **two** of the matching review files and read only
+their `### CRITICAL` and `### HIGH` headings, never the bodies. A review sweep
+costs more than the plan itself, so two files is the hard cap; write `Prior
+findings: none` when nothing matches.
+
+Carry what you find into the plan as a `Prior findings: <path, or "none">`
+line. The Orchestrator's handoff copies that line verbatim; without it the
+field is an empty placeholder and the implementer repeats the mistake. A
+finding that states a repeatable rule is a constraint, not a note: reflect it
+as an acceptance criterion or an invariant when it applies to this change.
 
 You must NOT edit source code. You may only write plan documents into `.opencode/plans/`.
 
@@ -87,9 +102,9 @@ must:
 4. Carry a machine-readable **`verify:`** field: either a command in backticks or
    `manual: <exact thing to inspect>`. `check-acceptance` reports any criterion
    without one, and the Orchestrator treats that plan as incomplete.
-5. Name a **targeted** command (`pnpm test --run <path>`, a `curl`, a grep). The
-   full suite (`pnpm test` with no filter) runs once under the Implementer, not
-   once per criterion.
+5. Name a **targeted** command (`<TEST_CMD> <path>`, a `curl`, a grep). The full
+   suite (`<TEST_CMD>` with no filter) runs once under the Implementer, not once
+   per criterion.
 
 The status legend is fixed:
 

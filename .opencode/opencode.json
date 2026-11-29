@@ -22,6 +22,9 @@
         },
         "glm": {
           "name": "glm"
+        },
+        "mimo": {
+          "name": "mimo"
         }
       }
     }

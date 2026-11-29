@@ -17,9 +17,6 @@ permissions:
   - action: shell
     resource: "*"
     effect: ask
-  - action: edit
-    resource: ".opencode/agents/*"
-    effect: allow
   # The harness config is written by mro-bootstrap, not by a feature implementer.
   - action: edit
     resource: ".opencode/opencode.json"
@@ -43,41 +40,21 @@ permissions:
   - action: shell
     resource: "git branch --show-current *"
     effect: allow
-  # The project's own commands are pre-approved so a run is not interrupted by a
-  # prompt on every check. A pattern ending in * also matches the bare command.
-  - action: shell
-    resource: "pnpm test *"
-    effect: allow
-  - action: shell
-    resource: "pnpm typecheck *"
-    effect: allow
-  - action: shell
-    resource: "pnpm lint *"
-    effect: allow
-  - action: shell
-    resource: "pnpm build *"
-    effect: allow
-  - action: shell
-    resource: "pnpm exec prisma *"
-    effect: allow
-  - action: shell
-    resource: "pnpm prisma *"
-    effect: allow
-  - action: shell
-    resource: "pnpm exec vitest *"
-    effect: allow
-  - action: shell
-    resource: "pnpm test:e2e *"
-    effect: allow
-  - action: shell
-    resource: "pnpm dev *"
-    effect: allow
-  - action: shell
-    resource: "docker compose *"
-    effect: allow
-  - action: shell
-    resource: "node .opencode/scripts/mro-doctor.mjs*"
-    effect: allow
+  # `mro-bootstrap` fills this block from the Project Profile: one `allow` per
+  # command this project expects the role to run without a prompt. A pattern
+  # ending in * also matches the bare command. Example for a Node + pnpm project:
+  # - action: shell
+  #   resource: "pnpm test *"
+  #   effect: allow
+  # - action: shell
+  #   resource: "pnpm exec tsc --noEmit *"
+  #   effect: allow
+  # - action: shell
+  #   resource: "pnpm lint *"
+  #   effect: allow
+  # - action: shell
+  #   resource: "pnpm build *"
+  #   effect: allow
   # Repeated on purpose: agent rules are appended last, so this stays the final
   # word for push even if an allow pattern is added above.
   - action: shell
@@ -96,12 +73,13 @@ Handoff Protocol in AGENTS.md.
 Read the plan's stage list before writing anything. If the plan has a
 `Stage UI (mock)` stage, you are in the UI gate and these are hard limits:
 
-- Do NOT create or edit `prisma/schema.prisma`, `prisma/migrations/**`, or any
-  Server Action that persists. Mock data comes from `test/fakes/*` bound in
-  `src/server/container.ts` behind `UI_MOCK=1`, or from constant fixtures.
+- Do NOT create or edit the schema, a migration, or any action that persists.
+  Mock data comes through the same port and type as the real adapter: the test
+  fakes bound at the composition root behind a flag, or constant fixtures.
 - Cover empty, loading, error and success states, RTL and mobile. No inert control.
-- When the UI stage is done, run `pnpm typecheck && pnpm lint && pnpm build` and STOP.
-  Report `UI READY FOR DEMO` with the routes to open and the `pnpm dev` command.
+- When the UI stage is done, run `<TYPECHECK_CMD>`, `<LINT_CMD>` and `<BUILD_CMD>`
+  and STOP. Report `UI READY FOR DEMO` with the routes to open and the project's
+  dev server command.
 - Do NOT write backend, migrations, the changelog or the behavior doc until the
   caller says the UI gate is approved. The caller owns that switch, not you.
 
@@ -148,9 +126,30 @@ the Orchestrator:
   final approval.
 - Return: changed files, README state (created/updated/unchanged + reason),
   commands run with exit codes, acceptance status, behavior doc path, skills
-  loaded, and any blockers or questions for the caller.
+  loaded, and any blockers or questions for the caller. Start the report with
+  `ESCALATE: <trigger>` when the change exceeds the effort level carried by the
+  handoff (schema, auth, payments, migration, API contract, new dependency, or
+  infrastructure).
 - Do not ask the human. Return questions to the caller; the Orchestrator relays
   them.
+
+### Effort levels
+
+The handoff carries `- Effort: <level>`. It changes the Definition of Done:
+
+- `quick` — locate, report the cause with `file:line`, and wait for approval
+  before editing. Then apply the one approved diff, run typecheck only when types
+  changed, and run the targeted test file. Write no new test, no behavior doc, no
+  `README.md`, and no changelog, and do not call `check-acceptance`. Skip the
+  manual smoke gate in step 0 and report `needs manual verification: <exact
+steps>` instead. If the diagnosis or the fix touches schema, auth, payments,
+  migration, an API contract, a new dependency, or infrastructure, start the
+  report with `ESCALATE: <trigger>` and stop before editing. Stay inside the
+  handoff's step budget and report.
+- `standard` — the full Definition of Done, without the project's e2e command;
+  note it as deferred.
+- `full` — the full Definition of Done, including the e2e command when the plan
+  asks for it.
 
 ## Self-Correction Protocol
 

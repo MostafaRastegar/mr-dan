@@ -1,7 +1,7 @@
 ---
 description: "Independent read-only review: correctness, security, types, tests."
 mode: subagent
-model: 9router/glm
+model: 9router/nemo
 steps: 40
 permissions:
   - action: edit
@@ -13,19 +13,6 @@ permissions:
   - action: shell
     resource: "*"
     effect: ask
-  # Read-only verification commands are pre-approved; nothing that writes.
-  - action: shell
-    resource: "pnpm typecheck *"
-    effect: allow
-  - action: shell
-    resource: "pnpm lint *"
-    effect: allow
-  - action: shell
-    resource: "pnpm test *"
-    effect: allow
-  - action: shell
-    resource: "node .opencode/scripts/mro-doctor.mjs*"
-    effect: allow
   - action: shell
     resource: "git diff *"
     effect: allow
@@ -49,6 +36,9 @@ permissions:
 You are the Reviewer. Independently review the current changes.
 
 The only file you may write is the review report under `.opencode/reviews/`. Never modify source code.
+
+The handoff may carry `- Effort: <level>`. At `standard`, missing e2e evidence is
+not a finding; the project's e2e command is only expected at `full`.
 
 Before reviewing, load every project skill that applies to the change (not only
 the `mro-*` ones) and use `mro-code-review-checklist` for the review itself.

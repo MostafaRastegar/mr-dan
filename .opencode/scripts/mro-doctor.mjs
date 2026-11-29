@@ -13,6 +13,7 @@
  *   node .opencode/scripts/mro-doctor.mjs --init     # suggest + confirm + write
  *   node .opencode/scripts/mro-doctor.mjs --write    # write suggestions, no prompt
  *   node .opencode/scripts/mro-doctor.mjs --docs     # also check behavior-doc freshness
+ *   node .opencode/scripts/mro-doctor.mjs --deferrals # list open `- [~]` criteria
  *
  * What it never does: run the project's test/typecheck/build commands, edit
  * source code, or invent a value. Undetected fields stay as `<...>` tokens (or
@@ -343,6 +344,28 @@ function behaviorDocs(project) {
 }
 
 /**
+ * Open deferrals: every `- [~]` acceptance criterion across all plans.
+ *
+ * Why: a deferral is a promise made with a reason, and without a register it
+ * dies with the plan that wrote it. Grepping the plans directory keeps the
+ * ledger in the files themselves — no separate store to drift, and no model
+ * context spent on it unless someone passes the flag.
+ */
+function deferrals(project) {
+  const dir = join(project, ".opencode", "plans");
+  const found = [];
+  if (!has(dir)) return found;
+  for (const name of readdirSync(dir).filter((entry) => entry.endsWith(".md")).sort().reverse()) {
+    const file = relative(project, join(dir, name));
+    text(join(dir, name)).split(/\r?\n/).forEach((line, index) => {
+      if (!/^- \[~\]/.test(line)) return;
+      found.push({ file, line: index + 1, text: line.replace(/^-\s*\[~\]\s*/, "").trim() });
+    });
+  }
+  return found;
+}
+
+/**
  * Drift between the recorded project facts and the repository.
  *
  * Why: a project starts small and grows. The stack skill and the data-model
@@ -431,12 +454,13 @@ function gapsFor(project, detected, profile, placeholders, docs, drift) {
   return gaps;
 }
 
-function report(project, { json, docs: checkDocs }) {
+function report(project, { json, docs: checkDocs, deferrals: checkDeferrals }) {
   const detected = detect(project);
   const profile = readProfile(project);
   const placeholders = findPlaceholders(project);
   const docs = checkDocs ? behaviorDocs(project) : { missing: false, stale: [], invalid: [] };
   const drift = skillDrift(project);
+  const openDeferrals = checkDeferrals ? deferrals(project) : null;
   const gaps = gapsFor(project, detected, profile, placeholders, docs, drift);
   const effective = { ...detected, ...(profile ?? {}) };
   const tools = {
@@ -457,6 +481,7 @@ function report(project, { json, docs: checkDocs }) {
     tools,
     docs,
     gaps,
+    ...(openDeferrals !== null ? { deferrals: openDeferrals } : {}),
   };
 
   if (json) {
@@ -485,6 +510,12 @@ function report(project, { json, docs: checkDocs }) {
     for (const gap of gaps) lines.push(`  - ${gap}`);
     lines.push("");
     lines.push("Run with --init to confirm suggestions, or --write to accept them.");
+  }
+  if (openDeferrals !== null) {
+    lines.push("");
+    lines.push(`OPEN DEFERRALS (${openDeferrals.length}):`);
+    if (openDeferrals.length === 0) lines.push("  none");
+    for (const item of openDeferrals) lines.push(`  - ${item.file}:${item.line} ${item.text}`);
   }
   process.stdout.write(`${lines.join("\n")}\n`);
   return result;
@@ -557,6 +588,7 @@ async function init(project, values) {
 const argv = process.argv.slice(2);
 const json = argv.includes("--json");
 const checkDocs = argv.includes("--docs");
+const checkDeferrals = argv.includes("--deferrals");
 const wantWrite = argv.includes("--write") || argv.includes("--yes");
 const wantInit = argv.includes("--init");
 const rootIndex = argv.indexOf("--root");
@@ -578,5 +610,5 @@ if (wantInit) {
   );
 }
 
-const result = report(project, { json, docs: checkDocs });
+const result = report(project, { json, docs: checkDocs, deferrals: checkDeferrals });
 process.exit(result.ok ? 0 : 1);

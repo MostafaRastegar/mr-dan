@@ -276,7 +276,11 @@ prompt before the agent starts. Two limits matter:
 11. Orchestrator: report evidence including README state, ask for final approval
 12. Human: final approval
 13. Orchestrator → Implementer: changelog-only handoff
-14. Orchestrator: verify CHANGELOG.md entry, mark done
+14. Orchestrator: verify the CHANGELOG.md entry
+15. Orchestrator → mro-bootstrap: "refresh mode", plus "lessons mode" when the
+    review's severity history had a CRITICAL or HIGH
+16. Orchestrator: re-run `mro-doctor` to exit 0, report refreshed facts and
+    lessons, mark done
 ```
 
 The Orchestrator owns the review and test gates. It never edits source, README,
@@ -338,6 +342,35 @@ its `source_files` is newer than `last_verified`. The Orchestrator treats a stal
 doc as a gap and the Reviewer as a HIGH finding. Refresh `last_verified` only after
 the checks were actually re-run against the current code — otherwise the date is a
 lie, which is worse than an obviously old doc.
+
+### Learning loop
+
+The project grows and the same mistake should cost once, not twice. Three
+mechanisms close that loop, all cheap by construction:
+
+- **Refresh mode** (`mro-bootstrap`) re-derives a recorded fact that drifted:
+  a version, a command, a model, an entity. It never writes prose.
+- **Lessons mode** (`mro-bootstrap`, after the changelog) turns a review's
+  CRITICAL/HIGH findings into at most three one-line rules under `## Pitfalls`
+  in the skill that owns the area, shaped
+  `- <symptom> — <file:line> — <rule that prevents it>.` A one-off coding slip is
+  dropped, and a finding with no owning skill is reported as a question rather
+  than a new file.
+- **Prior findings**: the Architect greps `.opencode/reviews/` for the area it
+  is about to plan, reads at most two matching files, and records only their
+  CRITICAL/HIGH headings in a `Prior findings:` line the Orchestrator hands
+  onward verbatim.
+
+Budget caps, deliberately hard: never `AGENTS.md`, never an agent role file,
+3 lines per run, 5 per skill, at most two prior review files. A lesson that does
+not fit one line is not a lesson. Prefer an assertion over a sentence: a rule
+that can live in `test/architecture.test.ts` or a `mro-doctor.mjs` check costs
+zero tokens on every run and cannot be ignored.
+
+`node .opencode/scripts/mro-doctor.mjs --deferrals` prints every open `- [~]`
+criterion across `.opencode/plans/*.md`, so a deferral stays visible instead of
+dying with the plan that made it. It never affects the exit code: a deferral is
+a decision, not a gap.
 
 ### Project skills
 
@@ -576,6 +609,7 @@ The behavioural checks need a filled profile, because nothing is pre-approved:
 
 ```bash
 node .opencode/scripts/mro-doctor.mjs          # exit 0 only when no placeholder/profile gap remains
+node .opencode/scripts/mro-doctor.mjs --deferrals  # lists open `- [~]` criteria; exit code unchanged
 node .opencode/scripts/mro-model-check.mjs     # one-token gateway preflight
 opencode debug config      # opencode.jsonc discovered and parsed, providers.9router present
 opencode debug agents      # orchestrator / architect / implementer / reviewer / test-runner

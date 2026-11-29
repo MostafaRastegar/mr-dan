@@ -46,6 +46,14 @@ after(async () => {
 const run = (args) =>
   execFileSync(process.execPath, [script, ...args, "--root", directory], { encoding: "utf8" })
 
+const runIn = (project, args) => {
+  try {
+    return execFileSync(process.execPath, [script, ...args, "--root", project], { encoding: "utf8" })
+  } catch (error) {
+    return error.stdout
+  }
+}
+
 test("detects a Node + TypeScript project and reports the remaining placeholders", () => {
   let stdout
   try {
@@ -87,6 +95,39 @@ test("reports a skill fact that drifted from the repository", async () => {
     const report = JSON.parse(stdout)
     assert.ok(report.drift.some((entry) => entry.fact === "next" && entry.recorded === "16.4.5"))
     assert.ok(report.drift.some((entry) => entry.fact === "model Account"))
+  } finally {
+    await rm(project, { recursive: true, force: true })
+  }
+})
+
+test("--deferrals lists every open `- [~]` criterion, only when asked", async () => {
+  const project = await mkdtemp(join(tmpdir(), "mro-defer-"))
+  try {
+    await writeFile(join(project, "AGENTS.md"), AGENTS)
+    await mkdir(join(project, ".opencode/plans"), { recursive: true })
+    await writeFile(
+      join(project, ".opencode/plans/feature.md"),
+      [
+        "- [x] AC-1: confirmed with evidence: `pnpm test` exit 0",
+        "- [ ] AC-2: still pending",
+        "- [~] AC-3: the risky edge case — reason: human deferred on 2026-11-20",
+        "",
+      ].join("\n"),
+    )
+
+    const plain = JSON.parse(runIn(project, ["--json"]))
+    assert.ok(!("deferrals" in plain), "no key without --deferrals")
+
+    const deferred = JSON.parse(runIn(project, ["--json", "--deferrals"]))
+    assert.equal(deferred.deferrals.length, 1)
+    assert.equal(deferred.deferrals[0].file, ".opencode/plans/feature.md")
+    assert.match(deferred.deferrals[0].text, /^AC-3/)
+    assert.match(deferred.deferrals[0].text, /reason: human deferred/)
+
+    const printed = runIn(project, ["--deferrals"])
+    assert.match(printed, /OPEN DEFERRALS \(1\):/)
+    assert.doesNotMatch(printed, /AC-1/)
+    assert.doesNotMatch(printed, /AC-2/)
   } finally {
     await rm(project, { recursive: true, force: true })
   }

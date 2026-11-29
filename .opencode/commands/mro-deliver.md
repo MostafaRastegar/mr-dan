@@ -19,7 +19,7 @@ Scope is the current working tree. No plan file is required.
 2. Flag any changed file that looks unrelated to the current feature.
 3. Update `README.md` only if behavior, config, env, commands, or dependencies
    changed. Otherwise state why no change is needed.
-4. Run `pnpm test` once. Fix failures per the Self-Correction Protocol; do not
+4. Run `<TEST_CMD>` once. Fix failures per the Self-Correction Protocol; do not
    weaken a test.
 5. Run the `secret-audit` tool. A finding is a hard stop.
 6. Launch `mro-reviewer` with the file list from `git status` (including
@@ -29,8 +29,8 @@ Scope is the current working tree. No plan file is required.
    while CRITICAL decreases. HIGH deferrals need the human's agreement.
 8. Run `node .opencode/scripts/mro-doctor.mjs`. If it reports drift, launch
    `mro-bootstrap` in refresh mode and re-run the doctor until it exits 0. The
-   project grows: a stack version or a Prisma model recorded in a skill must
-   still match the repository.
+   project grows: a stack version or an entity recorded in a skill must still
+   match the repository.
 9. Report "DELIVERY READY" with a one-line summary, README state, the test exit
    code, and any refreshed facts, or the blocker. Do not write `CHANGELOG.md`
    before the human approves the delivery. Never run `git push`.
