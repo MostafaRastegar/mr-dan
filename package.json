@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "FORCE_COLOR=1 next dev 2>&1 | tee /tmp/mr-dan-dev.log",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
