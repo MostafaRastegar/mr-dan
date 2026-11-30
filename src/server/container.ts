@@ -107,10 +107,30 @@ import {
   SetFreeTimeBudgetUseCase,
 } from "@/modules/advising/application/free-time";
 import {
+  CreateExamOccurrenceUseCase,
+  GetExamEditorUseCase,
+  ListExamFormOptionsUseCase,
+  ListExamOccurrencesUseCase,
+  SaveExamBudgetUseCase,
+  SaveExamWeightsUseCase,
+  UpdateExamOccurrenceUseCase,
+} from "@/modules/advising/application/exam-admin";
+import {
+  GetExamEntryUseCase,
+  ListExamResultsUseCase,
+  SaveExamEntryUseCase,
+} from "@/modules/advising/application/exam-entry";
+import {
+  GetSchoolGradesUseCase,
+  SaveSchoolGradeUseCase,
+} from "@/modules/advising/application/school-grade";
+import { ManageTermsUseCase } from "@/modules/advising/application/term-catalog";
+import {
   DeleteHomeworkPlanUseCase,
   PlanHomeworkTimeUseCase,
 } from "@/modules/advising/application/homework-plan";
-import type { Chapter } from "@/modules/advising/domain/models";
+import type { Chapter, FieldRow, GradeRow, SubjectRow } from "@/modules/advising/domain/models";
+import type { UserRepositoryPort } from "@/modules/advising/domain/ports";
 import {
   PrismaUserRepository,
 } from "@/modules/advising/infrastructure/prisma-user-repository";
@@ -127,10 +147,19 @@ import { PrismaChapterRepository } from "@/modules/advising/infrastructure/prism
 import { PrismaSchoolProgramRepository } from "@/modules/advising/infrastructure/prisma-school-program-repository";
 import { PrismaStudyPlanRepository } from "@/modules/advising/infrastructure/prisma-study-plan-repository";
 import { PrismaStudentExamResultRepository } from "@/modules/advising/infrastructure/prisma-student-exam-result-repository";
+import { PrismaExamBudgetRepository } from "@/modules/advising/infrastructure/prisma-exam-budget-repository";
+import { PrismaExamEntryRepository } from "@/modules/advising/infrastructure/prisma-exam-entry-repository";
+import { PrismaSchoolGradeRepository } from "@/modules/advising/infrastructure/prisma-school-grade-repository";
+import { PrismaTermRepository } from "@/modules/advising/infrastructure/prisma-term-repository";
 import { PrismaSupplementaryCourseRepository } from "@/modules/advising/infrastructure/prisma-supplementary-course-repository";
 import { PrismaCatalogAdminRepository } from "@/modules/advising/infrastructure/prisma-catalog-admin-repository";
 import { PrismaAdminUsersRepository } from "@/modules/advising/infrastructure/prisma-admin-users-repository";
 import { ScryptAuthCrypto } from "@/modules/advising/infrastructure/auth-crypto";
+import { InMemoryExamData } from "../../test/fakes/in-memory-exam-data";
+import {
+  FakeCatalogRepository,
+  FakeChapterRepository,
+} from "../../test/fakes/advisor-program";
 
 type Container = {
   healthProbes: {
@@ -192,7 +221,23 @@ type Container = {
     addStudyPlanEntry: AddStudyPlanEntryUseCase;
     deleteStudyPlanEntry: DeleteStudyPlanEntryUseCase;
     listChapters: () => Promise<Chapter[]>;
+    /** Real Prisma adapters; the `UI_MOCK=1` branch swaps in the fakes. */
+    examData: {
+      getExamEditor: GetExamEditorUseCase;
+      listExamFormOptions: ListExamFormOptionsUseCase;
+      listExamOccurrences: ListExamOccurrencesUseCase;
+      createExamOccurrence: CreateExamOccurrenceUseCase;
+      updateExamOccurrence: UpdateExamOccurrenceUseCase;
+      saveExamBudget: SaveExamBudgetUseCase;
+      saveExamWeights: SaveExamWeightsUseCase;
+      getExamEntry: GetExamEntryUseCase;
+      listExamResults: ListExamResultsUseCase;
+      saveExamEntry: SaveExamEntryUseCase;
+      getSchoolGrades: GetSchoolGradesUseCase;
+      saveSchoolGrade: SaveSchoolGradeUseCase;
+    };
     admin: {
+      terms: ManageTermsUseCase;
       listUsers: ListUsersUseCase;
       listCounselors: ListCounselorsUseCase;
       changeUserRole: ChangeUserRoleUseCase;
@@ -217,7 +262,7 @@ const globalForContainer = globalThis as unknown as {
  * Bump when the container's shape changes: the cache lives on `globalThis`
  * across HMR, so adding keys stays invisible to an already-running dev server.
  */
-const CONTAINER_VERSION = 9;
+const CONTAINER_VERSION = 14;
 
 function build(): Container {
   const documentRepository = new PrismaDocumentRepository();
@@ -315,8 +360,40 @@ function buildAdvising(): Container["advising"] {
   const supplementaryCourses = new PrismaSupplementaryCourseRepository();
   const catalogAdmin = new PrismaCatalogAdminRepository();
   const adminUsers = new PrismaAdminUsersRepository();
+  const examBudgets = new PrismaExamBudgetRepository();
+  const examEntries = new PrismaExamEntryRepository();
+  const schoolGrades = new PrismaSchoolGradeRepository();
+  const termRepository = new PrismaTermRepository();
   const crypto = new ScryptAuthCrypto();
   const saveMealPlan = new SaveMealPlanUseCase(users, mealPlans);
+  const mock =
+    env.UI_MOCK && env.NODE_ENV !== "production" ? buildExamData(users) : null;
+  const examData: NonNullable<Container["advising"]["examData"]> =
+    mock?.examData ?? {
+      getExamEditor: new GetExamEditorUseCase(examBudgets, catalogs),
+      listExamFormOptions: new ListExamFormOptionsUseCase(examBudgets, catalogs),
+      listExamOccurrences: new ListExamOccurrencesUseCase(examBudgets),
+      createExamOccurrence: new CreateExamOccurrenceUseCase(examBudgets, catalogs),
+      updateExamOccurrence: new UpdateExamOccurrenceUseCase(examBudgets, catalogs),
+      saveExamBudget: new SaveExamBudgetUseCase(examBudgets, catalogs),
+      saveExamWeights: new SaveExamWeightsUseCase(examBudgets, catalogs),
+      getExamEntry: new GetExamEntryUseCase(
+        users,
+        examBudgets,
+        examEntries,
+        chapters,
+        catalogs,
+      ),
+      listExamResults: new ListExamResultsUseCase(examEntries),
+      saveExamEntry: new SaveExamEntryUseCase(users, examEntries, examBudgets, chapters),
+      getSchoolGrades: new GetSchoolGradesUseCase(
+        schoolGrades,
+        catalogs,
+        termRepository,
+      ),
+      saveSchoolGrade: new SaveSchoolGradeUseCase(schoolGrades, termRepository),
+    };
+  const terms = mock?.terms ?? new ManageTermsUseCase(termRepository);
 
   return {
     registerUser: new RegisterUserUseCase(users, sessions, crypto),
@@ -380,7 +457,9 @@ function buildAdvising(): Container["advising"] {
     addStudyPlanEntry: new AddStudyPlanEntryUseCase(users, studyPlans, chapters),
     deleteStudyPlanEntry: new DeleteStudyPlanEntryUseCase(users, studyPlans),
     listChapters: () => chapters.listAll(),
+    examData,
     admin: {
+      terms,
       listUsers: new ListUsersUseCase(adminUsers),
       listCounselors: new ListCounselorsUseCase(adminUsers),
       changeUserRole: new ChangeUserRoleUseCase(adminUsers),
@@ -392,6 +471,90 @@ function buildAdvising(): Container["advising"] {
       subjects: new ManageSubjectsUseCase(catalogAdmin),
       books: new ManageBooksUseCase(catalogAdmin),
       chapters: new ManageChaptersUseCase(catalogAdmin),
+    },
+  };
+}
+
+/** Mock subject catalog for the UI gate; the DB catalog is the real source. */
+const MOCK_SUBJECTS: readonly SubjectRow[] = [
+  ["zist", "زیست‌شناسی"],
+  ["shimi", "شیمی"],
+  ["fizik", "فیزیک"],
+  ["riazi", "ریاضی"],
+  ["zamin", "زمین‌شناسی"],
+  ["farsi", "فارسی"],
+  ["arabic", "عربی"],
+  ["dini", "دین و زندگی"],
+  ["english", "زبان انگلیسی"],
+].map(([slug, label], index) => ({
+  id: `subject-${slug}`,
+  slug,
+  label,
+  fieldLabels: [],
+  gradeLabels: [],
+  active: true,
+  sortOrder: index,
+}));
+
+const MOCK_GRADES: readonly GradeRow[] = ["دهم", "یازدهم", "دوازدهم"].map(
+  (label, index) => ({
+    id: `grade-${index}`,
+    label,
+    active: true,
+    sortOrder: index,
+  }),
+);
+
+const MOCK_FIELDS: readonly FieldRow[] = ["علوم تجربی", "ریاضی فیزیک"].map(
+  (label, index) => ({
+    id: `field-${index}`,
+    label,
+    active: true,
+    sortOrder: index,
+  }),
+);
+
+/**
+ * Exam-data use cases against in-memory fakes. Dev-only (`UI_MOCK=1`) and
+ * deleted once Stage Backend wires the Prisma adapters.
+ */
+function buildExamData(users: UserRepositoryPort): {
+  examData: NonNullable<Container["advising"]["examData"]>;
+  terms: ManageTermsUseCase;
+} {
+  const store = new InMemoryExamData();
+  const catalogs = new FakeCatalogRepository();
+  catalogs.seed([], [], {
+    subjects: MOCK_SUBJECTS,
+    grades: MOCK_GRADES,
+    fields: MOCK_FIELDS,
+  });
+
+  const chapters = new FakeChapterRepository();
+  chapters.seed(
+    store.chapters().map((chapter, index) => ({
+      ...chapter,
+      field: "علوم تجربی",
+      number: index + 1,
+      active: true,
+    })),
+  );
+
+  return {
+    terms: new ManageTermsUseCase(store),
+    examData: {
+      getExamEditor: new GetExamEditorUseCase(store, catalogs),
+      listExamFormOptions: new ListExamFormOptionsUseCase(store, catalogs),
+      listExamOccurrences: new ListExamOccurrencesUseCase(store),
+      createExamOccurrence: new CreateExamOccurrenceUseCase(store, catalogs),
+      updateExamOccurrence: new UpdateExamOccurrenceUseCase(store, catalogs),
+      saveExamBudget: new SaveExamBudgetUseCase(store, catalogs),
+      saveExamWeights: new SaveExamWeightsUseCase(store, catalogs),
+      getExamEntry: new GetExamEntryUseCase(users, store, store, chapters, catalogs),
+      listExamResults: new ListExamResultsUseCase(store),
+      saveExamEntry: new SaveExamEntryUseCase(users, store, store, chapters),
+      getSchoolGrades: new GetSchoolGradesUseCase(store, catalogs, store),
+      saveSchoolGrade: new SaveSchoolGradeUseCase(store, store),
     },
   };
 }

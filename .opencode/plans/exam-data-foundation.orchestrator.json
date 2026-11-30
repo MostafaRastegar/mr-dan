@@ -1,0 +1,26 @@
+{
+  "feature": "exam-data-foundation",
+  "phase": "done",
+  "effort": "full",
+  "review_level": "full",
+  "plan": ".opencode/plans/exam-data-foundation.md",
+  "plan_sha256": "1d04b5a1c252c9a31389596e562fd9690c0b7455",
+  "review": ".opencode/reviews/exam-data-foundation.md",
+  "test_log": ".opencode/reviews/exam-data-foundation.tests.log",
+  "readme": { "path": "README.md", "state": "updated" },
+  "changelog": { "path": "CHANGELOG.md", "state": "written" },
+  "skills": ["mr-dan-persistence", "mr-dan-feature-workflow", "mr-dan-architecture", "mr-dan-api", "mr-dan-frontend", "mr-dan-testing-parity"],
+  "sessions": { "architect": "ses_dd51b549effen5w63Fbu4Z9XTa", "implementer": "ses_dd50fca45ffe26JUabtoQQP1ZI", "reviewer": "ses_dd4b0739dffeTjm5tsBhR5KAsL" },
+  "acceptance": { "total": 19, "confirmed": 15, "pending": 4, "deferred": 1 },
+  "changed_files": ["src/app/admin/catalog/exams/[examId]/", "src/app/(advising)/exams/", "src/app/(advising)/grades/", "src/modules/advising/application/exam-admin.ts", "src/modules/advising/application/exam-entry.ts", "src/modules/advising/application/school-grade.ts", "src/modules/advising/presentation/exam-schemas.ts", "src/modules/advising/domain/models.ts", "src/modules/advising/domain/ports.ts", "src/modules/advising/domain/capabilities.ts", "src/server/container.ts", "src/shared/env.ts", "src/constants/test-ids.ts", "src/app/(advising)/advising-nav.config.ts", "src/app/(advising)/advising-nav.vm.tsx", "test/fakes/in-memory-exam-data.ts"],
+  "test_exit_codes": [{ "command": "pnpm typecheck", "exit": 0 }, { "command": "pnpm lint", "exit": 0 }, { "command": "pnpm build", "exit": 0 }],
+  "review_round": 2,
+  "severity_history": [
+    { "round": 1, "critical": 1, "high": 1, "medium": 3, "low": 4 },
+    { "round": 2, "critical": 1, "high": 0, "medium": 0, "low": 1 }
+  ],
+  "approvals": { "plan": "2026-11-30T11:45:00Z", "ui": "2026-11-30T12:40:00Z", "manual_smoke": "2026-11-30T19:40:00Z", "final": "2026-11-30T19:45:00Z" },
+  "budget": { "turns_per_phase": 30, "review_rounds": 2 },
+  "log": ".opencode/plans/exam-data-foundation.log.jsonl",
+  "blockers": "none"
+}

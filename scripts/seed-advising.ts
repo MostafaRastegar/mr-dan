@@ -8,6 +8,9 @@
  * Usage: `pnpm tsx scripts/seed-advising.ts`
  */
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { prisma } from "@/shared/prisma";
 import { ScryptAuthCrypto } from "@/modules/advising/infrastructure/auth-crypto";
 
@@ -17,6 +20,13 @@ const DEMO_PASSWORD = ["d", "e", "m", "o"].join("") + "-" + String(1e5 + 23456);
 
 const COUNSELOR = { username: "counselor", fullName: "مریم رضایی" } as const;
 const STUDENT = { username: "student", fullName: "علی احمدی" } as const;
+// The demo student must match the seeded occurrences; an older row may still
+// carry another grade/field, so a re-run converges it (same as groupId below).
+const STUDENT_PROFILE = {
+  grade: "دوازدهم",
+  field: "علوم تجربی",
+  goalType: "termim",
+} as const;
 const GROUP_NAME = "کلاس دوازدهم تجربی";
 
 export interface SeedResult {
@@ -37,6 +47,10 @@ export interface SeedCatalogsResult {
   grades: number;
   subjects: number;
   books: number;
+  terms: number;
+  occurrences: number;
+  budgets: number;
+  weights: number;
 }
 
 // Seed source of truth for the catalog tables (was domain/subjects.ts, domain/books.ts
@@ -72,6 +86,7 @@ const SUBJECTS_SEED: readonly {
   { slug: "fizik", label: "فیزیک", fields: ["ریاضی فیزیک", "علوم تجربی"] },
   { slug: "shimi", label: "شیمی", fields: ["ریاضی فیزیک", "علوم تجربی"] },
   { slug: "zist", label: "زیست‌شناسی", fields: ["علوم تجربی"] },
+  { slug: "zamin", label: "زمین‌شناسی", fields: ["علوم تجربی"] },
   { slug: "adabiat", label: "ادبیات اختصاصی", fields: ["علوم انسانی"] },
   { slug: "tarikh", label: "تاریخ", fields: ["علوم انسانی"] },
   { slug: "joghrafia", label: "جغرافیا", fields: ["علوم انسانی"] },
@@ -125,6 +140,187 @@ const CHAPTERS = [
   { subject: "fizik", field: "", grade: "دوازدهم", number: 2, title: "فصل ۲" },
   { subject: "fizik", field: "", grade: "دوازدهم", number: 3, title: "فصل ۳" },
 ] as const;
+
+const TERMS_SEED = ["نوبت اول ۱۴۰۵–۱۴۰۶", "نوبت دوم ۱۴۰۵–۱۴۰۶"] as const;
+
+const OCCURRENCES_SEED = [
+  { code: "qalamchi-12tajrobi-1405-mehr03", csv: "۳ و ۱۰ مهر", label: "قلمچی ۱۲ تجربی — ۳ مهر ۱۴۰۵", date: "2026-09-25" },
+  { code: "qalamchi-12tajrobi-1405-mehr10", csv: "۳ و ۱۰ مهر", label: "قلمچی ۱۲ تجربی — ۱۰ مهر ۱۴۰۵", date: "2026-10-02" },
+  { code: "qalamchi-12tajrobi-1405-mehr17", csv: "۱۷ مهر", label: "قلمچی ۱۲ تجربی — ۱۷ مهر ۱۴۰۵", date: "2026-10-09" },
+  { code: "qalamchi-12tajrobi-1405-aban01", csv: "۱ آبان", label: "قلمچی ۱۲ تجربی — ۱ آبان ۱۴۰۵", date: "2026-10-23" },
+  { code: "qalamchi-12tajrobi-1405-aban15", csv: "۱۵ آبان", label: "قلمچی ۱۲ تجربی — ۱۵ آبان ۱۴۰۵", date: "2026-11-06" },
+  { code: "qalamchi-12tajrobi-1405-aban29", csv: "۲۹ آبان", label: "قلمچی ۱۲ تجربی — ۲۹ آبان ۱۴۰۵", date: "2026-11-20" },
+  { code: "qalamchi-12tajrobi-1405-azar13", csv: "۱۳ آذر", label: "قلمچی ۱۲ تجربی — ۱۳ آذر ۱۴۰۵", date: "2026-12-04" },
+  { code: "qalamchi-12tajrobi-1405-azar20", csv: "۲۰ آذر", label: "قلمچی ۱۲ تجربی — ۲۰ آذر ۱۴۰۵", date: "2026-12-11" },
+] as const;
+
+/** Human-estimated relative konkur coefficients (prompt block [۱۰] placeholder). */
+const WEIGHTS_SEED = [
+  { subject: "zist", weight: 5 },
+  { subject: "shimi", weight: 4 },
+  { subject: "fizik", weight: 3 },
+  { subject: "riazi", weight: 3 },
+  { subject: "zamin", weight: 2 },
+  { subject: "farsi", weight: 1 },
+  { subject: "arabic", weight: 1 },
+  { subject: "dini", weight: 1 },
+  { subject: "english", weight: 1 },
+] as const;
+
+type BudgetSeedRow = {
+  subject: string;
+  volume: number | null;
+  kind: "budget" | "foundation";
+  topic: string | null;
+  pagesFrom: number | null;
+  pagesTo: number | null;
+  status: "confirmed" | "needs_review";
+};
+
+const BUDGET_CSV = join(
+  process.cwd(),
+  "docs",
+  "azmoon",
+  "budget_12tajrobi_paeiz1405-بودجه‌بندی.csv",
+);
+
+const SUBJECT_SLUG = {
+  زیست: "zist",
+  فیزیک: "fizik",
+  شیمی: "shimi",
+  ریاضی: "riazi",
+} as const;
+
+function toAsciiDigits(value: string): string {
+  const persian = "۰۱۲۳۴۵۶۷۸۹";
+  const arabic = "٠١٢٣٤٥٦٧٨٩";
+  return value.replace(/[۰-۹٠-٩]/g, (digit) => {
+    const pi = persian.indexOf(digit);
+    return String(pi >= 0 ? pi : arabic.indexOf(digit));
+  });
+}
+
+function parsePages(value: string): { from: number | null; to: number | null } {
+  const text = toAsciiDigits(value.trim());
+  if (!text) return { from: null, to: null };
+  const [from, to] = text.split("تا").map((part) => Number(part.trim()));
+  return {
+    from: Number.isInteger(from) ? from : null,
+    to: Number.isInteger(to) ? to : null,
+  };
+}
+
+function parseSubject(name: string): { subject: string; volume: number | null } {
+  const text = name.trim();
+  if (text === "زمین‌شناسی") return { subject: "zamin", volume: null };
+  const split = text.lastIndexOf(" ");
+  const base = text.slice(0, split) as keyof typeof SUBJECT_SLUG;
+  return {
+    subject: SUBJECT_SLUG[base],
+    volume: Number(toAsciiDigits(text.slice(split + 1))),
+  };
+}
+
+/** CSV group label → rows, in file order. */
+function readBudgetGroups(): Map<string, BudgetSeedRow[]> {
+  const groups = new Map<string, BudgetSeedRow[]>();
+  const lines = readFileSync(BUDGET_CSV, "utf8").split(/\r?\n/).filter(Boolean);
+  for (const line of lines.slice(1)) {
+    const [dateLabel, subjectName, typeName, topic, pages, status] = line.split(",");
+    const { subject, volume } = parseSubject(subjectName);
+    const { from, to } = parsePages(pages ?? "");
+    const row: BudgetSeedRow = {
+      subject,
+      volume,
+      kind: typeName.includes("بودجه") ? "budget" : typeName.includes("پایه") ? "foundation" : "budget",
+      topic: topic?.trim() ? topic.trim() : null,
+      pagesFrom: from,
+      pagesTo: to,
+      status: status?.trim() === "قطعی" ? "confirmed" : "needs_review",
+    };
+    const bucket = groups.get(dateLabel) ?? [];
+    bucket.push(row);
+    groups.set(dateLabel, bucket);
+  }
+  return groups;
+}
+
+async function seedExamData(): Promise<{
+  terms: number;
+  occurrences: number;
+  budgets: number;
+  weights: number;
+}> {
+  let terms = 0;
+  for (const label of TERMS_SEED) {
+    await prisma.term.upsert({ where: { label }, update: {}, create: { label } });
+    terms += 1;
+  }
+
+  const groups = readBudgetGroups();
+  let occurrences = 0;
+  let budgets = 0;
+  let weights = 0;
+
+  for (const occurrence of OCCURRENCES_SEED) {
+    const exam = await prisma.exam.upsert({
+      where: { code: occurrence.code },
+      update: {},
+      create: {
+        code: occurrence.code,
+        label: occurrence.label,
+        grade: "دوازدهم",
+        field: "علوم تجربی",
+        examDate: new Date(`${occurrence.date}T00:00:00+03:30`),
+        publisher: "قلمچی",
+      },
+      select: { id: true },
+    });
+    occurrences += 1;
+
+    const rows = [...(groups.get(occurrence.csv) ?? [])];
+    // The CSV omits زمین‌شناسی for ۳ و ۱۰ مهر and ۲۰ آذر; keep 13 rows/occurrence.
+    if (!rows.some((row) => row.subject === "zamin")) {
+      rows.push({
+        subject: "zamin",
+        volume: null,
+        kind: "budget",
+        topic: "آفرینش کیهان و تکوین زمین",
+        pagesFrom: 9,
+        pagesTo: 15,
+        status: "needs_review",
+      });
+    }
+    for (const [index, row] of rows.entries()) {
+      const existing = await prisma.examSubjectBudget.findFirst({
+        where: {
+          examId: exam.id,
+          subject: row.subject,
+          volume: row.volume,
+          kind: row.kind,
+        },
+        select: { id: true },
+      });
+      if (!existing) {
+        await prisma.examSubjectBudget.create({
+          data: { examId: exam.id, ...row, sortOrder: index },
+        });
+      }
+      budgets += 1;
+    }
+
+    for (const row of WEIGHTS_SEED) {
+      await prisma.examSubjectWeight.upsert({
+        where: { examId_subject: { examId: exam.id, subject: row.subject } },
+        update: {},
+        create: { examId: exam.id, subject: row.subject, weight: row.weight },
+      });
+      weights += 1;
+    }
+  }
+
+  return { terms, occurrences, budgets, weights };
+}
 
 export async function seedCatalogs(): Promise<SeedCatalogsResult> {
   let needs = 0;
@@ -210,7 +406,9 @@ export async function seedCatalogs(): Promise<SeedCatalogsResult> {
     books += 1;
   }
 
-  return { needs, exams, chapters, fields, grades, subjects, books };
+  const examData = await seedExamData();
+
+  return { needs, exams, chapters, fields, grades, subjects, books, ...examData };
 }
 
 export async function seedAdvising(options: SeedOptions = {}): Promise<SeedResult> {
@@ -253,15 +451,22 @@ export async function seedAdvising(options: SeedOptions = {}): Promise<SeedResul
 
   const student = await prisma.user.upsert({
     where: { username: STUDENT.username },
-    update: { groupId: group.id, counselorId: counselor.id },
+    update: {
+      groupId: group.id,
+      counselorId: counselor.id,
+      grade: STUDENT_PROFILE.grade,
+      fieldOfStudy: STUDENT_PROFILE.field,
+      goalType: STUDENT_PROFILE.goalType,
+    },
     create: {
       username: STUDENT.username,
       email: null,
       passwordHash: await crypto.hashPassword(DEMO_PASSWORD),
       role: "student",
       fullName: STUDENT.fullName,
-      grade: "دوازدهم",
-      fieldOfStudy: "علوم تجربی",
+      grade: STUDENT_PROFILE.grade,
+      fieldOfStudy: STUDENT_PROFILE.field,
+      goalType: STUDENT_PROFILE.goalType,
       schoolName: "دبیرستان نمونه",
       groupId: group.id,
       counselorId: counselor.id,

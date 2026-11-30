@@ -36,6 +36,31 @@ export const NOTE_MAX = 200;
 export const CHAPTERS_MAX_PER_ENTRY = 10;
 export const COURSE_WEEKLY_HOURS_MAX = 30;
 
+/** Student goal; the ترمیم grades surface opens only for `termim`/`both`. */
+export const GOAL_TYPES = ["konkur", "termim", "both"] as const;
+export type GoalType = (typeof GOAL_TYPES)[number];
+
+export const GOAL_LABELS: Record<GoalType, string> = {
+  konkur: "کنکور",
+  termim: "ترمیم",
+  both: "کنکور و ترمیم",
+};
+
+function isGoalType(value: string | null): value is GoalType {
+  return value !== null && (GOAL_TYPES as readonly string[]).includes(value);
+}
+
+/** Persian label for a stored goal; unknown rows fall back to their raw value. */
+export function goalLabel(goalType: string | null): string {
+  return isGoalType(goalType)
+    ? GOAL_LABELS[goalType]
+    : (goalType ?? "تعیین نشده");
+}
+
+export function gradesEnabled(goalType: string | null): boolean {
+  return goalType === "termim" || goalType === "both";
+}
+
 export interface UserAccount {
   id: string;
   username: string;
@@ -50,6 +75,7 @@ export interface UserAccount {
   sleepMinutes: number | null;
   wakeMinutes: number | null;
   schoolMode: string | null;
+  goalType: string | null;
   needId: string | null;
   takesMockExams: boolean | null;
   otherOccupiedMinutes: number[] | null;
@@ -170,6 +196,7 @@ export interface ProfilePatch {
   sleepMinutes?: number | null;
   wakeMinutes?: number | null;
   schoolMode?: string | null;
+  goalType?: string | null;
   needId?: string | null;
   takesMockExams?: boolean | null;
   otherOccupiedMinutes?: number[] | null;
@@ -276,6 +303,13 @@ export interface StudyPlanEntry {
 export interface Need {
   id: string;
   code: string;
+  label: string;
+  active: boolean;
+}
+
+/** Admin-managed school-term label (ترم). `SchoolGrade.term` stores the label. */
+export interface Term {
+  id: string;
   label: string;
   active: boolean;
 }
@@ -424,6 +458,145 @@ export interface NewMealPlan {
   dayKey: string;
   targetCalories: number;
   meals: MealPlanItem[];
+}
+
+/** Exam occurrence + karname + school-grade surfaces (UI gate; adapters land in Stage Backend). */
+export const EXAM_BUDGET_KINDS = ["budget", "foundation"] as const;
+export type ExamBudgetKind = (typeof EXAM_BUDGET_KINDS)[number];
+
+export const EXAM_BUDGET_STATUSES = ["confirmed", "needs_review"] as const;
+export type ExamBudgetStatus = (typeof EXAM_BUDGET_STATUSES)[number];
+
+export const EXAM_TIME_STATUSES = ["low", "ok", "high"] as const;
+export type ExamTimeStatus = (typeof EXAM_TIME_STATUSES)[number];
+
+export const EXAM_ERROR_TYPES = ["conceptual", "calculation", "carelessness"] as const;
+export type ExamErrorType = (typeof EXAM_ERROR_TYPES)[number];
+
+export const WEAK_CHAPTERS_MAX = 3;
+
+export interface ExamOccurrence {
+  id: string;
+  code: string;
+  label: string;
+  grade: string | null;
+  field: string | null;
+  examDate: Date | null;
+  publisher: string | null;
+  volume: number | null;
+}
+
+export interface ExamBudgetRow {
+  id: string;
+  subject: string;
+  volume: number | null;
+  kind: ExamBudgetKind;
+  topic: string | null;
+  pagesFrom: number | null;
+  pagesTo: number | null;
+  status: ExamBudgetStatus;
+  sortOrder: number;
+}
+
+export interface ExamBudgetRowInput {
+  subject: string;
+  volume: number | null;
+  kind: ExamBudgetKind;
+  topic: string | null;
+  pagesFrom: number | null;
+  pagesTo: number | null;
+  status: ExamBudgetStatus;
+}
+
+export interface ExamWeight {
+  subject: string;
+  weight: number;
+}
+
+export interface ExamSubjectOption {
+  slug: string;
+  label: string;
+}
+
+export interface ExamSubjectResultRow {
+  subject: string;
+  volume: number | null;
+  percent: number;
+  wrongCount: number | null;
+  totalCount: number | null;
+  blankCount: number | null;
+  timeStatus: ExamTimeStatus;
+  errorType: ExamErrorType | null;
+  weakChapterIds: string[];
+}
+
+export interface ExamResultRecord {
+  taraz: number;
+  note: string | null;
+  rows: ExamSubjectResultRow[];
+}
+
+export interface ExamChapterOption {
+  id: string;
+  subject: string;
+  grade: string;
+  title: string;
+}
+
+/** Catalog-fed option lists for the create/edit occurrence forms. */
+export interface ExamFormOptions {
+  publishers: string[];
+  grades: string[];
+  fields: string[];
+}
+
+export interface ExamEditor {
+  exam: ExamOccurrence;
+  budgets: ExamBudgetRow[];
+  weights: ExamWeight[];
+  /** Only subjects applicable to `exam.field`. */
+  subjects: ExamSubjectOption[];
+  options: ExamFormOptions;
+}
+
+export interface ExamEntrySelection {
+  exam: ExamOccurrence;
+  budgets: ExamBudgetRow[];
+  chapters: ExamChapterOption[];
+  existing: ExamResultRecord | null;
+}
+
+/** One saved karname per `(student, exam)`, for the history table. */
+export interface ExamResultSummary {
+  examId: string;
+  examLabel: string;
+  examDate: Date | null;
+  taraz: number;
+  subjectCount: number;
+  updatedAt: Date;
+}
+
+export interface ExamEntryView {
+  exams: ExamOccurrence[];
+  selected: ExamEntrySelection | null;
+  profileIncomplete: boolean;
+  subjectLabels: Record<string, string>;
+}
+
+export interface SchoolGradeRow {
+  id: string;
+  term: string;
+  subject: string;
+  score: number;
+  maxScore: number;
+  updatedAt: Date;
+}
+
+export interface SchoolGradeView {
+  goalType: string | null;
+  rows: SchoolGradeRow[];
+  subjects: ExamSubjectOption[];
+  terms: { id: string; label: string }[];
 }
 
 export interface WeeklyGoal {

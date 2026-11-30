@@ -65,6 +65,27 @@ describe("advising demo seed", () => {
     expect(repaired?.passwordHash).toBe(before?.passwordHash);
   });
 
+  it("keeps the demo student on the seeded grade and field", async () => {
+    if (!live) return;
+
+    const seeded = await seedAdvising();
+    await prisma.user.update({
+      where: { id: seeded.studentId },
+      data: { grade: "یازدهم", fieldOfStudy: "فنی حرفه‌ای", goalType: null },
+    });
+    await seedAdvising();
+
+    const student = await prisma.user.findUnique({
+      where: { id: seeded.studentId },
+      select: { grade: true, fieldOfStudy: true, goalType: true },
+    });
+    expect(student).toEqual({
+      grade: "دوازدهم",
+      fieldOfStudy: "علوم تجربی",
+      goalType: "termim",
+    });
+  });
+
   it("catalog seed is idempotent", async () => {
     if (!live) return;
 
@@ -97,6 +118,35 @@ describe("advising demo seed", () => {
     expect(await prisma.grade.count({ where: { label: "دوازدهم" } })).toBe(1);
     expect(await prisma.subject.count({ where: { slug: "riazi" } })).toBe(1);
     expect(await prisma.book.count({ where: { slug: "how-to-solve-it" } })).toBe(1);
+
+    // Exam-data seed: 8 occurrences × (13 budget rows + 9 weights), 2 terms.
+    const examCode = { startsWith: "qalamchi-12tajrobi-1405-" };
+    expect(first.terms).toBe(2);
+    expect(first.occurrences).toBe(8);
+    expect(first.budgets).toBe(8 * 13);
+    expect(first.weights).toBe(8 * 9);
+    expect(await prisma.exam.count({ where: { code: examCode } })).toBe(8);
+    expect(
+      await prisma.examSubjectBudget.count({ where: { exam: { code: examCode } } }),
+    ).toBe(8 * 13);
+    expect(
+      await prisma.examSubjectWeight.count({ where: { exam: { code: examCode } } }),
+    ).toBe(8 * 9);
+    expect(
+      await prisma.term.count({
+        where: { label: { in: ["نوبت اول ۱۴۰۵–۱۴۰۶", "نوبت دوم ۱۴۰۵–۱۴۰۶"] } },
+      }),
+    ).toBe(2);
+
+    const budget = await prisma.examSubjectBudget.findFirst({
+      where: {
+        exam: { code: "qalamchi-12tajrobi-1405-mehr03" },
+        subject: "riazi",
+        volume: 3,
+      },
+      select: { status: true },
+    });
+    expect(budget?.status).toBe("needs_review");
   });
 
   it("seed refuses production", async () => {

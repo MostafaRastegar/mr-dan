@@ -28,6 +28,7 @@ export type UpdateProfileInput = {
   email?: string;
   grade?: string;
   fieldOfStudy?: string;
+  goalType?: string;
   schoolName?: string;
   sleepMinutes?: number;
   wakeMinutes?: number;
@@ -75,6 +76,7 @@ export class UpdateProfileUseCase {
       email: normalizeOptional(input.email)?.toLowerCase() ?? null,
       grade: normalizeOptional(input.grade),
       fieldOfStudy: normalizeOptional(input.fieldOfStudy),
+      goalType: normalizeOptional(input.goalType),
       schoolName: normalizeOptional(input.schoolName),
       sleepMinutes: input.sleepMinutes ?? null,
       wakeMinutes: input.wakeMinutes ?? null,

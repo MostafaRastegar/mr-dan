@@ -10,6 +10,7 @@
 import { z } from "zod";
 
 import type { Role } from "../domain/models";
+import { GOAL_TYPES } from "../domain/models";
 import { toAsciiDigits } from "@/shared/persian-digits";
 
 const PASSWORD_MAX = 128;
@@ -120,6 +121,7 @@ export function makeRegisterSchemas(options: IdentityOptions) {
       email: emailField,
       grade: optionalChoice(grades, "پایهٔ تحصیلی نامعتبر است"),
       fieldOfStudy: optionalChoice(fields, "رشتهٔ تحصیلی نامعتبر است"),
+      goalType: optionalChoice(GOAL_TYPES, "هدف تحصیلی نامعتبر است"),
       schoolName: optionalText(100, "نام مدرسه نباید بیشتر از ۱۰۰ نویسه باشد"),
       currentPassword: optionalText(PASSWORD_MAX, "رمز عبور فعلی بسیار بلند است"),
       newPassword: newPasswordField,

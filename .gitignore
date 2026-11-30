@@ -58,3 +58,8 @@ next-env.d.ts
 /example
 # database backups
 /backups/
+# local exam prompt/sample sources; the seed budget CSV stays tracked
+/**/azmoon
+!/docs/azmoon/
+/docs/azmoon/*
+!/docs/azmoon/*.csv

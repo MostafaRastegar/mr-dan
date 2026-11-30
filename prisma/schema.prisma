@@ -87,6 +87,7 @@ model User {
   sleepMinutes Int? // minutes from local midnight, 0..1439
   wakeMinutes  Int? // minutes from local midnight, 0..1439
 
+  goalType             String? // "konkur" | "termim" | "both" — zod-validated, not a PG enum
   needId               String?
   need                 Need?            @relation(fields: [needId], references: [id], onDelete: SetNull)
   schoolMode           String?
@@ -108,6 +109,7 @@ model User {
   mealPlans      MealPlan[]       @relation("StudentMealPlans")
   weeklyGoals    WeeklyGoal[]     @relation("StudentWeeklyGoals")
   examResults          StudentExamResult[] @relation("StudentExamResults")
+  schoolGrades         SchoolGrade[]       @relation("StudentSchoolGrades")
   schoolProgram        SchoolProgramEntry[] @relation("StudentSchoolProgram")
   studyPlan            StudyPlan?       @relation("StudentStudyPlan")
   courses              SupplementaryCourse[] @relation("StudentCourses")
@@ -290,25 +292,100 @@ model Need {
 }
 
 model Exam {
+  id        String    @id @default(uuid())
+  code      String    @unique
+  label     String
+  active    Boolean   @default(true)
+  grade     String? // Grade.label; null = legacy publisher catalog row
+  field     String? // Field.label
+  examDate  DateTime? // Iran midnight; null = legacy publisher catalog row
+  publisher String? // F3: exam source label
+  volume    Int? // F3: optional series volume 1..3
+  results   StudentExamResult[]
+  budgets   ExamSubjectBudget[]
+  weights   ExamSubjectWeight[]
+}
+
+model ExamSubjectBudget {
+  id        String  @id @default(uuid())
+  examId    String
+  exam      Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
+  subject   String // Subject.slug
+  volume    Int? // 1|2|3; null = whole subject
+  kind      String // "budget" | "foundation"
+  topic     String?
+  pagesFrom Int?
+  pagesTo   Int?
+  status    String // "confirmed" | "needs_review"
+  sortOrder Int     @default(0)
+
+  @@unique([examId, subject, volume, kind])
+  @@index([examId])
+}
+
+model ExamSubjectWeight {
   id      String @id @default(uuid())
-  code    String @unique
-  label   String
-  active  Boolean @default(true)
-  results StudentExamResult[]
+  examId  String
+  exam    Exam   @relation(fields: [examId], references: [id], onDelete: Cascade)
+  subject String // Subject.slug
+  weight  Int
+
+  @@unique([examId, subject])
 }
 
 model StudentExamResult {
-  id        String   @id @default(uuid())
-  studentId String
-  student   User     @relation("StudentExamResults", fields: [studentId], references: [id], onDelete: Cascade)
-  examId    String
-  exam      Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
-  taraz     Int
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id             String   @id @default(uuid())
+  studentId      String
+  student        User     @relation("StudentExamResults", fields: [studentId], references: [id], onDelete: Cascade)
+  examId         String
+  exam           Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  taraz          Int
+  note           String?
+  subjectResults StudentExamSubjectResult[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   @@unique([studentId, examId])
   @@index([studentId, updatedAt])
+}
+
+model StudentExamSubjectResult {
+  id             String   @id @default(uuid())
+  resultId       String
+  result         StudentExamResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  subject        String // Subject.slug
+  volume         Int?
+  percent        Int
+  wrongCount     Int?
+  totalCount     Int?
+  blankCount     Int?
+  timeStatus     String // "low" | "ok" | "high"
+  errorType      String? // "conceptual" | "calculation" | "carelessness"
+  weakChapterIds String[] @default([])
+
+  @@unique([resultId, subject, volume])
+  @@index([resultId])
+}
+
+model SchoolGrade {
+  id        String   @id @default(uuid())
+  studentId String
+  student   User     @relation("StudentSchoolGrades", fields: [studentId], references: [id], onDelete: Cascade)
+  term      String // Term.label; validated against ACTIVE Term rows
+  subject   String // Subject.slug
+  score     Float
+  maxScore  Int      @default(20)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([studentId, term, subject])
+  @@index([studentId, term])
+}
+
+model Term {
+  id     String  @id @default(uuid())
+  label  String  @unique
+  active Boolean @default(true)
 }
 
 model SchoolProgramEntry {

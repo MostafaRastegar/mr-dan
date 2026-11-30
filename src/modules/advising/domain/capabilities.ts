@@ -24,6 +24,10 @@ export type Capability =
   | "nutrition:read"
   | "nutrition:write"
   | "leisure:read"
+  | "exam:read"
+  | "exam:write"
+  | "grade:read"
+  | "grade:write"
   | "supervise:read"
   | "rag:manage"
   | "user:read"
@@ -53,6 +57,10 @@ export const CAPABILITIES: Record<Role, readonly Capability[]> = {
     "nutrition:read",
     "nutrition:write",
     "leisure:read",
+    "exam:read",
+    "exam:write",
+    "grade:read",
+    "grade:write",
   ],
   counselor: [
     "profile:read",

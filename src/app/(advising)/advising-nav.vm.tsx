@@ -6,6 +6,7 @@ import {
   IconBook,
   IconBooks,
   IconCalendarWeek,
+  IconClipboardList,
   IconDatabase,
   IconFileText,
   IconLayoutDashboard,
@@ -14,6 +15,7 @@ import {
   IconListNumbers,
   IconMapPin,
   IconMessage,
+  IconSchool,
   IconSettings,
   IconStairs,
   IconUser,
@@ -36,6 +38,8 @@ const NAV_ICONS: Record<
   React.ComponentType<{ size: number; stroke: number }>
 > = {
   "/dashboard": IconLayoutDashboard,
+  "/exams": IconClipboardList,
+  "/grades": IconSchool,
   "/schedule": IconCalendarWeek,
   "/nutrition": IconApple,
   "/homework": IconListCheck,

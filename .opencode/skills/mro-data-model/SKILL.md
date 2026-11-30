@@ -20,7 +20,8 @@ metadata), relational data in PostgreSQL.
   system; `sources` JSON.
 - `CacheEntry` — semantic/LLM cache keyed by `key`; TTL via `expiresAt`.
 - `User` — advising account, self-owned; `role` student | counselor | admin |
-  operator (zod-validated string, not a PG enum); no soft delete.
+  operator and `goalType` konkur | termim | both (zod-validated strings, not PG
+  enums); no soft delete.
 - `Session` — login session; `tokenHash` unique (sha256); expires via
   `expiresAt`; cascades on user delete.
 - `Group` — counselor-owned (`counselorId` cascade); students join via
@@ -36,11 +37,22 @@ metadata), relational data in PostgreSQL.
 - `StudyPlan` — one per student (`studentId` unique), created by `counselorId`.
 - `StudyPlanEntry` — belongs to `StudyPlan` via `studentId`; cascade.
 - `SchoolProgramEntry` — student-owned; unique (student, day, subject).
-- `StudentExamResult` — student-owned; unique (student, exam); cascade.
+- `StudentExamResult` — student-owned karname; `note`; unique (student, exam);
+  cascade to `StudentExamSubjectResult`.
+- `ExamSubjectBudget`, `ExamSubjectWeight` — per-occurrence budget rows and
+  subject coefficients; cascade on exam delete; unique (exam, subject, volume,
+  kind) and (exam, subject).
+- `StudentExamSubjectResult` — per-subject karname row; cascade from
+  `StudentExamResult`; unique (result, subject, volume).
+- `SchoolGrade` — student-owned term grade; unique (student, term, subject).
+- `Term` — term-label catalog, seeded; `label` unique, `active`; renames are
+  non-retroactive because `SchoolGrade.term` stores the label.
 - `TestRecord` — student-owned test counts; unique (student, subject, weekKey).
 - `SupplementaryCourse` — student-owned; cascade.
 - `Need`, `Exam`, `Chapter` — reference catalogs, seeded; `active` flag = soft
-  retirement (filter `active` in listing queries).
+  retirement (filter `active` in listing queries). `Exam` with `examDate != null`
+  is an authored occurrence (grade, field, publisher, volume); null date keeps
+  the legacy publisher catalog row.
 - `Chapter` — unique (subject, field, grade, number).
 - `Field` — catalog, admin-owned (`/admin` panel); `label` unique, `active`,
   `sortOrder`.

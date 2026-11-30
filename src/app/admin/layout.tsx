@@ -58,6 +58,12 @@ const ADMIN_LINKS: AdminLink[] = [
     capability: "catalog:manage",
   },
   {
+    href: "/admin/catalog/terms",
+    label: "ترم‌ها",
+    testId: TEST_IDS.ADMIN.NAV_CATALOG("terms"),
+    capability: "catalog:manage",
+  },
+  {
     href: "/admin/catalog/chapters",
     label: "فصل‌ها",
     testId: TEST_IDS.ADMIN.NAV_CATALOG("chapters"),

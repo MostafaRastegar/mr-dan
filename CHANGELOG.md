@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-11-30 — exam-data-foundation
+
+### Added
+- Exam data foundation: `Exam` occurrences (grade, field, examDate, publisher, volume), `ExamSubjectBudget`, `ExamSubjectWeight`, `StudentExamSubjectResult`, `SchoolGrade`, and the `Term` catalog; migration `20261130064644_exam_data_foundation`. `User.goalType` is now reachable from the profile.
+- Seeded قلم‌چی ۱۲ تجربی پاییز ۱۴۰۵: 8 occurrences × (13 budget rows + 9 weights) and 2 terms. The seed CSV is now tracked so a fresh clone can seed.
+- Admin surfaces: occurrence create/edit, budget/weights editor, and `/admin/catalog/terms`.
+- Student surfaces: `/exams` (karname entry, «کارنامه‌های ثبت‌شده» history, edit/cancel/reset, mobile bottom sheet) and `/grades` (term-scoped grades, history, edit) with self-scoped reads and no delete path.
+- `docs/behaviors/exam-data.md`.
+
+### Changed
+- Exam and grade history tables render as card lists below `md` and as tables at `md` and up; both entry forms open in the shared mobile bottom sheet on small screens and stay inline on desktop.
+
+### Known limitations
+- Full e2e run: 23 passed / 3 skipped / 5 failed; all five failures are pre-existing stale specs documented in `README.md`.
+
+### Evidence
+- `pnpm typecheck` 0 · `pnpm lint` 0 · `pnpm test` 0 (505 tests) · `pnpm build` 0 · `pnpm exec prisma migrate status` 0.
+- `E2E_ENABLED=true pnpm exec playwright test tests/e2e/access-control.spec.ts -g "exam surfaces" --workers=1` 0 (4 passed).
+- Paths: plan `.opencode/plans/exam-data-foundation.md`, review `.opencode/reviews/exam-data-foundation.md`, test log `.opencode/reviews/exam-data-foundation.tests.log`, behavior doc `docs/behaviors/exam-data.md`.
+
 ## 2026-11-27 — study-plan-execution
 
 ### Added

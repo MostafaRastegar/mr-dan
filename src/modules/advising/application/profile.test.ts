@@ -82,6 +82,7 @@ describe("profile", () => {
       email: "new@example.com",
       grade: "دهم",
       fieldOfStudy: "ریاضی فیزیک",
+      goalType: "termim",
       schoolName: "دبیرستان نمونه",
     });
 
@@ -89,6 +90,7 @@ describe("profile", () => {
     expect(updated.email).toBe("new@example.com");
     expect(updated.grade).toBe("دهم");
     expect(updated.fieldOfStudy).toBe("ریاضی فیزیک");
+    expect(updated.goalType).toBe("termim");
     expect(updated.schoolName).toBe("دبیرستان نمونه");
   });
 

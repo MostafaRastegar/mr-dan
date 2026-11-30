@@ -54,3 +54,7 @@ Give every checklist item an explicit **PASS**, **FAIL**, or **N/A**. A FAIL nam
 - [ ] The relevant project skills (including user-added ones) were applied; a
       conflict with AGENTS.md was reported rather than silently resolved.
 - [ ] `CHANGELOG.md` was not edited before final approval.
+
+## Pitfalls
+
+- `full` review declared done with `approvals.manual_smoke` null — `.opencode/plans/<slug>.orchestrator.json` lacks the human smoke timestamp — before signing off a full-review feature, confirm the approvals block records a real human smoke; green tests are not approval.

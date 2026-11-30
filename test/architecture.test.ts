@@ -230,7 +230,7 @@ describe("architecture", () => {
     const withLocalUi = pages.filter((p) =>
       p.imports.some((i) => vmTarget(i, p.path) !== null),
     );
-    expect(withLocalUi).toHaveLength(21);
+    expect(withLocalUi).toHaveLength(25);
     const violations = withLocalUi.flatMap((page) => {
       const targets = page.imports
         .map((i) => vmTarget(i, page.path))
@@ -308,6 +308,26 @@ describe("architecture", () => {
     expect(violations).toEqual([]);
   });
 
+  it("makes the exam and grade pages reachable for students only", () => {
+    const links = NAV_GROUPS.flatMap((group) => group.links);
+    const visibleHrefs = (role: Role) =>
+      links
+        .filter(
+          (link) =>
+            (!link.roles || link.roles.includes(role)) &&
+            (!link.capability || CAPABILITIES[role].includes(link.capability)),
+        )
+        .map((link) => link.href);
+
+    expect(visibleHrefs("student")).toEqual(
+      expect.arrayContaining(["/exams", "/grades"]),
+    );
+    for (const role of ["counselor", "admin", "operator"] as Role[]) {
+      expect(visibleHrefs(role)).not.toContain("/exams");
+      expect(visibleHrefs(role)).not.toContain("/grades");
+    }
+  });
+
   it("gates every page exactly as classified in the page matrix", () => {
     const PAGE_GATES: Record<string, string> = {
       "app/page.tsx": "public",
@@ -316,6 +336,8 @@ describe("architecture", () => {
       "app/(advising)/chat/page.tsx": "session",
       "app/(advising)/dashboard/page.tsx": "session",
       "app/(advising)/profile/page.tsx": "session",
+      "app/(advising)/exams/page.tsx": "capability:exam:read",
+      "app/(advising)/grades/page.tsx": "capability:grade:read",
       "app/(advising)/schedule/page.tsx": "capability:schedule:read",
       "app/(advising)/homework/page.tsx": "capability:homework:read",
       "app/(advising)/budget/page.tsx": "capability:budget:read",
@@ -331,6 +353,8 @@ describe("architecture", () => {
       "app/admin/catalog/books/page.tsx": "capability:catalog:manage",
       "app/admin/catalog/needs/page.tsx": "capability:catalog:manage",
       "app/admin/catalog/exams/page.tsx": "capability:catalog:manage",
+      "app/admin/catalog/exams/[examId]/page.tsx": "capability:catalog:manage",
+      "app/admin/catalog/terms/page.tsx": "capability:catalog:manage",
       "app/admin/catalog/chapters/page.tsx": "capability:catalog:manage",
       "app/admin/knowledge/page.tsx": "capability:rag:manage",
       "app/api-docs/page.tsx": "capability:rag:manage",
@@ -384,7 +408,7 @@ describe("architecture", () => {
     const advisingActions = actions.filter((f) =>
       f.path.startsWith("app/(advising)/"),
     );
-    expect(advisingActions).toHaveLength(10);
+    expect(advisingActions).toHaveLength(12);
     for (const file of advisingActions) {
       expect(readFileSync(join(SRC, file.path), "utf8")).toContain(
         "requireSessionUser()",

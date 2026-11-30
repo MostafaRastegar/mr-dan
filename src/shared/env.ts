@@ -48,6 +48,12 @@ const schema = z.object({
   CACHE_TTL_LLM: z.coerce.number().int().positive().default(86400),
 
   MAX_UPLOAD_MB: z.coerce.number().int().positive().default(20),
+
+  /** Dev-only UI gate: wires exam-data use cases to in-memory fakes. */
+  UI_MOCK: z
+    .string()
+    .default("false")
+    .transform((value) => value === "1" || value === "true"),
 });
 
 const parsed = schema.safeParse(process.env);

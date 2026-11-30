@@ -11,6 +11,13 @@ import type {
   BookRow,
   Chapter,
   Exam,
+  ExamBudgetRow,
+  ExamBudgetRowInput,
+  ExamOccurrence,
+  ExamResultRecord,
+  ExamResultSummary,
+  ExamSubjectResultRow,
+  ExamWeight,
   FieldRow,
   FreeTimeBudget,
   GradeRow,
@@ -34,6 +41,7 @@ import type {
   ProfilePatch,
   ProfileView,
   Role,
+  SchoolGradeRow,
   SchoolProgramEntry,
   ScheduleEntryPatch,
   SessionRecord,
@@ -43,6 +51,7 @@ import type {
   StudyPlanEntry,
   SubjectRow,
   SupplementaryCourse,
+  Term,
   UserAccount,
   WeeklyGoal,
   WeeklyScheduleEntry,
@@ -370,4 +379,89 @@ export interface SupplementaryCourseRepositoryPort {
   listByStudent(studentId: string): Promise<SupplementaryCourse[]>;
   create(input: NewSupplementaryCourse): Promise<SupplementaryCourse>;
   delete(input: { id: string; studentId: string }): Promise<void>;
+}
+
+/** Exam occurrences, their budget rows and subject weights (admin + entry reads). */
+export interface ExamBudgetRepositoryPort {
+  listOccurrences(input: {
+    grade: string;
+    field: string;
+  }): Promise<ExamOccurrence[]>;
+  /** Every occurrence, for the admin budget editor index. */
+  listAll(): Promise<ExamOccurrence[]>;
+  /** Active legacy `Exam` rows (`examDate` null): the publisher catalog. */
+  listPublisherLabels(): Promise<string[]>;
+  findOccurrenceByCode(code: string): Promise<ExamOccurrence | null>;
+  /** F3: admin-authored occurrence; `code` is derived by the use case. */
+  createOccurrence(input: {
+    code: string;
+    label: string;
+    publisher: string;
+    grade: string;
+    field: string;
+    examDate: Date;
+    volume: number | null;
+  }): Promise<ExamOccurrence>;
+  /** Metadata edit; `code` is immutable, budget rows/weights are untouched. */
+  updateOccurrence(
+    examId: string,
+    input: {
+      label: string;
+      publisher: string;
+      grade: string;
+      field: string;
+      examDate: Date;
+      volume: number | null;
+    },
+  ): Promise<ExamOccurrence>;
+  getForExam(
+    examId: string,
+  ): Promise<{
+    exam: ExamOccurrence;
+    budgets: ExamBudgetRow[];
+    weights: ExamWeight[];
+  } | null>;
+  replaceRows(examId: string, rows: readonly ExamBudgetRowInput[]): Promise<ExamBudgetRow[]>;
+  replaceWeights(examId: string, weights: readonly ExamWeight[]): Promise<ExamWeight[]>;
+}
+
+/** One student's karname per exam, replaced as a whole. */
+export interface ExamEntryRepositoryPort {
+  /** The actor's own saved karnames, newest update first. */
+  listResults(studentId: string): Promise<ExamResultSummary[]>;
+  findResult(input: {
+    studentId: string;
+    examId: string;
+  }): Promise<ExamResultRecord | null>;
+  saveResult(input: {
+    studentId: string;
+    examId: string;
+    taraz: number;
+    note: string | null;
+    rows: readonly ExamSubjectResultRow[];
+  }): Promise<{ resultId: string }>;
+}
+
+/** Admin-managed ترم catalog, the same label lifecycle as `Need`. */
+export interface TermRepositoryPort {
+  listTerms(query: PageQuery): Promise<Page<Term>>;
+  listActiveTerms(): Promise<Term[]>;
+  findTermByLabel(label: string): Promise<Term | null>;
+  upsertTerm(input: { id?: string; label: string }): Promise<Term>;
+  retireTerm(id: string): Promise<void>;
+  reactivateTerm(id: string): Promise<void>;
+}
+
+/** ترمیم grades: the student's goal type decides whether entry is offered. */
+export interface SchoolGradeRepositoryPort {
+  getForStudent(
+    studentId: string,
+  ): Promise<{ goalType: string | null; rows: SchoolGradeRow[] }>;
+  upsert(input: {
+    studentId: string;
+    term: string;
+    subject: string;
+    score: number;
+    maxScore: number;
+  }): Promise<SchoolGradeRow>;
 }

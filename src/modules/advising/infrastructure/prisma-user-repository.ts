@@ -45,6 +45,7 @@ const USER_SELECT = {
   sleepMinutes: true,
   wakeMinutes: true,
   schoolMode: true,
+  goalType: true,
   needId: true,
   takesMockExams: true,
   otherOccupiedMinutes: true,
@@ -66,6 +67,7 @@ type UserRow = {
   sleepMinutes: number | null;
   wakeMinutes: number | null;
   schoolMode: string | null;
+  goalType: string | null;
   needId: string | null;
   takesMockExams: boolean | null;
   otherOccupiedMinutes: number[] | null;
@@ -130,6 +132,7 @@ function mapUser(row: UserRow): UserAccount {
     sleepMinutes: row.sleepMinutes,
     wakeMinutes: row.wakeMinutes,
     schoolMode: row.schoolMode,
+    goalType: row.goalType,
     needId: row.needId,
     takesMockExams: row.takesMockExams,
     otherOccupiedMinutes: row.otherOccupiedMinutes,
@@ -259,6 +262,7 @@ export class PrismaUserRepository implements UserRepositoryPort {
           email: patch.email,
           grade: patch.grade,
           fieldOfStudy: patch.fieldOfStudy,
+          goalType: patch.goalType,
           schoolName: patch.schoolName,
           sleepMinutes: patch.sleepMinutes,
           wakeMinutes: patch.wakeMinutes,

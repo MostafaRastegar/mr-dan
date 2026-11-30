@@ -1,5 +1,5 @@
 ---
-last_verified: 2026-11-27
+last_verified: 2026-11-30
 source_files: src/server/advising-guards.ts, src/modules/advising/domain/models.ts, src/modules/advising/domain/capabilities.ts, src/modules/advising/application/planning-access.ts, src/modules/advising/application/groups.ts, src/modules/advising/application/schedule.ts, src/modules/advising/application/study-plan.ts, src/modules/advising/application/free-time.ts, src/modules/advising/application/weekly-goal.ts, src/modules/advising/application/school-program.ts, src/modules/advising/application/homework.ts, src/modules/advising/application/nutrition.ts, src/app/(advising)/advising-nav.config.ts, src/app/(advising)/layout.tsx, src/app/(advising)/dashboard/page.tsx, src/app/(advising)/counselor/students/page.tsx, src/app/(advising)/counselor/students/[studentId]/page.tsx, src/app/(advising)/counselor/students/[studentId]/student-detail.read.ts, src/app/admin/users/page.tsx, src/modules/advising/presentation/schedule-schemas.ts, src/app/(advising)/schedule/schedule.actions.ts, src/app/(advising)/schedule/page.tsx, test/architecture.test.ts
 ---
 
@@ -40,7 +40,8 @@ view the user directory and support users, but cannot change roles or touch RAG.
   (`NotFoundError` when missing) and authorize against the entry's real
   `studentId`; the overlap check runs only after authorization.
 - When capabilities are inspected, `schedule:write` exists on no role,
-  `goal:write` and `program:write` are student-only, `supervise:read` is
+  `goal:write` and `program:write` are student-only, `exam:*` and `grade:*` are
+  student-only (karname entry and term grades are self-service), `supervise:read` is
   admin-only, and counselor's row is exactly profile + `group:manage` +
   `student:assign` + `plan:write`.
 - When `toRole` reads `"operator"` it returns operator; unknown strings still
@@ -77,6 +78,7 @@ view the user directory and support users, but cannot change roles or touch RAG.
 | `profile:read`, `profile:write` | yes | yes | yes | yes |
 | `goal:write`, `program:write` | yes | no | no | no |
 | `schedule:read`, `homework:*`, `budget:*`, `nutrition:*`, `leisure:read` | yes | no | no | no |
+| `exam:read`, `exam:write`, `grade:read`, `grade:write` | yes | no | no | no |
 | `group:manage`, `student:assign`, `plan:write` | no | yes | yes | no |
 | `supervise:read` | no | no | yes | no |
 | `rag:manage` | no | no | yes | no |
@@ -114,9 +116,11 @@ and stays admin-only.
 | `/budget` | `capability:budget:read` |
 | `/nutrition` | `capability:nutrition:read` |
 | `/leisure` | `capability:leisure:read` |
+| `/exams` | `capability:exam:read` |
+| `/grades` | `capability:grade:read` |
 | `/counselor/students`, `/counselor/students/[studentId]` | `capability:group:manage` |
 | `/admin`, `/admin/users` | `capability:user:read` |
-| `/admin/catalog/*` | `capability:catalog:manage` |
+| `/admin/catalog/*` (including `exams/[examId]` and `terms`) | `capability:catalog:manage` |
 | `/admin/knowledge`, `/api-docs` | `capability:rag:manage` |
 
 Two page-level role checks live inside `src/app/**`: `dashboard/page.tsx`

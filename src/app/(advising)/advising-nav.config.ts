@@ -32,6 +32,25 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    heading: "آزمون",
+    links: [
+      {
+        href: "/exams",
+        label: "آزمون‌ها و کارنامه",
+        testId: TEST_IDS.NAV.EXAMS,
+        capability: "exam:read",
+        roles: ["student"],
+      },
+      {
+        href: "/grades",
+        label: "نمرات ترمیم",
+        testId: TEST_IDS.NAV.GRADES,
+        capability: "grade:read",
+        roles: ["student"],
+      },
+    ],
+  },
+  {
     heading: "تنظیمات",
     links: [
       {

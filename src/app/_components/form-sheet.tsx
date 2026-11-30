@@ -30,8 +30,12 @@ export function FormSheet({
       title={title}
       rootClassName="form-sheet"
       styles={{
-        wrapper: { maxHeight: "85dvh" },
+        wrapper: { maxHeight: "85dvh", height: "auto" },
+        // The body is the scroll container: cap it to the viewport minus the
+        // header so the drawer can never grow past the screen and clip. The
+        // header stays outside it, so it remains reachable while scrolling.
         body: {
+          maxHeight: "calc(85dvh - 4rem)",
           paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))",
           overflowY: "auto",
           overscrollBehavior: "contain",

@@ -58,6 +58,7 @@ function toAccount(row: UserRow): UserAccount {
     sleepMinutes: row.sleepMinutes,
     wakeMinutes: row.wakeMinutes,
     schoolMode: row.schoolMode,
+    goalType: row.goalType,
     needId: row.needId,
     takesMockExams: row.takesMockExams,
     otherOccupiedMinutes: row.otherOccupiedMinutes,
@@ -173,6 +174,7 @@ export class FakeUserRepository implements UserRepositoryPort {
       sleepMinutes: null,
       wakeMinutes: null,
       schoolMode: null,
+      goalType: null,
       needId: null,
       takesMockExams: null,
       otherOccupiedMinutes: [0, 0, 0, 0, 0, 0, 0],
@@ -198,6 +200,8 @@ export class FakeUserRepository implements UserRepositoryPort {
     row.email = patch.email ?? row.email;
     row.grade = patch.grade ?? row.grade;
     row.fieldOfStudy = patch.fieldOfStudy ?? row.fieldOfStudy;
+    row.goalType =
+      patch.goalType === undefined ? row.goalType : patch.goalType;
     row.schoolName = patch.schoolName ?? row.schoolName;
     row.sleepMinutes = patch.sleepMinutes ?? null;
     row.wakeMinutes = patch.wakeMinutes ?? null;

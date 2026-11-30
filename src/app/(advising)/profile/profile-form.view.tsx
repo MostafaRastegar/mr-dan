@@ -2,7 +2,11 @@ import type { ReactNode } from "react";
 import { Button, Form, Input, Select, type FormInstance } from "antd";
 import type { ActionState } from "@/utils/app-error";
 import type { FormValues } from "@/utils/use-form-action";
-import type { ProfileView } from "@/modules/advising/domain/models";
+import {
+  GOAL_LABELS,
+  GOAL_TYPES,
+  type ProfileView,
+} from "@/modules/advising/domain/models";
 
 import { TEST_IDS } from "@/constants/test-ids";
 import type { StudyProfileView } from "@/modules/advising/application/study-profile";
@@ -20,6 +24,7 @@ interface ProfileFormViewProps {
     email?: string;
     grade?: string;
     fieldOfStudy?: string;
+    goalType?: string;
     schoolName?: string;
     sleepTime?: string;
     wakeTime?: string;
@@ -116,6 +121,22 @@ export function ProfileFormView(props: ProfileFormViewProps): ReactNode {
                   placeholder="انتخاب نشده"
                   options={fieldOptions.map((field) => ({ value: field, label: field }))}
                   data-testid={TEST_IDS.FORM.SELECT("fieldOfStudy")}
+                />
+              </Form.Item>
+
+              <Form.Item
+                name="goalType"
+                label="هدف تحصیلی"
+                extra="برای ثبت نمرات ترمیم، «ترمیم» یا «کنکور و ترمیم» را انتخاب کنید."
+              >
+                <Select
+                  allowClear
+                  placeholder="انتخاب نشده"
+                  options={GOAL_TYPES.map((value) => ({
+                    value,
+                    label: GOAL_LABELS[value],
+                  }))}
+                  data-testid={TEST_IDS.FORM.SELECT("goalType")}
                 />
               </Form.Item>
 

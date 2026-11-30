@@ -217,6 +217,16 @@ cd mr-rag && python -m scripts.eval_retrieval --mode dense
 
 **دروازه:** نمودارها با دادهٔ واقعی ۵.۲/۵.۳ رندر شوند؛ e2e پنل مشاور سبز.
 
+### فاز ۵.۵ — دادهٔ آزمون (بودجه، کارنامه، ترمیم)
+
+- مدل‌های `ExamSubjectBudget`، `ExamSubjectWeight`، `StudentExamSubjectResult`، `SchoolGrade`، `Term` و ستون‌های آزمون/کاربر؛ migration `exam_data_foundation`
+- `/exams` کارنامهٔ درس‌به‌درس با فصل‌های محدود به بودجهٔ همان آزمون (حداکثر ۳) و `/grades` نمرات ترمیم با اعتبارسنجی ترم فعال
+- پنل مدیریت: ساخت آزمون دارای بودجه، ویرایشگر بودجه/ضریب، کاتالوگ ترم؛ seed هشت آزمون قلمچی ۱۲ تجربی پاییز ۱۴۰۵ (۱۳ بودجه + ۹ ضریب برای هر آزمون)
+
+**دروازه:** `pnpm prisma migrate status` پاک؛ seed دوباره اجرا شود و تعدادها ثابت بمانند؛ تست‌های exam/grade و کل `pnpm typecheck && pnpm lint && pnpm test && pnpm build` سبز.
+
+**پلن:** [`.opencode/plans/exam-data-foundation.md`](../../.opencode/plans/exam-data-foundation.md)
+
 ### خارج از فاز ۵ (ثبت‌شده)
 
 - Telegram (bot/reminder/link code) — حذف کامل

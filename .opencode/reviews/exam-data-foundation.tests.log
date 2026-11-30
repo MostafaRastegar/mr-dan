@@ -1,0 +1,142 @@
+$ tsc --noEmit
+TYPECHECK_EXIT=0
+$ oxlint src test
+src/modules/advising/application/study-profile.test.ts:185:11: warning eslint(no-unused-vars): Variable 'catalogs' is declared but never used. Unused variables should start with a '_'. help: Consider removing this declaration.
+test/advising/advisor-program-integration.test.ts:23:7: warning eslint(no-unused-vars): Variable 'catalogs' is declared but never used. Unused variables should start with a '_'. help: Consider removing this declaration.
+test/advising/advisor-program-integration.test.ts:285:11: warning eslint(no-unused-vars): Variable 'plan' is declared but never used. Unused variables should start with a '_'. help: Consider removing this declaration.
+src/modules/rag/application/text-normalizer.ts:40:28: warning eslint(no-control-regex): Unexpected control character help: Avoid matching control characters in regular expressions. If intentional, disable this rule for the expression.
+src/modules/rag/application/text-normalizer.ts:40:51: warning eslint(no-control-regex): Unexpected control character help: Avoid matching control characters in regular expressions. If intentional, disable this rule for the expression.
+LINT_EXIT=0
+$ vitest run
+
+ RUN  v5.1.1 /home/mr/project/mr-dan
+
+{"level":30,"time":1796026370628,"service":"mr-dan","msg":"cache: cleared"}
+{"level":40,"time":1796026370124,"service":"mr-dan","err":{"type":"Error","message":"down","stack":"Error: down\n    at Object.complete (/home/mr/project/mr-dan/src/modules/rag/infrastructure/llm-reranker.test.ts:49:15)\n    at LLMReranker.rerank (/home/mr/project/mr-dan/src/modules/rag/infrastructure/llm-reranker.ts:100:39)\n    at /home/mr/project/mr-dan/src/modules/rag/infrastructure/llm-reranker.test.ts:54:32\n    at file:///home/mr/project/mr-dan/node_modules/.pnpm/vitest@5.1.1_@types+node@22.20.5_vite@8.3.8_@types+node@22.20.5_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1_/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35\n    at file:///home/mr/project/mr-dan/node_modules/.pnpm/vitest@5.1.1_@types+node@22.20.5_vite@8.3.8_@types+node@22.20.5_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1_/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:26\n    at file:///home/mr/project/mr-dan/node_modules/.pnpm/vitest@5.1.1_@types+node@22.20.5_vite@8.3.8_@types+node@22.20.5_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1_/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3402:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///home/mr/project/mr-dan/node_modules/.pnpm/vitest@5.1.1_@types+node@22.20.5_vite@8.3.8_@types+node@22.20.5_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1_/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3397:10)\n    at file:///home/mr/project/mr-dan/node_modules/.pnpm/vitest@5.1.1_@types+node@22.20.5_vite@8.3.8_@types+node@22.20.5_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1_/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3381:20\n    at new Promise (<anonymous>)"},"query":"q","msg":"llm-reranker: LLM call failed, falling back to original order"}
+{"level":40,"time":1796026370610,"service":"mr-dan","err":{"type":"Error","message":"down","stack":"Error: down\n    at Object.complete (/home/mr/project/mr-dan/src/modules/rag/application/multi-query.test.ts:26:15)\n    at expandQueries (/home/mr/project/mr-dan/src/modules/rag/application/multi-query.ts:62:32)\n    at /home/mr/project/mr-dan/src/modules/rag/application/multi-query.test.ts:30:18\n    at file:///home/mr/project/mr-dan/node_modules/.pnpm/vitest@5.1.1_@types+node@22.20.5_vite@8.3.8_@types+node@22.20.5_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1_/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35\n    at file:///home/mr/project/mr-dan/node_modules/.pnpm/vitest@5.1.1_@types+node@22.20.5_vite@8.3.8_@types+node@22.20.5_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1_/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:26\n    at file:///home/mr/project/mr-dan/node_modules/.pnpm/vitest@5.1.1_@types+node@22.20.5_vite@8.3.8_@types+node@22.20.5_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1_/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3402:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///home/mr/project/mr-dan/node_modules/.pnpm/vitest@5.1.1_@types+node@22.20.5_vite@8.3.8_@types+node@22.20.5_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1_/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3397:10)\n    at file:///home/mr/project/mr-dan/node_modules/.pnpm/vitest@5.1.1_@types+node@22.20.5_vite@8.3.8_@types+node@22.20.5_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1_/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3381:20\n    at new Promise (<anonymous>)"},"question":"q","msg":"query-expansion: LLM rewrite failed"}
+
+ Test Files  70 passed (70)
+      Tests  483 passed (483)
+   Start at  11:42:47
+   Duration  4.24s (tests 56%, import 34%, transform 7%, worker 3%)
+
+    Isolate  70 workers spawned · ~222ms startup each (spawn + environment, per file)
+             at least ~1.19s faster with isolate: false — reuses workers across files instead of one per file
+
+TEST_EXIT=0
+$ next build
+▲ Next.js 16.4.6 (Turbopack)
+- Environments: .env
+✓ Running next.config.ts took 28ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 811ms
+  Running TypeScript ...
+  Finished TypeScript in 707ms ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/28) ...
+  Generating static pages using 11 workers (7/28) 
+  Generating static pages using 11 workers (14/28) 
+  Generating static pages using 11 workers (21/28) 
+✓ Generating static pages using 11 workers (28/28) in 453ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /admin
+├ ƒ /admin/catalog/books
+├ ƒ /admin/catalog/chapters
+├ ƒ /admin/catalog/exams
+├ ƒ /admin/catalog/exams/[examId]
+├ ƒ /admin/catalog/fields
+├ ƒ /admin/catalog/grades
+├ ƒ /admin/catalog/needs
+├ ƒ /admin/catalog/subjects
+├ ƒ /admin/catalog/terms
+├ ƒ /admin/knowledge
+├ ƒ /admin/users
+├ ƒ /api-docs
+├ ƒ /api/admin/cache/clear
+├ ƒ /api/admin/chunks
+├ ƒ /api/admin/chunks/[id]
+├ ƒ /api/admin/retrieval/debug
+├ ƒ /api/admin/stats
+├ ƒ /api/chat
+├ ƒ /api/chat/stream
+├ ƒ /api/conversations
+├ ƒ /api/conversations/[id]
+├ ƒ /api/documents
+├ ƒ /api/documents/[id]
+├ ƒ /api/health
+├ ƒ /api/ingest
+├ ƒ /api/metrics
+├ ƒ /api/openapi
+├ ƒ /api/search
+├ ƒ /api/upload
+├ ƒ /budget
+├ ƒ /chat
+├ ƒ /counselor/students
+├ ƒ /counselor/students/[studentId]
+├ ƒ /dashboard
+├ ƒ /exams
+├ ƒ /grades
+├ ƒ /homework
+├ ƒ /leisure
+├ ƒ /login
+├ ƒ /nutrition
+├ ƒ /profile
+├ ƒ /register
+└ ƒ /schedule
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+BUILD_EXIT=0
+
+ RUN  v5.1.1 /home/mr/project/mr-dan
+
+
+ Test Files  7 passed (7)
+      Tests  46 passed (46)
+   Start at  11:42:57
+   Duration  1.21s (tests 64%, import 27%, transform 7%, worker 2%)
+
+TARGETED_EXIT=0
+
+================================================================================
+E2E RUN — exam-data-foundation (on-demand evidence)
+Command: E2E_ENABLED=true pnpm test:e2e   (pnpm test:e2e = "playwright test")
+Flag: E2E_ENABLED=true (project spelling)
+Exit code: 1
+Counts: 5 passed, 19 failed, 3 skipped (27 total) — chromium, 59.0s
+Server: Playwright webServer auto-started `pnpm dev` on :3000 (non-CI), stopped it at run end; nothing started manually, nothing left running.
+Postgres: mr-dan-postgres-1 (docker) healthy on 5432. Migration/seed state NOT verified by me (did not run prisma migrate/seed).
+
+Failing tests (one line each):
+1 access-control.spec.ts:45 student counselor pages redirect to /profile — register stays on /register? (submit does not reach /profile)
+2 access-control.spec.ts:69 counselor roster separation — login stays on /login, never reaches /profile
+3 access-control.spec.ts:112 student opening /admin/users lands on /profile — register stays on /register?
+4 access-control.spec.ts:118 operator sees the users table without the role control — login stays on /login
+5 access-control.spec.ts:182 (counselor) student pages denied — direct nav lands on /profile — login stays on /login
+6 access-control.spec.ts:182 (admin) student pages denied — direct nav lands on /profile — login stays on /login
+7 access-control.spec.ts:191 student schedule readonly — register stays on /register
+8 access-control.spec.ts:200 admin supervision of a student is read-only — register stays on /register
+9 advising-auth.spec.ts:25 edit profile persists and survives logout and login — register stays on /register
+10 advising-nutrition-leisure.spec.ts:43 logged-out visitor redirected to /login — page.goto net::ERR_ABORTED on /leisure
+11 advising-nutrition-leisure.spec.ts:51 student saves a physical profile and today's meal plan — register stays on /register
+12 advising-nutrition-leisure.spec.ts:96 leisure panel and book render for a student — register stays on /register
+13 advising-planning.spec.ts:85 logged-out visitor redirected to /login — page.goto net::ERR_ABORTED on /homework
+14 advising-planning.spec.ts:96 student sees the read-only weekly program — register stays on /register
+15 advising-planning.spec.ts:111 student sets free time and plans homework — register stays on /register
+16 advising-planning.spec.ts:145 plan over capacity shows a Persian field error — register stays on /register
+17 advising-planning.spec.ts:174 budget date picker navigates to another day — register locator.fill timeout (register form not reached)
+18 advising-planning.spec.ts:197 no study nav entry remains — chrome-error://chromewebdata/ (server not responding)
+19 knowledge-flow.spec.ts:12 upload a document, chat with citation, then delete — chrome-error://chromewebdata/ (server not responding)
+
+Notable: tests consistently stall at registration/login (stay on /register? or /login), indicating the register/save path is not completing — consistent with an unmigrated or unseeded DB, but I did not run prisma migrate/seed per instructions.
+Group note: tests/e2e/access-control.spec.ts contains NO "exam surfaces" describe block (AC-19 references it; file has "access control baseline", "counselor roster separation", "admin panel access control", "role×feature gating" only). Could not run "-g \"exam surfaces\"".
+================================================================================

@@ -41,6 +41,7 @@ export function ProfileFormWrapper({
     email: profile.email ?? undefined,
     grade: profile.grade ?? undefined,
     fieldOfStudy: profile.fieldOfStudy ?? undefined,
+    goalType: profile.goalType ?? undefined,
     schoolName: profile.schoolName ?? undefined,
     sleepTime: minutesToHHMM(profile.sleepMinutes),
     wakeTime: minutesToHHMM(profile.wakeMinutes),

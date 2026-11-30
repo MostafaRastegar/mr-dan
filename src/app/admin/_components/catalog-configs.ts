@@ -127,6 +127,13 @@ export const NEED_CONFIG: CatalogConfig = {
   fields: [{ name: "label", label: "برچسب", kind: "text", required: true }],
 };
 
+export const TERM_CONFIG: CatalogConfig = {
+  ...CATALOG_PAGE,
+  title: "ترم‌ها",
+  columns: [{ key: "label", label: "برچسب" }],
+  fields: [{ name: "label", label: "برچسب", kind: "text", required: true }],
+};
+
 export const EXAM_CONFIG: CatalogConfig = {
   ...CATALOG_PAGE,
   title: "آزمون‌ها",

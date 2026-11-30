@@ -87,6 +87,76 @@ export class SlugConflictError extends AppError {
   }
 }
 
+export class WeakChapterOutOfScopeError extends AppError {
+  constructor(cause?: unknown) {
+    super("weak_chapter_out_of_scope", 422, "فصل ضعیف خارج از بودجه این آزمون است", cause);
+  }
+}
+
+export class TooManyWeakChaptersError extends AppError {
+  constructor(cause?: unknown) {
+    super("too_many_weak_chapters", 422, "حداکثر ۳ فصل ضعیف مجاز است", cause);
+  }
+}
+
+export class TermInvalidError extends AppError {
+  constructor(cause?: unknown) {
+    super("term_invalid", 422, "ترم انتخاب‌شده معتبر نیست", cause);
+  }
+}
+
+export class ExamCodeConflictError extends AppError {
+  constructor(cause?: unknown) {
+    super("code_conflict", 409, "این آزمون قبلاً ثبت شده است", cause);
+  }
+}
+
+export class ExamPublisherInvalidError extends AppError {
+  constructor(cause?: unknown) {
+    super("publisher_invalid", 422, "این منتشرکننده در کاتالوگ آزمون‌ها نیست", cause);
+  }
+}
+
+export class ExamGradeInvalidError extends AppError {
+  constructor(cause?: unknown) {
+    super("grade_invalid", 422, "این پایه در کاتالوگ پایه‌ها نیست", cause);
+  }
+}
+
+export class ExamFieldInvalidError extends AppError {
+  constructor(cause?: unknown) {
+    super("field_invalid", 422, "این رشته در کاتالوگ رشته‌ها نیست", cause);
+  }
+}
+
+export class ExamScopeConflictError extends AppError {
+  constructor(cause?: unknown) {
+    super(
+      "exam_scope_conflict",
+      422,
+      "تغییر رشته بودجه‌های ثبت‌شده برای رشتهٔ فعلی را بی‌اعتبار می‌کند",
+      cause,
+    );
+  }
+}
+
+export class ExamSubjectOutOfFieldError extends AppError {
+  constructor(cause?: unknown) {
+    super("subject_out_of_field", 422, "این درس با رشتهٔ آزمون هم‌خوان نیست", cause);
+  }
+}
+
+export class ExamOutOfProfileError extends AppError {
+  constructor(cause?: unknown) {
+    super(
+      "exam_out_of_profile",
+      422,
+      "این آزمون با پایه یا رشتهٔ پروفایل شما هم‌خوان نیست",
+      cause,
+    );
+  }
+}
+
 export class RoleChangeForbiddenError extends AppError {
   constructor(cause?: unknown) {
     super("role_change_forbidden", 403, "نقش خود را نمی‌توانید تغییر دهید", cause);

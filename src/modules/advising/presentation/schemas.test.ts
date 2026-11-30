@@ -136,6 +136,26 @@ describe("update profile schema", () => {
     expect(parsed.email).toBeUndefined();
   });
 
+  it("accepts a known goal and rejects free text", () => {
+    const parsed = updateProfileSchema.parse({
+      fullName: "نام",
+      goalType: "termim",
+    });
+    expect(parsed.goalType).toBe("termim");
+    expect(
+      updateProfileSchema.parse({ fullName: "نام", goalType: "" }).goalType,
+    ).toBeUndefined();
+
+    const rejected = updateProfileSchema.safeParse({
+      fullName: "نام",
+      goalType: "konkoor",
+    });
+    expect(rejected.success).toBe(false);
+    if (!rejected.success) {
+      expect(rejected.error.issues[0].path).toEqual(["goalType"]);
+    }
+  });
+
   it("requires the current password when a new password is present", () => {
     const parsed = updateProfileSchema.safeParse({
       fullName: "نام",
