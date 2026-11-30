@@ -109,6 +109,7 @@
     "review_rounds": 3
   },
   "log": ".opencode/plans/lite-edition.log.jsonl",
-  "blockers": "B1 waits for advisor backend S5",
+  "archived": "2026-11-30 — archived unverified, not abandoned: the blocker \"B1 waits for advisor backend S5\" is satisfied (advisor backend shipped in 7a895e7, dashboard/sidebar work shipped across 4917fa6/2a749fc/7a895e7), and 9 ACs stay deferred. Surviving intent is re-baselined in .opencode/plans/advising-roadmap-5x.md.",
+  "blockers": "archived: no further work under this plan; deferred ACs and any unverified items are superseded by roadmap 5.7-5.11.",
   "notes": "In-flight conflicts: phase-5-3-1-free-time-budget at implement/0-of-29 (manual FreeTimeBudget); phase-5-1-identity-profile at verify (3 pending ACs). Lite spec deletes manual free-time entry -> supersedes 5-3-1."
 }

@@ -63,7 +63,6 @@ import {
 } from "@/modules/advising/application/nutrition";
 import {
   GetWeeklyGoalUseCase,
-  AddTestsDoneUseCase,
   ToggleStudyBlockUseCase,
   SetStudyMinutesUseCase,
   SetSubjectTestsUseCase,
@@ -124,6 +123,7 @@ import {
   GetSchoolGradesUseCase,
   SaveSchoolGradeUseCase,
 } from "@/modules/advising/application/school-grade";
+import { GetStudentSnapshotUseCase } from "@/modules/advising/application/student-snapshot";
 import { ManageTermsUseCase } from "@/modules/advising/application/term-catalog";
 import {
   DeleteHomeworkPlanUseCase,
@@ -156,6 +156,7 @@ import { PrismaCatalogAdminRepository } from "@/modules/advising/infrastructure/
 import { PrismaAdminUsersRepository } from "@/modules/advising/infrastructure/prisma-admin-users-repository";
 import { ScryptAuthCrypto } from "@/modules/advising/infrastructure/auth-crypto";
 import { InMemoryExamData } from "../../test/fakes/in-memory-exam-data";
+import { InMemoryStudentSnapshot } from "../../test/fakes/in-memory-student-snapshot";
 import {
   FakeCatalogRepository,
   FakeChapterRepository,
@@ -205,7 +206,6 @@ type Container = {
     toggleMealSlot: ToggleMealSlotUseCase;
     getWeeklyGoal: GetWeeklyGoalUseCase;
     toggleStudyBlock: ToggleStudyBlockUseCase;
-    addTestsDone: AddTestsDoneUseCase;
     setStudyMinutes: SetStudyMinutesUseCase;
     setSubjectTests: SetSubjectTestsUseCase;
     getStudyProfile: GetStudyProfileUseCase;
@@ -217,6 +217,7 @@ type Container = {
     addSchoolProgramEntry: AddSchoolProgramEntryUseCase;
     deleteSchoolProgramEntry: DeleteSchoolProgramEntryUseCase;
     getStudentStudyPlan: GetStudentStudyPlanUseCase;
+    getStudentSnapshot: GetStudentSnapshotUseCase;
     saveStudyPlanHeader: SaveStudyPlanHeaderUseCase;
     addStudyPlanEntry: AddStudyPlanEntryUseCase;
     deleteStudyPlanEntry: DeleteStudyPlanEntryUseCase;
@@ -262,7 +263,7 @@ const globalForContainer = globalThis as unknown as {
  * Bump when the container's shape changes: the cache lives on `globalThis`
  * across HMR, so adding keys stays invisible to an already-running dev server.
  */
-const CONTAINER_VERSION = 14;
+const CONTAINER_VERSION = 15;
 
 function build(): Container {
   const documentRepository = new PrismaDocumentRepository();
@@ -368,6 +369,9 @@ function buildAdvising(): Container["advising"] {
   const saveMealPlan = new SaveMealPlanUseCase(users, mealPlans);
   const mock =
     env.UI_MOCK && env.NODE_ENV !== "production" ? buildExamData(users) : null;
+  const getStudentSnapshot =
+    mock?.snapshot ??
+    new GetStudentSnapshotUseCase(users, examEntries, schoolGrades, goals, chapters);
   const examData: NonNullable<Container["advising"]["examData"]> =
     mock?.examData ?? {
       getExamEditor: new GetExamEditorUseCase(examBudgets, catalogs),
@@ -441,9 +445,8 @@ function buildAdvising(): Container["advising"] {
     ),
     getWeeklyGoal: new GetWeeklyGoalUseCase(goals),
     toggleStudyBlock: new ToggleStudyBlockUseCase(goals),
-    addTestsDone: new AddTestsDoneUseCase(goals),
     setStudyMinutes: new SetStudyMinutesUseCase(goals),
-    setSubjectTests: new SetSubjectTestsUseCase(goals),
+    setSubjectTests: new SetSubjectTestsUseCase(goals, studyPlans),
     getStudyProfile: new GetStudyProfileUseCase(users, catalogs, studentExamResults, supplementaryCourses),
     updateStudyProfile: new UpdateStudyProfileUseCase(users, catalogs),
     saveExamResult: new SaveExamResultUseCase(users, catalogs, studentExamResults),
@@ -453,6 +456,7 @@ function buildAdvising(): Container["advising"] {
     addSchoolProgramEntry: new AddSchoolProgramEntryUseCase(users, schoolProgram),
     deleteSchoolProgramEntry: new DeleteSchoolProgramEntryUseCase(users, schoolProgram),
     getStudentStudyPlan: new GetStudentStudyPlanUseCase(users, studyPlans, schoolProgram, schedule, goals),
+    getStudentSnapshot,
     saveStudyPlanHeader: new SaveStudyPlanHeaderUseCase(users, studyPlans),
     addStudyPlanEntry: new AddStudyPlanEntryUseCase(users, studyPlans, chapters),
     deleteStudyPlanEntry: new DeleteStudyPlanEntryUseCase(users, studyPlans),
@@ -521,6 +525,7 @@ const MOCK_FIELDS: readonly FieldRow[] = ["علوم تجربی", "ریاضی ف�
 function buildExamData(users: UserRepositoryPort): {
   examData: NonNullable<Container["advising"]["examData"]>;
   terms: ManageTermsUseCase;
+  snapshot: GetStudentSnapshotUseCase;
 } {
   const store = new InMemoryExamData();
   const catalogs = new FakeCatalogRepository();
@@ -542,6 +547,7 @@ function buildExamData(users: UserRepositoryPort): {
 
   return {
     terms: new ManageTermsUseCase(store),
+    snapshot: buildStudentSnapshot(users),
     examData: {
       getExamEditor: new GetExamEditorUseCase(store, catalogs),
       listExamFormOptions: new ListExamFormOptionsUseCase(store, catalogs),
@@ -557,6 +563,29 @@ function buildExamData(users: UserRepositoryPort): {
       saveSchoolGrade: new SaveSchoolGradeUseCase(store, store),
     },
   };
+}
+
+/**
+ * Snapshot use case against the in-memory snapshot store. Dev-only
+ * (`UI_MOCK=1`); `UI_MOCK_EMPTY=1` demos the honest empty states and
+ * `UI_MOCK_FAIL=1` demos the per-block read-failed state.
+ * Deleted once Stage Backend wires the Prisma adapters.
+ */
+function buildStudentSnapshot(users: UserRepositoryPort): GetStudentSnapshotUseCase {
+  const snapshot = new InMemoryStudentSnapshot({
+    demo: process.env.UI_MOCK_EMPTY !== "1",
+    failExams: process.env.UI_MOCK_FAIL === "1",
+  });
+  const chapters = new FakeChapterRepository();
+  chapters.seed(
+    new InMemoryExamData().chapters().map((chapter, index) => ({
+      ...chapter,
+      field: "علوم تجربی",
+      number: index + 1,
+      active: true,
+    })),
+  );
+  return new GetStudentSnapshotUseCase(users, snapshot, snapshot, snapshot, chapters);
 }
 
 /**

@@ -36,12 +36,13 @@ test.describe("advising auth (identity, profile)", () => {
 
     await page.getByTestId(TEST_IDS.FORM.INPUT("schoolName")).fill("دبیرستان دوم");
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("profile")).click();
-    await expect(page.getByTestId(TEST_IDS.PROFILE.SAVED)).toHaveText("پروفایل ذخیره شد.");
+    await expect(page.getByTestId(TEST_IDS.PROFILE.SAVED)).toHaveText("ذخیره شد.");
 
     await page.reload();
     await expect(page.getByTestId(TEST_IDS.FORM.INPUT("schoolName"))).toHaveValue("دبیرستان دوم");
 
-    await page.getByTestId(TEST_IDS.NAV.LOGOUT).click();
+    // Desktop uses the rail logout; the header copy is mobile-only.
+    await page.getByTestId(TEST_IDS.NAV.LOGOUT_DESKTOP).click();
     await expect(page).toHaveURL(/\/login$/);
 
     await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);

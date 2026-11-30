@@ -10,6 +10,7 @@ import type {
   ExamBudgetRowInput,
   ExamChapterOption,
   ExamOccurrence,
+  ExamResultDetail,
   ExamResultRecord,
   ExamResultSummary,
   ExamSubjectResultRow,
@@ -271,6 +272,29 @@ export class InMemoryExamData
         };
       })
       .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+  }
+
+  async listResultsWithRows(studentId: string): Promise<ExamResultDetail[]> {
+    const prefix = `${studentId}:`;
+    return [...this.results.entries()]
+      .filter(([key]) => key.startsWith(prefix))
+      .map(([key, result]) => {
+        const examId = key.slice(prefix.length);
+        const exam = this.occurrences.find((row) => row.id === examId);
+        return {
+          examId,
+          examLabel: exam?.label ?? examId,
+          examDate: exam?.examDate ?? null,
+          taraz: result.taraz,
+          subjectCount: result.rows.length,
+          updatedAt: new Date(),
+          note: result.note,
+          rows: result.rows.map((row) => ({
+            ...row,
+            weakChapterIds: [...row.weakChapterIds],
+          })),
+        };
+      });
   }
 
   async findResult(input: {

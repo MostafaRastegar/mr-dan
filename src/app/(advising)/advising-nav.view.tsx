@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { IconLogout } from "@tabler/icons-react";
 
+import { TEST_IDS } from "@/constants/test-ids";
+import { logoutAction } from "./advising.actions";
 import { navIcon, useActiveRoute, type AdvisingNavGroup } from "./advising-nav.vm";
 
 export function AdvisingRail({ groups }: { groups: AdvisingNavGroup[] }) {
@@ -38,6 +41,20 @@ export function AdvisingRail({ groups }: { groups: AdvisingNavGroup[] }) {
             ))}
           </div>
         ))}
+      </div>
+
+      {/* Desktop logout: the mobile header copy keeps `NAV.LOGOUT`. */}
+      <div className="mt-6 border-t border-slate-200/70 pt-3">
+        <form action={logoutAction}>
+          <button
+            type="submit"
+            className="flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 py-2 font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            data-testid={TEST_IDS.NAV.LOGOUT_DESKTOP}
+          >
+            <IconLogout size={20} stroke={1.8} aria-hidden="true" />
+            خروج
+          </button>
+        </form>
       </div>
     </nav>
   );

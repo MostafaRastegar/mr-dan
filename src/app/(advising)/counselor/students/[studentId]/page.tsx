@@ -30,6 +30,7 @@ export default async function CounselorStudentPage({
       view={detail.view}
       canWrite={detail.canWrite}
       supervision={detail.supervision}
+      snapshot={detail.snapshot}
       chapters={chapters}
       subjects={catalog.subjects}
       labels={catalog.subjectLabels}

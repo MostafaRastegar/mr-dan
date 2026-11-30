@@ -1,6 +1,7 @@
 import { getContainer } from "@/server/container";
 import type { Actor } from "@/modules/advising/application/planning-access";
 import type { StudentStudyPlanView } from "@/modules/advising/application/study-plan";
+import type { StudentSnapshotView } from "@/modules/advising/application/student-snapshot";
 import { hasCapability } from "@/modules/advising/domain/capabilities";
 import { iranDayKey } from "@/modules/advising/domain/day-key";
 import type { SupervisionSections } from "./_components/supervision-sections.view";
@@ -9,6 +10,7 @@ export interface StudentDetailData {
   view: StudentStudyPlanView;
   canWrite: boolean;
   supervision: SupervisionSections | null;
+  snapshot: StudentSnapshotView | null;
 }
 
 /**
@@ -27,9 +29,13 @@ export async function readStudentDetail(
     actor,
     studentId,
   });
+  const snapshot = await container.advising.getStudentSnapshot.execute({
+    actor,
+    studentId,
+  });
 
   if (!hasCapability(actor.role, "supervise:read")) {
-    return { view, canWrite: view.canWrite, supervision: null };
+    return { view, canWrite: view.canWrite, supervision: null, snapshot };
   }
 
   const dayKey = iranDayKey(new Date());
@@ -43,5 +49,6 @@ export async function readStudentDetail(
     view,
     canWrite: view.canWrite,
     supervision: { homework: homework.items, nutrition, budget },
+    snapshot,
   };
 }

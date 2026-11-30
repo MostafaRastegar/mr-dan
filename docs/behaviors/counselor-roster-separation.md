@@ -1,5 +1,5 @@
 ---
-last_verified: 2026-11-26
+last_verified: 2026-11-30
 source_files: src/modules/advising/application/groups.ts, src/modules/advising/domain/models.ts, src/modules/advising/infrastructure/prisma-user-repository.ts, src/app/(advising)/counselor/students/page.tsx, src/app/(advising)/counselor/students/counselor-roster.vm.tsx, src/app/(advising)/counselor/students/counselor-roster.view.tsx, src/app/(advising)/counselor/students/[studentId]/page.tsx, src/constants/test-ids.ts, test/fakes/advising.ts, src/modules/advising/application/groups.test.ts, src/modules/advising/infrastructure/prisma-user-repository.test.ts, tests/e2e/access-control.spec.ts, README.md
 ---
 

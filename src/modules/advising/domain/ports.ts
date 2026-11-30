@@ -14,6 +14,7 @@ import type {
   ExamBudgetRow,
   ExamBudgetRowInput,
   ExamOccurrence,
+  ExamResultDetail,
   ExamResultRecord,
   ExamResultSummary,
   ExamSubjectResultRow,
@@ -429,6 +430,8 @@ export interface ExamBudgetRepositoryPort {
 export interface ExamEntryRepositoryPort {
   /** The actor's own saved karnames, newest update first. */
   listResults(studentId: string): Promise<ExamResultSummary[]>;
+  /** Same history with subject rows, for the counselor snapshot (student-scoped). */
+  listResultsWithRows(studentId: string): Promise<ExamResultDetail[]>;
   findResult(input: {
     studentId: string;
     examId: string;

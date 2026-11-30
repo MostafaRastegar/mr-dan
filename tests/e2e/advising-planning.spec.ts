@@ -116,18 +116,18 @@ test.describe("advising planning (schedule, budget)", () => {
 
     await page.goto(`/budget?date=${dayKey}`);
 
-    await pickClock(page, TEST_IDS.FORM.INPUT("freeTime"), "03:00");
+    // The free-time form lives in a FormSheet behind «ثبت وقت آزاد».
+    await page.getByTestId(TEST_IDS.BUDGET.OPEN_FORM).click();
+    await page.getByTestId(TEST_IDS.FORM.INPUT("freeTime")).fill("03:00");
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("budget-free-time")).click();
-    await expect(
-      page.getByTestId(TEST_IDS.BUDGET.FORM).getByRole("status"),
-    ).toBeVisible();
 
-    // The saved value survives the refresh the action triggers.
+    // Success closes the sheet and the refresh updates the day panel.
     await expect(page.getByTestId(TEST_IDS.BUDGET.DAY)).toContainText(
       `وقت آزاد: ${faClock(3 * 60)}`,
     );
 
-    // One candidate: opening the list puts the first option on the active row.
+    // One candidate: the plan form is also a sheet, opened by «افزودن برنامه».
+    await page.getByTestId(TEST_IDS.BUDGET.PLAN_OPEN_FORM).click();
     await page.getByTestId(TEST_IDS.FORM.SELECT("homeworkId")).click();
     await page.keyboard.press("Enter");
     await expect(page.getByTestId(TEST_IDS.FORM.SELECT("homeworkId"))).toContainText(
@@ -150,20 +150,25 @@ test.describe("advising planning (schedule, budget)", () => {
 
     await page.goto(`/budget?date=${dayKey}`);
 
-    await pickClock(page, TEST_IDS.FORM.INPUT("freeTime"), "01:00");
+    await page.getByTestId(TEST_IDS.BUDGET.OPEN_FORM).click();
+    await page.getByTestId(TEST_IDS.FORM.INPUT("freeTime")).fill("01:00");
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("budget-free-time")).click();
-    await expect(
-      page.getByTestId(TEST_IDS.BUDGET.FORM).getByRole("status"),
-    ).toBeVisible();
+    await expect(page.getByTestId(TEST_IDS.BUDGET.DAY)).toContainText(
+      `وقت آزاد: ${faClock(60)}`,
+    );
 
+    await page.getByTestId(TEST_IDS.BUDGET.PLAN_OPEN_FORM).click();
     await page.getByTestId(TEST_IDS.FORM.SELECT("homeworkId")).click();
     await page.keyboard.press("Enter");
     await pickClock(page, TEST_IDS.FORM.INPUT("plannedTime"), "02:00");
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("budget-plan")).click();
 
     // The server error is mapped onto the `plannedTime` field, so antd renders
-    // it under the picker — the «۲ ساعت از ۱ ساعت» sentence, not a code.
-    const planForm = page.getByTestId(TEST_IDS.BUDGET.PLAN_FORM);
+    // it under the picker — the «۲ ساعت از ۱ ساعت» sentence, not a code. Scope
+    // to the plan sheet's form: the same testid also sits on the sheet root.
+    const planForm = page.locator(
+      `form[data-testid="${TEST_IDS.BUDGET.PLAN_FORM}"]`,
+    );
     await expect(planForm.locator(".ant-form-item-explain-error")).toContainText(
       "ساعت از",
     );
@@ -194,12 +199,12 @@ test.describe("advising planning (schedule, budget)", () => {
     await expect(page.getByTestId(TEST_IDS.BUDGET.DAY)).toContainText("ثبت نشده");
   });
 
-  test("no study nav entry remains", async ({ page }) => {
+  test("study and budget nav entries are gone (lite edition)", async ({ page }) => {
     await registerStudent(page, "budget-nav");
     await page.goto("/budget");
 
-    await expect(page.getByTestId(TEST_IDS.NAV.BUDGET)).toBeVisible();
-    // `NAV.STUDY` no longer exists; the literal is the assertion that it is gone.
+    // The lite-edition nav dropped both entries; the pages stay reachable by URL.
+    await expect(page.getByTestId(TEST_IDS.NAV.BUDGET)).toHaveCount(0);
     await expect(page.locator('[data-testid="nav-study"]')).toHaveCount(0);
   });
 });

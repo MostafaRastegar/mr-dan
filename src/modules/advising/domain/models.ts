@@ -576,6 +576,12 @@ export interface ExamResultSummary {
   updatedAt: Date;
 }
 
+/** A karname with its subject rows, for the counselor snapshot history. */
+export interface ExamResultDetail extends ExamResultSummary {
+  note: string | null;
+  rows: ExamSubjectResultRow[];
+}
+
 export interface ExamEntryView {
   exams: ExamOccurrence[];
   selected: ExamEntrySelection | null;

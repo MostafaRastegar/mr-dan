@@ -9,6 +9,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/shared/prisma";
 import type {
   ExamErrorType,
+  ExamResultDetail,
   ExamResultRecord,
   ExamResultSummary,
   ExamSubjectResultRow,
@@ -73,6 +74,35 @@ export class PrismaExamEntryRepository implements ExamEntryRepositoryPort {
       taraz: row.taraz,
       subjectCount: row._count.subjectResults,
       updatedAt: row.updatedAt,
+    }));
+  }
+
+  async listResultsWithRows(studentId: string): Promise<ExamResultDetail[]> {
+    const rows = await this.client.studentExamResult.findMany({
+      where: { studentId },
+      select: {
+        examId: true,
+        taraz: true,
+        note: true,
+        updatedAt: true,
+        exam: { select: { label: true, examDate: true } },
+        subjectResults: { select: ROW_SELECT },
+      },
+      orderBy: { updatedAt: "desc" },
+    });
+    return rows.map((row) => ({
+      examId: row.examId,
+      examLabel: row.exam.label,
+      examDate: row.exam.examDate,
+      taraz: row.taraz,
+      subjectCount: row.subjectResults.length,
+      updatedAt: row.updatedAt,
+      note: row.note,
+      rows: row.subjectResults.map((result) => ({
+        ...result,
+        timeStatus: toTimeStatus(result.timeStatus),
+        errorType: toErrorType(result.errorType),
+      })),
     }));
   }
 

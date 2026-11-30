@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-11-30 — phase-5.6-debt-cleanup
+
+### Fixed
+- Desktop sidebar had no logout control (regression from `2a749fc`); added a server-action logout to the rail with a distinct test id, mobile header copy unchanged.
+
+### Changed
+- Five stale e2e specs corrected to current UI: profile success text, `FormSheet`-based free-time/plan forms, `nav-budget` asserted absent, and knowledge-flow admin provisioning via `scripts/create-user.ts`. No assertion weakened and no test skipped. Full e2e now 28 passed / 3 skipped / 0 failed, the 3 skips being pre-existing documented `test.fixme` entries.
+
+### Docs
+- `README.md` test section and a new «بدهی behavior doc» policy paragraph; `docs/usage-phase-5-1.md` text corrected; three touched behavior docs refreshed to `last_verified: 2026-11-30`; new `docs/behaviors/advising-debt-cleanup.md`.
+
+### Housekeeping
+- `advisor-program` and `lite-edition` workflow states archived with reasons and commit SHAs (unverified ACs explicitly not claimed); stale dev server on port 3000 documented as a prerequisite to the e2e run.
+
+### Evidence
+- `pnpm typecheck` 0 · `pnpm lint` 0 · `pnpm test` 0 (505) · `pnpm build` 0 · `E2E_ENABLED=true pnpm test:e2e --workers=1` 0 · `mro-doctor` 0.
+- `mro-doctor --docs` reports 77 pre-existing stale docs (was 103).
+- Paths: plan `.opencode/plans/advising-roadmap-5x.md` (§۵.۶), review `.opencode/reviews/advising-debt-cleanup.md`, log `.opencode/plans/advising-debt-cleanup.log.jsonl`.
+
 ## 2026-11-30 — exam-data-foundation
 
 ### Added

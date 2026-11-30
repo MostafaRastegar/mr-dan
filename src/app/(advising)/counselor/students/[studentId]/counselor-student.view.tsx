@@ -1,18 +1,23 @@
 import type { ReactNode } from "react";
-import { Tag } from "antd";
+import { Collapse, Tag } from "antd";
 
 import type { SubjectRow } from "@/modules/advising/domain/models";
 import { labelOf, subjectOptions } from "@/modules/advising/domain/catalog";
+import { goalLabel } from "@/modules/advising/domain/models";
 
 import { TEST_IDS } from "@/constants/test-ids";
 import type { Chapter } from "@/modules/advising/domain/models";
 import type { StudentStudyPlanView } from "@/modules/advising/application/study-plan";
+import type { StudentSnapshotView } from "@/modules/advising/application/student-snapshot";
 import { SubjectProgressView } from "./_components/subject-progress.view";
 import { SchoolProgramAccordionView } from "./_components/school-program-accordion.view";
 import {
   SupervisionSectionsView,
   type SupervisionSections,
 } from "./_components/supervision-sections.view";
+import { ExamHistorySectionView } from "./_components/exam-history-section.view";
+import { GradesSectionView } from "./_components/grades-section.view";
+import { WeeklyHistorySectionView } from "./_components/weekly-history-section.view";
 import { StudyPlanHeaderForm } from "./_components/study-plan-header-form.vm";
 import { StudyPlanEntryForm } from "./_components/study-plan-entry-form.vm";
 import { StudyPlanTable } from "./_components/study-plan-table.vm";
@@ -22,13 +27,14 @@ interface CounselorStudentViewProps {
   view: StudentStudyPlanView;
   canWrite: boolean;
   supervision: SupervisionSections | null;
+  snapshot: StudentSnapshotView | null;
   chapters: Chapter[];
   subjects: SubjectRow[];
   labels: Record<string, string>;
 }
 
 export function CounselorStudentView(props: CounselorStudentViewProps): ReactNode {
-  const { studentId, view, canWrite, supervision, chapters, subjects, labels } =
+  const { studentId, view, canWrite, supervision, snapshot, chapters, subjects, labels } =
     props;
   const options = subjectOptions(subjects, {
     field: view.student.fieldOfStudy,
@@ -43,11 +49,18 @@ export function CounselorStudentView(props: CounselorStudentViewProps): ReactNod
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-bold">{view.student.fullName}</h1>
-          {canWrite ? null : (
-            <Tag color="gold" data-testid={TEST_IDS.SUPERVISION.READONLY}>
-              نمایش نظارتی · فقط خواندنی
-            </Tag>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {snapshot ? (
+              <Tag data-testid={TEST_IDS.SNAPSHOT.GOAL}>
+                هدف: {goalLabel(snapshot.goalType)}
+              </Tag>
+            ) : null}
+            {canWrite ? null : (
+              <Tag color="gold" data-testid={TEST_IDS.SUPERVISION.READONLY}>
+                نمایش نظارتی · فقط خواندنی
+              </Tag>
+            )}
+          </div>
         </div>
         <p className="text-sm text-slate-500" dir="ltr">
           دانش‌آموز · برنامهٔ مطالعه
@@ -117,6 +130,39 @@ export function CounselorStudentView(props: CounselorStudentViewProps): ReactNod
           canWrite={canWrite}
         />
       </section>
+
+      {snapshot ? (
+        <Collapse
+          defaultActiveKey={["weekly", "exams", "grades"]}
+          items={[
+            {
+              key: "weekly",
+              label: "سابقهٔ هفتگی",
+              children: (
+                <WeeklyHistorySectionView weeks={snapshot.weeklyHistory} />
+              ),
+            },
+            {
+              key: "exams",
+              label: "کارنامهٔ آزمون‌ها",
+              children: (
+                <ExamHistorySectionView exams={snapshot.exams} labels={labels} />
+              ),
+            },
+            {
+              key: "grades",
+              label: "نمرات ترمیم",
+              children: (
+                <GradesSectionView
+                  grades={snapshot.grades}
+                  goalType={snapshot.goalType}
+                  labels={labels}
+                />
+              ),
+            },
+          ]}
+        />
+      ) : null}
     </div>
   );
 }

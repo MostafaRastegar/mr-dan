@@ -1,0 +1,23 @@
+{
+  "feature": "counselor-student-snapshot",
+  "phase": "ui-mock",
+  "effort": "full",
+  "review_level": "full",
+  "plan": ".opencode/plans/counselor-student-snapshot.md",
+  "plan_sha256": "aed1e1b0181276f16b3d1bfef64c01a788f5a38e",
+  "review": ".opencode/reviews/counselor-student-snapshot.md",
+  "test_log": ".opencode/reviews/counselor-student-snapshot.tests.log",
+  "readme": { "path": "README.md", "state": "pending" },
+  "changelog": { "path": "CHANGELOG.md", "state": "pending" },
+  "skills": ["mro-project-stack", "mro-data-model", "mr-dan-architecture", "mr-dan-feature-workflow", "mr-dan-frontend", "mr-dan-form-design"],
+  "sessions": { "architect": "ses_dd33df408ffej5u0XTUW58ONvK", "implementer": null, "reviewer": null, "test": null },
+  "acceptance": { "total": 9, "confirmed": 0, "pending": 9, "deferred": 0 },
+  "changed_files": [],
+  "test_exit_codes": [],
+  "review_round": 0,
+  "severity_history": [],
+  "approvals": { "plan": "2026-11-30T23:05:00Z", "ui": null, "manual_smoke": null, "final": null },
+  "budget": { "turns_per_phase": 20, "review_rounds": 2 },
+  "log": ".opencode/plans/counselor-student-snapshot.log.jsonl",
+  "blockers": "none"
+}

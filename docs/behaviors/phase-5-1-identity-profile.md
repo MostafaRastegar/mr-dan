@@ -1,5 +1,5 @@
 ---
-last_verified: 2026-11-23
+last_verified: 2026-11-30
 source_files: prisma/schema.prisma, prisma/migrations/20261122145638_add_advising_identity/, src/shared/errors.ts, src/shared/persian-digits.ts, src/modules/advising/domain/{models,ports,errors,capabilities}.ts, src/modules/advising/application/{auth,session,profile,groups}.ts, src/modules/advising/infrastructure/{auth-crypto,prisma-user-repository,prisma-session-repository,prisma-group-repository}.ts, src/modules/advising/presentation/{schemas,cookie,session-cookie,messages}.ts, src/utils/app-error.ts, src/utils/server-action.ts, src/utils/use-form-action.ts, src/constants/test-ids.ts, src/server/advising-guards.ts, src/server/container.ts, src/app/(auth)/{login,register}/page.tsx, src/app/(advising)/{layout.tsx,profile/page.tsx,counselor/students/page.tsx}, src/app/**/*.{vm,view}.tsx, src/app/**/*.actions.ts, src/app/page.tsx, scripts/seed-advising.ts, test/advising/{integration,seed}.test.ts, test/fakes/advising.ts, tests/e2e/advising-auth.spec.ts, docs/plan/frontend-conventions.md, package.json (@tabler/icons-react@3.52.0 pin دقیق)
 ---
 
