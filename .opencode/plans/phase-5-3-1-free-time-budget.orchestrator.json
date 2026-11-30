@@ -234,6 +234,6 @@
     "review_rounds": 3
   },
   "log": ".opencode/plans/phase-5-3-1-free-time-budget.log.jsonl",
-  "blockers": "concurrent external writer in the same working tree (WeeklyGoal / lite-edition: new migration 20261123155516_lite_dashboard_settings, new domain files, edits to models.ts/ports.ts/day-key.ts/nutrition.ts/profile.ts). typecheck now red on THEIR surface (UserAccount sleepMinutes/wakeMinutes, MealPlanRepositoryPort.setEatenSlots, MealPlanRecord.eatenSlots). D5a retry patch NOT applied (provider fell back to an exhausted openrouter key).",
+  "blockers": "SUPERSEDED. Free time was implemented by advisor-program (src/modules/advising/domain/free-time.ts, school hours derived from SchoolProgramEntry, otherOccupiedMinutes, homeworkAverageMinutes, AC-14/15/16/32 green on HEAD f4dfb66). The concurrent-writer condition recorded on 2026-11-24 no longer holds: the tree is clean at HEAD. Do not resume this plan; reconcile any remaining AC against advisor-program.",
   "findings_note": "flaky Serializable"
 }

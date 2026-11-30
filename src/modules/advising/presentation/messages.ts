@@ -35,6 +35,7 @@ const MESSAGES: Record<string, string> = {
   homework_completed: "این تکلیف قبلاً انجام شده است",
   chapters: "فصل‌های انتخاب‌شده معتبر نیستند",
   note: "یادداشت نباید بیشتر از ۲۰۰ نویسه باشد",
+  subject: "این درس در برنامهٔ مشاور نیست",
   internal_error: "خطای داخلی رخ داد. لطفاً دوباره تلاش کنید.",
 };
 
@@ -63,6 +64,7 @@ const FIELD_FOR_CODE: Record<string, string> = {
   homework_completed: "homeworkId",
   chapters: "chapters",
   note: "note",
+  subject: "subject",
 };
 
 export function toActionError(error: unknown): ActionError {

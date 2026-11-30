@@ -51,11 +51,25 @@ export class FakeWeeklyGoalRepository implements WeeklyGoalRepositoryPort {
   ): Promise<WeeklyGoal> {
     const key = `${studentId}:${weekKey}`;
     const existing = this.rows.get(key);
-    if (!existing) throw new Error("weekly goal not found");
+    const now = new Date();
+    if (!existing) {
+      this.sequence += 1;
+      const row: WeeklyGoal = {
+        id: `weekly-goal-${this.sequence}`,
+        studentId,
+        weekKey,
+        testsDone: 0,
+        completedBlocks: [...blocks],
+        createdAt: now,
+        updatedAt: now,
+      };
+      this.rows.set(key, row);
+      return row;
+    }
     const next: WeeklyGoal = {
       ...existing,
       completedBlocks: [...blocks],
-      updatedAt: new Date(),
+      updatedAt: now,
     };
     this.rows.set(key, next);
     return next;

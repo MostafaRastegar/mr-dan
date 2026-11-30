@@ -64,28 +64,6 @@ export async function toggleStudyBlockAction(input: {
   });
 }
 
-export async function addTestsAction(input: {
-  delta: number;
-  subject: string;
-}): Promise<ActionState<{ testsDone: number }>> {
-  const { user } = await requireSessionUser();
-
-  return runAction(async () => {
-    const parsed = z
-      .object({
-        delta: z.number().int().min(1).max(100),
-        subject: z.string().min(1).max(100),
-      })
-      .parse(input);
-    const goal = await getContainer().advising.addTestsDone.execute({
-      actor: { id: user.id, role: user.role },
-      delta: parsed.delta,
-      subject: parsed.subject,
-    });
-    return { testsDone: goal.testsDone };
-  });
-}
-
 export async function toggleMealSlotAction(input: {
   slot: MealSlot;
   eaten: boolean;

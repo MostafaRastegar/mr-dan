@@ -50,6 +50,6 @@
   "approvals": { "plan": "2026-11-22T02:15:00Z", "final": null },
   "budget": { "turns_per_phase": 20, "review_rounds": 3 },
   "log": ".opencode/plans/phase-5-1-identity-profile.log.jsonl",
-  "blockers": "mro-doctor exit 1: .opencode/mro-profile.json missing (agent cannot run --write, permission rejected). AC-31 verify text is stale: it greps Persian append-section strings that the English skill rewrite removed.",
+  "blockers": "The doctor gap is closed: `node .opencode/scripts/mro-doctor.mjs` exits 0 on 2026-11-30 (skills match the repository, no placeholders). Remaining: AC-31 verify text is stale (it greps Persian append-section strings that the English skill rewrite removed) and 30 AC are still unchecked, so this plan needs its own review round before it can be closed.",
   "notes": "e2e regression fixed: antd 6 Form.Item emits no HTML name; spec now uses TEST_IDS registry. pnpm build exit 0 recorded from earlier gate; re-run in progress."
 }

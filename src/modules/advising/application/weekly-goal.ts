@@ -1,14 +1,17 @@
 /**
  * Weekly study/test goal use cases.
  *
- * Every write is self-service: the actor may only touch their own row, and
- * `testsDone` moves only through the repository's atomic `increment`.
+ * Every write is self-service: the actor may only touch their own row.
+ * `testsDone` has a single writer, the absolute `setSubjectTests` recompute.
  */
 
 import { assertPlanWrite, type Actor } from "@/modules/advising/application/planning-access";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/modules/advising/domain/errors";
 import type { WeeklyGoal } from "@/modules/advising/domain/models";
-import type { WeeklyGoalRepositoryPort } from "@/modules/advising/domain/ports";
+import type {
+  StudyPlanRepositoryPort,
+  WeeklyGoalRepositoryPort,
+} from "@/modules/advising/domain/ports";
 import {
   iranDayKey,
   isDayKey,
@@ -35,14 +38,6 @@ export type ToggleStudyBlockInput = WeeklyGoalInput & {
   completed: boolean;
 };
 
-export type AddTestsDoneInput = WeeklyGoalInput & {
-  delta: number;
-  /** Subject slug the test belongs to. Optional: when absent (for example the
-   * dashboard has no subject picker in this stage) the existing un-scoped
-   * `incrementTestsDone` path is retained as the default. */
-  subject?: string;
-};
-
 function ownerIdOf(input: WeeklyGoalInput, actor: Actor): string {
   return input.studentId ?? actor.id;
 }
@@ -55,13 +50,12 @@ export function currentWeekKey(): string {
   return weekStartKey(iranDayKey(new Date()));
 }
 
-/** A week key is the Saturday of an Iran week; future weeks clamp to now. */
+/** A week key is the Saturday of an Iran week; anything else clamps to now. */
 export function resolveWeekKey(weekKey?: string): string {
-  if (!weekKey) return currentWeekKey();
-  if (!isDayKey(weekKey) || persianDayOf(weekKey) !== 0) {
-    throw new ValidationError("هفته نامعتبر است");
-  }
   const current = currentWeekKey();
+  if (!weekKey || !isDayKey(weekKey) || persianDayOf(weekKey) !== 0) {
+    return current;
+  }
   return weekKey <= current ? weekKey : current;
 }
 
@@ -105,7 +99,10 @@ export type SetSubjectTestsInput = WeeklyGoalInput & {
 };
 
 export class SetSubjectTestsUseCase {
-  constructor(private readonly goals: WeeklyGoalRepositoryPort) {}
+  constructor(
+    private readonly goals: WeeklyGoalRepositoryPort,
+    private readonly plans: StudyPlanRepositoryPort,
+  ) {}
 
   async execute(input: SetSubjectTestsInput): Promise<WeeklyGoal> {
     const ownerId = ownerIdOf(input, input.actor);
@@ -116,7 +113,12 @@ export class SetSubjectTestsUseCase {
     if (!Number.isInteger(input.count) || input.count < 0 || input.count > 2000) {
       throw new ValidationError("تعداد تست باید بین ۰ تا ۲۰۰۰ باشد");
     }
-
+    // Logging is scoped to `برای هر درسِ برنامه`: only subjects the counselor
+    // actually scheduled this week may receive a count.
+    const plan = await this.plans.findForStudent(ownerId);
+    const scheduled =
+      plan?.entries.some((entry) => entry.subject === input.subject) ?? false;
+    if (!scheduled) throw new ValidationError("subject");
     const weekKey = resolveWeekKey(input.weekKey);
     await this.goals.setSubjectTests({
       studentId: ownerId,
@@ -140,7 +142,7 @@ export class GetWeeklyGoalUseCase {
   }): Promise<WeeklyGoal | null> {
     const ownerId = ownerIdOf(input, input.actor);
     requireOwner(input.actor, ownerId);
-    const weekKey = input.weekKey ?? currentWeekKey();
+    const weekKey = resolveWeekKey(input.weekKey);
     return this.goals.findByKey(ownerId, weekKey);
   }
 }
@@ -152,7 +154,7 @@ export class ToggleStudyBlockUseCase {
     const ownerId = ownerIdOf(input, input.actor);
     assertPlanWrite(input.actor, "goal:write", ownerId);
 
-    const weekKey = input.weekKey ?? currentWeekKey();
+    const weekKey = resolveWeekKey(input.weekKey);
     const key = input.entryId
       ? `${input.dayKey}:${input.entryId}`
       : `${input.dayKey}:${input.startMinute}:${input.minutes}`;
@@ -169,37 +171,3 @@ export class ToggleStudyBlockUseCase {
   }
 }
 
-export class AddTestsDoneUseCase {
-  constructor(private readonly goals: WeeklyGoalRepositoryPort) {}
-
-  async execute(input: AddTestsDoneInput): Promise<WeeklyGoal> {
-    const ownerId = ownerIdOf(input, input.actor);
-    assertPlanWrite(input.actor, "goal:write", ownerId);
-
-    const delta = input.delta;
-    if (delta < 1 || delta > 100) {
-      throw new ValidationError("تعداد تست باید بین ۱ تا ۱۰۰ باشد");
-    }
-
-    const weekKey = input.weekKey ?? currentWeekKey();
-    const ownerIdStr = ownerId;
-
-    // `incrementSubjectTests` already performs the atomic `testsDone` increment
-    // (plus the per-subject `TestRecord`), so it is used instead of — not in
-    // addition to — `incrementTestsDone` to avoid double counting.
-    if (input.subject) {
-      await this.goals.incrementSubjectTests({
-        studentId: ownerIdStr,
-        weekKey,
-        subject: input.subject,
-        count: delta,
-      });
-      const goal = await this.goals.findByKey(ownerIdStr, weekKey);
-      if (!goal) throw new NotFoundError("weekly goal");
-      return goal;
-    }
-
-    // Default (no subject picker): the existing un-scoped increment path.
-    return this.goals.incrementTestsDone(ownerIdStr, weekKey, delta);
-  }
-}

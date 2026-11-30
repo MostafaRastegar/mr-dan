@@ -1,14 +1,44 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  AddTestsDoneUseCase,
+  currentWeekKey,
   GetWeeklyGoalUseCase,
+  resolveWeekKey,
+  SetSubjectTestsUseCase,
   ToggleStudyBlockUseCase,
 } from "@/modules/advising/application/weekly-goal";
+import { FakeStudyPlanRepository } from "../../../../test/fakes/advisor-program";
 import { FakeWeeklyGoalRepository } from "../../../../test/fakes/weekly-goal";
 import type { Actor } from "@/modules/advising/application/planning-access";
+import type { StudyPlan } from "@/modules/advising/domain/models";
 
 const actor: Actor = { id: "s1", role: "student" };
+
+function planWithSubject(studentId: string, subject: string): StudyPlan {
+  const now = new Date();
+  return {
+    id: "plan-1",
+    studentId,
+    counselorId: "c1",
+    testsTarget: 100,
+    entries: [
+      {
+        id: "entry-1",
+        studentId,
+        dayOfWeek: 0,
+        subject,
+        minutes: 60,
+        testsTarget: 20,
+        chapterIds: [],
+        note: null,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    createdAt: now,
+    updatedAt: now,
+  };
+}
 
 function repoWith(goal: any = {}) {
   const repo = new FakeWeeklyGoalRepository();
@@ -42,6 +72,7 @@ describe("weekly goal use cases", () => {
     });
     const toggled = await new ToggleStudyBlockUseCase(repo).execute({
       actor,
+      weekKey: "2026-11-21",
       dayKey: "2026-11-21",
       startMinute: 480,
       minutes: 50,
@@ -59,6 +90,7 @@ describe("weekly goal use cases", () => {
     const useCase = new ToggleStudyBlockUseCase(repo);
     await useCase.execute({
       actor,
+      weekKey: "2026-11-21",
       dayKey: "2026-11-21",
       startMinute: 480,
       minutes: 50,
@@ -66,6 +98,7 @@ describe("weekly goal use cases", () => {
     });
     await useCase.execute({
       actor,
+      weekKey: "2026-11-21",
       dayKey: "2026-11-21",
       startMinute: 480,
       minutes: 50,
@@ -83,6 +116,7 @@ describe("weekly goal use cases", () => {
     });
     await new ToggleStudyBlockUseCase(repo).execute({
       actor,
+      weekKey: "2026-11-21",
       dayKey: "2026-11-21",
       startMinute: 480,
       minutes: 50,
@@ -92,19 +126,56 @@ describe("weekly goal use cases", () => {
     expect(final?.completedBlocks).toEqual([]);
   });
 
-  it("testsDone accumulates across calls", async () => {
+  it("setSubjectTests rejects a subject that is not in the plan and writes nothing", async () => {
     const repo = repoWith({
       studentId: "s1",
       weekKey: "2026-11-21",
       testsDone: 0,
     });
-    const useCase = new AddTestsDoneUseCase(repo);
+    const plans = new FakeStudyPlanRepository();
+    plans.seed([planWithSubject("s1", "riazi")]);
 
-    const first = await useCase.execute({ actor, studentId: "s1", delta: 10 });
-    expect(first.testsDone).toBe(10);
+    await expect(
+      new SetSubjectTestsUseCase(repo, plans).execute({
+        actor,
+        weekKey: "2026-11-21",
+        subject: "fizik",
+        count: 5,
+      }),
+    ).rejects.toMatchObject({ code: "invalid_input", message: "subject" });
 
-    const second = await useCase.execute({ actor, studentId: "s1", delta: 5 });
-    expect(second.testsDone).toBe(15);
+    expect(
+      await repo.listSubjectTests({ studentId: "s1", weekKey: "2026-11-21" }),
+    ).toEqual([]);
+    expect((await repo.findByKey("s1", "2026-11-21"))?.testsDone).toBe(0);
+  });
+
+  it("setSubjectTests accepts a subject the counselor scheduled", async () => {
+    const repo = repoWith({ studentId: "s1", weekKey: "2026-11-21" });
+    const plans = new FakeStudyPlanRepository();
+    plans.seed([planWithSubject("s1", "riazi")]);
+
+    const goal = await new SetSubjectTestsUseCase(repo, plans).execute({
+      actor,
+      weekKey: "2026-11-21",
+      subject: "riazi",
+      count: 5,
+    });
+    expect(goal.testsDone).toBe(5);
+  });
+
+  it("resolveWeekKey clamps an invalid week to the current week on read and write", async () => {
+    const weekKey = currentWeekKey();
+    expect(resolveWeekKey("not-a-week")).toBe(weekKey);
+    // 2026-11-22 is a Sunday, not a week-start Saturday.
+    expect(resolveWeekKey("2026-11-22")).toBe(weekKey);
+
+    const repo = repoWith({ studentId: "s1", weekKey, completedBlocks: [] });
+    const goal = await new GetWeeklyGoalUseCase(repo).execute({
+      actor,
+      weekKey: "2026-11-22",
+    });
+    expect(goal?.weekKey).toBe(weekKey);
   });
 
   it("rejects another student's row as forbidden", async () => {
@@ -113,10 +184,12 @@ describe("weekly goal use cases", () => {
       weekKey: "2026-11-21",
     });
     await expect(
-      new AddTestsDoneUseCase(repo).execute({
+      new SetSubjectTestsUseCase(repo, new FakeStudyPlanRepository()).execute({
         actor: { id: "s2", role: "student" },
         studentId: "s1",
-        delta: 5,
+        weekKey: "2026-11-21",
+        subject: "riazi",
+        count: 5,
       }),
     ).rejects.toMatchObject({ code: "forbidden" });
   });
@@ -150,14 +223,20 @@ describe("weekly goal is a student self-feature", () => {
 
   it("AC-7: counselor and admin test increments are forbidden", async () => {
     const repo = repoWith({ studentId: "s1", weekKey: "2026-11-21" });
-    const useCase = new AddTestsDoneUseCase(repo);
+    const useCase = new SetSubjectTestsUseCase(repo, new FakeStudyPlanRepository());
 
     for (const actor of [
       { id: "c1", role: "counselor" as const },
       { id: "a1", role: "admin" as const },
     ]) {
       await expect(
-        useCase.execute({ actor, studentId: "s1", delta: 5 }),
+        useCase.execute({
+          actor,
+          studentId: "s1",
+          weekKey: "2026-11-21",
+          subject: "riazi",
+          count: 5,
+        }),
       ).rejects.toMatchObject({ code: "forbidden" });
     }
   });
