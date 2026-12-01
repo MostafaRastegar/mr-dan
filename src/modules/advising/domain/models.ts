@@ -513,6 +513,13 @@ export interface ExamWeight {
   weight: number;
 }
 
+/** One karname exam's occurrence budgets and subject weights, for the student context. */
+export interface ExamContext {
+  examId: string;
+  budgets: ExamBudgetRow[];
+  weights: ExamWeight[];
+}
+
 export interface ExamSubjectOption {
   slug: string;
   label: string;

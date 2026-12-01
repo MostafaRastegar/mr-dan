@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-01 — student-context (phase 5.8)
+
+### Added
+- One aggregation use case, `GetStudentContextUseCase` (`getStudentContext`), returns a student's whole recorded picture in a single call: the plan view (the anchor), the karname exams, school grades, the last twelve weeks of study history, homework, nutrition, free time, and each karname exam's budget rows and subject weights. Every block except the plan is a typed `SnapshotBlock`, so a failed read (`{status: "failed"}`) stays distinguishable from a real empty block (`{status: "ok", data: []}`); the plan's failure propagates as a page error, as before.
+- `ExamContext` in the domain model and a batch `ExamBudgetRepositoryPort.listForExams`, so a student's exam budgets/weights are read with one query per table instead of one query per exam.
+
+### Changed
+- `GetStudentSnapshotUseCase` was absorbed and removed; the container wires exactly one student read use case (`getStudentContext`), and `student-detail.read.ts` only maps that one view into the unchanged `StudentDetailData` shape (`view`, `canWrite`, `supervision`, `snapshot`). A type-only re-export shim remains at `application/student-snapshot.ts` only because the signed-off 5.7 view components import these types from that path.
+- `listForExams` returns exactly the requested exam ids, including an exam that has no budget or weight rows (`budgets: []`, `weights: []`), sorted by `examId`.
+- No schema change, no migration, no seed change, no UI change, no new mutation or capability. Ownership rules are unchanged (counselor of record writable, `supervise:read` read-only, zero block reads before the rail).
+
+### Deferred
+- `application/student-snapshot.ts` (the type-only shim) is deleted when the view files may be edited (phase 5.9).
+- `examContexts` is returned by the context but has no page consumer yet; the consumer arrives in phase 5.11.
+
+### Docs
+- `docs/behaviors/counselor-student-snapshot.md` updated (`source_files`, single-call reading, the returned-but-not-rendered `examContexts` note); `docs/contracts/student-context.md` added; `docs/plan/phases.md` fills ۵.۸.
+
+### Evidence
+- `pnpm typecheck` 0 · `pnpm lint` 0 · `pnpm test` 0 (77 files / 528 tests, 0 skipped) · `pnpm build` 0 · `E2E_ENABLED=true pnpm test:e2e --workers=1` 0 (31 passed / 3 skipped / 0 failed) · integration `student-context-integration` 2 passed live (0 skipped) · `mro-doctor` 0.
+- Review `.opencode/reviews/student-context.md` round 2: CRITICAL 0 · HIGH 0 · MEDIUM 0 · LOW 1 — **SIGN-OFF**; the round-1 HIGH (rowless requested exam dropped by `listForExams`), MEDIUM (behavior-doc `source_files`) and three LOWs are CLOSED, each with its own test or doc line.
+- Paths: plan `.opencode/plans/student-context.md`, test log `.opencode/reviews/student-context.tests.log`, review `.opencode/reviews/student-context.md`, behavior doc `docs/behaviors/counselor-student-snapshot.md`, contract `docs/contracts/student-context.md`.
+
 ## 2026-12-01 — counselor-student-snapshot (phase 5.7)
 
 ### Added

@@ -1,0 +1,106 @@
+# Test log: student-context
+
+Composed from commands actually run for this feature: the Stage Backend gate, the
+fix round that closed review round 1, and the post-fix confirmation run.
+**Nothing was re-run to produce this file**; no duration or count is invented.
+Where a line predates the fix round, its section says so.
+
+## Post-fix gate (after the last code edit of fix round 1)
+
+```text
+pnpm typecheck                              -> exit 0
+pnpm lint                                   -> exit 0   (warnings only, pre-existing)
+pnpm test                                   -> exit 0   77 files / 528 tests passed, 0 skipped
+pnpm build                                  -> exit 0
+E2E_ENABLED=true pnpm exec playwright test tests/e2e/access-control.spec.ts -g "student snapshot"
+                                            -> exit 0   3 passed
+node .opencode/scripts/mro-doctor.mjs       -> exit 0   OK: no placeholders remain
+secret-audit                                -> exit 0   no secret patterns found
+```
+
+The full e2e run recorded during the Stage Backend phase (before the fix round, no
+e2e-relevant change since) was `31 passed / 3 skipped / 0 failed`. The 3 skips are
+pre-existing `test.fixme` cases in `tests/e2e/access-control.spec.ts` (no dev-seeded
+session), not caused by this change.
+
+## Post-fix confirmation (two touched suites together)
+
+```text
+pnpm exec vitest run src/modules/advising/application/student-context.test.ts \
+                     test/advising/student-context-integration.test.ts
+  -> exit 0, 2 files passed, 14 tests passed, 0 skipped
+```
+
+Postgres was up for this run (`docker compose up -d`); the integration file reported
+**2 passed, 0 skipped**. The suite now uses `describe.skipIf(!live)`, so when Postgres
+is unreachable the skip count is visible in the report instead of a silent green no-op.
+
+## Targeted filter evidence (recorded during Stage Backend; per-file test count is
+unchanged by the fix round — the file still holds 12 tests)
+
+```text
+src/modules/advising/application/student-context.test.ts
+
+  -t ownership        -> 2 passed / 10 skipped, exit 0   (AC-4: owner writable, admin
+                                                          read-only, foreign counselor /
+                                                          student / operator ForbiddenError
+                                                          with zero block reads)
+  -t self_scoped      -> 1 passed / 11 skipped, exit 0   (AC-4 scope; no cross-student rows
+                                                          in any block incl. examContexts)
+  -t whole_picture    -> 1 passed / 11 skipped, exit 0   (AC-1: one call returns plan, exams,
+                                                          grades, weekly, homework, nutrition,
+                                                          free time, exam contexts; now also
+                                                          asserts a rowless requested exam is
+                                                          present with empty arrays)
+  -t context_empty    -> 1 passed / 11 skipped, exit 0   (AC-2: valid empties, never a throw;
+                                                          nutrition status and empty payload
+                                                          now asserted too)
+  -t block_failure    -> 3 passed / 9 skipped, exit 0    (AC-3: failed block isolated; empty
+                                                          `ok []` distinct from `failed`)
+  -t plan_anchor      -> 1 passed / 11 skipped, exit 0   (AC-3 anchor: plan failure throws)
+
+src/app/(advising)/counselor/students/[studentId]/student-detail.read.test.ts
+  -> 4 passed, exit 0        (AC-9: four-field StudentDetailData, failed block -> null,
+                              single context call, ownership rejection propagates)
+
+test/advising/student-context-integration.test.ts
+  -> 2 passed, exit 0        (AC-10: real adapters assemble every block for one student only;
+                              listForExams returns exactly the requested ids — including an
+                              existing exam with no budget/weight rows as `{budgets: [],
+                              weights: []}` — and empty ids -> [] with no findMany call)
+
+E2E_ENABLED=true pnpm exec playwright test tests/e2e/access-control.spec.ts -g "student snapshot"
+  -> 3 passed, exit 0        (AC-7: owner sees sections/karname/plan editor, foreign
+                              counselor redirected to /profile, admin read-only)
+```
+
+## Static checks
+
+```text
+! grep -rniE "modules/advising/infrastructure|@prisma/client" src/modules/advising/application/student-context.ts
+  -> exit 0, zero matches    (AC-5; case-insensitive)
+
+! grep -rn "GetStudentSnapshotUseCase\|getStudentSnapshot" src/ test/
+  -> exit 0, zero matches    (AC-6; container wires only `getStudentContext`)
+
+git diff --name-only
+  -> no `_components/`, `view.tsx`, `vm.tsx` or `page.tsx`   (AC-9 no-UI-change check)
+```
+
+## Manual smoke (AC-8)
+
+```text
+human confirmation at 2026-12-01T14:05:00Z
+(recorded in `.opencode/plans/student-context.orchestrator.json` -> `approvals.manual_smoke`)
+three-role smoke: owner counselor / foreign counselor / admin, no visible change vs 5.7
+```
+
+## Known deviations carried into review
+
+```text
+1. src/modules/advising/application/student-snapshot.ts is not deleted; it is reduced to a
+   type-only re-export because four signed-off view files import these types from that path
+   and the phase forbids editing `_components/` / `view.tsx`. Deferred deletion: phase 5.9.
+2. test/advising/student-snapshot-integration.test.ts (repository-level) was left untouched;
+   it does not depend on the removed use case.
+```

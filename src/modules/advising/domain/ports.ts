@@ -13,6 +13,7 @@ import type {
   Exam,
   ExamBudgetRow,
   ExamBudgetRowInput,
+  ExamContext,
   ExamOccurrence,
   ExamResultDetail,
   ExamResultRecord,
@@ -422,6 +423,8 @@ export interface ExamBudgetRepositoryPort {
     budgets: ExamBudgetRow[];
     weights: ExamWeight[];
   } | null>;
+  /** Batch read for exactly the requested exams; empty ids → `[]`, no query. */
+  listForExams(examIds: readonly string[]): Promise<ExamContext[]>;
   replaceRows(examId: string, rows: readonly ExamBudgetRowInput[]): Promise<ExamBudgetRow[]>;
   replaceWeights(examId: string, weights: readonly ExamWeight[]): Promise<ExamWeight[]>;
 }

@@ -9,6 +9,7 @@ import type {
   ExamBudgetRow,
   ExamBudgetRowInput,
   ExamChapterOption,
+  ExamContext,
   ExamOccurrence,
   ExamResultDetail,
   ExamResultRecord,
@@ -229,6 +230,18 @@ export class InMemoryExamData
       budgets: [...(this.budgetByExam.get(examId) ?? [])],
       weights: [...(this.weightsByExam.get(examId) ?? [])],
     };
+  }
+
+  async listForExams(examIds: readonly string[]): Promise<ExamContext[]> {
+    const wanted = new Set(examIds);
+    return this.occurrences
+      .filter((exam) => wanted.has(exam.id))
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((exam) => ({
+        examId: exam.id,
+        budgets: [...(this.budgetByExam.get(exam.id) ?? [])],
+        weights: [...(this.weightsByExam.get(exam.id) ?? [])],
+      }));
   }
 
   async replaceRows(

@@ -9,12 +9,14 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/shared/prisma";
 import {
+  AppError,
   ExamCodeConflictError,
   NotFoundError,
 } from "@/modules/advising/domain/errors";
 import type {
   ExamBudgetRow,
   ExamBudgetRowInput,
+  ExamContext,
   ExamOccurrence,
   ExamWeight,
 } from "@/modules/advising/domain/models";
@@ -47,6 +49,9 @@ const WEIGHT_SELECT = {
   subject: true,
   weight: true,
 } as const;
+
+const SCOPED_BUDGET_SELECT = { ...BUDGET_SELECT, examId: true } as const;
+const SCOPED_WEIGHT_SELECT = { ...WEIGHT_SELECT, examId: true } as const;
 
 type OccurrenceRow = {
   id: string;
@@ -237,6 +242,50 @@ export class PrismaExamBudgetRepository implements ExamBudgetRepositoryPort {
       }),
     ]);
     return { exam: mapOccurrence(exam), budgets: mapBudgets(budgets), weights };
+  }
+
+  async listForExams(examIds: readonly string[]): Promise<ExamContext[]> {
+    if (examIds.length === 0) return [];
+    try {
+      const [budgets, weights] = await Promise.all([
+        this.client.examSubjectBudget.findMany({
+          where: { examId: { in: [...examIds] } },
+          select: SCOPED_BUDGET_SELECT,
+          orderBy: [{ examId: "asc" }, { sortOrder: "asc" }],
+        }),
+        this.client.examSubjectWeight.findMany({
+          where: { examId: { in: [...examIds] } },
+          select: SCOPED_WEIGHT_SELECT,
+          orderBy: [{ examId: "asc" }, { subject: "asc" }],
+        }),
+      ]);
+
+      const byExam = new Map<string, ExamContext>();
+      const entry = (examId: string): ExamContext => {
+        const existing = byExam.get(examId);
+        if (existing) return existing;
+        const created: ExamContext = { examId, budgets: [], weights: [] };
+        byExam.set(examId, created);
+        return created;
+      };
+      for (const row of budgets) {
+        entry(row.examId).budgets.push(...mapBudgets([row]));
+      }
+      for (const row of weights) {
+        entry(row.examId).weights.push({ subject: row.subject, weight: row.weight });
+      }
+      // A requested exam with no rows is still a real answer: the port returns
+      // exactly the requested ids, so it appears with empty arrays.
+      for (const id of examIds) entry(id);
+      return [...byExam.values()].sort((a, b) => a.examId.localeCompare(b.examId));
+    } catch (error) {
+      throw new AppError(
+        "exam_context_read_failed",
+        500,
+        "Failed to read exam context",
+        error,
+      );
+    }
   }
 
   async replaceRows(

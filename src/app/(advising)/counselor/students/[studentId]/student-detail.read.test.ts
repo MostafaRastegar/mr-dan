@@ -1,17 +1,13 @@
 /**
- * Student-detail read: the counselor-of-record gets the same read-only
- * homework/nutrition/budget blocks as the admin supervisor, each scoped to the
- * requested student, and a failed block stays `null` instead of hiding as empty.
+ * Student-detail read: one `GetStudentContextUseCase` call fills the unchanged
+ * `StudentDetailData` shape; a failed supervision block stays `null` instead of
+ * hiding as empty, and the ownership rejection propagates.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const advising = vi.hoisted(() => ({
-  getStudentStudyPlan: { execute: vi.fn() },
-  getStudentSnapshot: { execute: vi.fn() },
-  listHomework: { execute: vi.fn() },
-  getNutritionOverview: { execute: vi.fn() },
-  getDayBudget: { execute: vi.fn() },
+  getStudentContext: { execute: vi.fn() },
 }));
 
 vi.mock("@/server/container", () => ({
@@ -24,30 +20,62 @@ import { readStudentDetail } from "./student-detail.read";
 const actor = { id: "c1", role: "counselor" as const };
 const studentId = "student-s";
 
-const view = { canWrite: true, student: { id: studentId } };
+const planView = { canWrite: true, student: { id: studentId } };
+const homework = [{ id: "h1", title: "تمرین" }];
+const homeworkBlock = {
+  status: "ok" as const,
+  data: { items: homework, page: 1, pageSize: 10, total: 1 },
+};
 const nutrition = { todayKey: "1404-09-10", energy: null, todayPlan: null };
 const budget = { freeMinutes: 120, plans: [] };
-const homework = [{ id: "h1", title: "تمرین" }];
+
+function makeContext() {
+  return {
+    canWrite: true,
+    goalType: "termim",
+    plan: planView,
+    exams: { status: "ok" as const, data: [] },
+    grades: { status: "ok" as const, data: [] },
+    weeklyHistory: { status: "ok" as const, data: [] },
+    homework: homeworkBlock,
+    nutrition: { status: "ok" as const, data: nutrition },
+    freeTime: { status: "ok" as const, data: budget },
+    examContexts: { status: "ok" as const, data: [] },
+  };
+}
 
 beforeEach(() => {
   vi.resetAllMocks();
-  advising.getStudentStudyPlan.execute.mockResolvedValue(view);
-  advising.getStudentSnapshot.execute.mockResolvedValue({ goalType: "termim" });
-  advising.listHomework.execute.mockResolvedValue({ items: homework });
-  advising.getNutritionOverview.execute.mockResolvedValue(nutrition);
-  advising.getDayBudget.execute.mockResolvedValue(budget);
+  advising.getStudentContext.execute.mockResolvedValue(makeContext());
 });
 
 describe("readStudentDetail", () => {
-  it("gives a counselor-of-record all three read-only blocks", async () => {
+  it("maps one context view into the unchanged four-field shape", async () => {
     const detail = await readStudentDetail(actor, studentId);
 
-    expect(detail.supervision).toEqual({ homework, nutrition, budget });
+    expect(Object.keys(detail).sort()).toEqual([
+      "canWrite",
+      "snapshot",
+      "supervision",
+      "view",
+    ]);
+    expect(detail.view).toBe(planView);
     expect(detail.canWrite).toBe(true);
+    expect(detail.supervision).toEqual({ homework, nutrition, budget });
+    expect(detail.snapshot).toEqual({
+      canWrite: true,
+      goalType: "termim",
+      exams: { status: "ok", data: [] },
+      grades: { status: "ok", data: [] },
+      weeklyHistory: { status: "ok", data: [] },
+    });
   });
 
   it("keeps the other blocks when one read fails", async () => {
-    advising.listHomework.execute.mockRejectedValue(new Error("db down"));
+    advising.getStudentContext.execute.mockResolvedValue({
+      ...makeContext(),
+      homework: { status: "failed" },
+    });
 
     const detail = await readStudentDetail(actor, studentId);
 
@@ -58,30 +86,21 @@ describe("readStudentDetail", () => {
     });
   });
 
-  it("scopes every block read to the requested student", async () => {
+  it("asks the context use case once for the requested student", async () => {
     await readStudentDetail(actor, studentId);
 
-    expect(advising.listHomework.execute).toHaveBeenCalledWith({
+    expect(advising.getStudentContext.execute).toHaveBeenCalledTimes(1);
+    expect(advising.getStudentContext.execute).toHaveBeenCalledWith({
       actor,
       studentId,
     });
-    expect(advising.getNutritionOverview.execute).toHaveBeenCalledWith({
-      actor,
-      studentId,
-    });
-    expect(advising.getDayBudget.execute).toHaveBeenCalledWith(
-      expect.objectContaining({ actor, studentId }),
-    );
   });
 
-  it("stops before any block read when the ownership rail rejects", async () => {
-    advising.getStudentStudyPlan.execute.mockRejectedValue(
-      new ForbiddenError(),
-    );
+  it("propagates the ownership rejection without reading anything else", async () => {
+    advising.getStudentContext.execute.mockRejectedValue(new ForbiddenError());
 
     await expect(readStudentDetail(actor, studentId)).rejects.toBeInstanceOf(
       ForbiddenError,
     );
-    expect(advising.listHomework.execute).not.toHaveBeenCalled();
   });
 });

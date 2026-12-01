@@ -237,6 +237,16 @@ cd mr-rag && python -m scripts.eval_retrieval --mode dense
 
 **پلن:** [`.opencode/plans/counselor-student-snapshot.md`](../../.opencode/plans/counselor-student-snapshot.md)
 
+### فاز ۵.۸ — `StudentContext` تجمیعی
+
+- یک use case خواندنی واحد (`GetStudentContextUseCase`) که پس از همان ریل ۵.۷، تصویر کامل دانش‌آموز را در یک فراخوان می‌دهد: برنامهٔ مطالعه (لنگر)، کارنامه/نمرات/سابقهٔ هفتگی، سه بلوک نظارتی و بودجه/وزن هر آزمون کارنامه
+- `student-detail.read.ts` فقط همان یک فراخوان را به شکل فعلی صفحه نگاشت می‌کند؛ بدون تغییر UI، بدون migration و بدون مسیر نوشتن
+- خواندن دسته‌ای `ExamBudgetRepositoryPort.listForExams` جای پرس‌وجوی per-exam را می‌گیرد (`examId in ids`؛ ورودی خالی → `[]` بدون کوئری)
+
+**دروازه:** `pnpm typecheck && pnpm lint && pnpm test && pnpm build` سبز؛ e2e مالک/غیرمالک/ادمین بدون تغییر؛ تست یکپارچهٔ `listForExams` روی Postgres.
+
+**پلن:** [`.opencode/plans/student-context.md`](../../.opencode/plans/student-context.md)
+
 ### خارج از فاز ۵ (ثبت‌شده)
 
 - Telegram (bot/reminder/link code) — حذف کامل

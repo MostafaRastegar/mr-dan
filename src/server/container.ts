@@ -123,7 +123,7 @@ import {
   GetSchoolGradesUseCase,
   SaveSchoolGradeUseCase,
 } from "@/modules/advising/application/school-grade";
-import { GetStudentSnapshotUseCase } from "@/modules/advising/application/student-snapshot";
+import { GetStudentContextUseCase } from "@/modules/advising/application/student-context";
 import { ManageTermsUseCase } from "@/modules/advising/application/term-catalog";
 import {
   DeleteHomeworkPlanUseCase,
@@ -217,7 +217,7 @@ type Container = {
     addSchoolProgramEntry: AddSchoolProgramEntryUseCase;
     deleteSchoolProgramEntry: DeleteSchoolProgramEntryUseCase;
     getStudentStudyPlan: GetStudentStudyPlanUseCase;
-    getStudentSnapshot: GetStudentSnapshotUseCase;
+    getStudentContext: GetStudentContextUseCase;
     saveStudyPlanHeader: SaveStudyPlanHeaderUseCase;
     addStudyPlanEntry: AddStudyPlanEntryUseCase;
     deleteStudyPlanEntry: DeleteStudyPlanEntryUseCase;
@@ -263,7 +263,7 @@ const globalForContainer = globalThis as unknown as {
  * Bump when the container's shape changes: the cache lives on `globalThis`
  * across HMR, so adding keys stays invisible to an already-running dev server.
  */
-const CONTAINER_VERSION = 15;
+const CONTAINER_VERSION = 16;
 
 function build(): Container {
   const documentRepository = new PrismaDocumentRepository();
@@ -367,11 +367,39 @@ function buildAdvising(): Container["advising"] {
   const termRepository = new PrismaTermRepository();
   const crypto = new ScryptAuthCrypto();
   const saveMealPlan = new SaveMealPlanUseCase(users, mealPlans);
+  const listHomework = new ListHomeworkUseCase(users, homework);
+  const getNutritionOverview = new GetNutritionOverviewUseCase(users, mealPlans);
+  const getDayBudget = new GetDayBudgetUseCase(users, schedule, homework, budget, plans);
+  const getStudentStudyPlan = new GetStudentStudyPlanUseCase(
+    users,
+    studyPlans,
+    schoolProgram,
+    schedule,
+    goals,
+  );
   const mock =
-    env.UI_MOCK && env.NODE_ENV !== "production" ? buildExamData(users) : null;
-  const getStudentSnapshot =
-    mock?.snapshot ??
-    new GetStudentSnapshotUseCase(users, examEntries, schoolGrades, goals, chapters);
+    env.UI_MOCK && env.NODE_ENV !== "production"
+      ? buildExamData(users, {
+          getStudentStudyPlan,
+          listHomework,
+          getNutritionOverview,
+          getDayBudget,
+        })
+      : null;
+  const getStudentContext =
+    mock?.context ??
+    new GetStudentContextUseCase(
+      users,
+      examEntries,
+      schoolGrades,
+      goals,
+      chapters,
+      examBudgets,
+      getStudentStudyPlan,
+      listHomework,
+      getNutritionOverview,
+      getDayBudget,
+    );
   const examData: NonNullable<Container["advising"]["examData"]> =
     mock?.examData ?? {
       getExamEditor: new GetExamEditorUseCase(examBudgets, catalogs),
@@ -413,15 +441,15 @@ function buildAdvising(): Container["advising"] {
     createScheduleEntry: new CreateScheduleEntryUseCase(users, schedule),
     updateScheduleEntry: new UpdateScheduleEntryUseCase(users, schedule),
     deleteScheduleEntry: new DeleteScheduleEntryUseCase(users, schedule),
-    listHomework: new ListHomeworkUseCase(users, homework),
+    listHomework,
     createHomework: new CreateHomeworkUseCase(homework),
     setHomeworkCompletion: new SetHomeworkCompletionUseCase(homework),
     deleteHomework: new DeleteHomeworkUseCase(homework),
-    getDayBudget: new GetDayBudgetUseCase(users, schedule, homework, budget, plans),
+    getDayBudget,
     setFreeTimeBudget: new SetFreeTimeBudgetUseCase(budget),
     planHomeworkTime: new PlanHomeworkTimeUseCase(homework, plans),
     deleteHomeworkPlan: new DeleteHomeworkPlanUseCase(plans),
-    getNutritionOverview: new GetNutritionOverviewUseCase(users, mealPlans),
+    getNutritionOverview,
     updatePhysicalProfile: new UpdatePhysicalProfileUseCase(users),
     saveMealPlan,
     toggleMealSlot: new ToggleMealSlotUseCase(saveMealPlan, mealPlans),
@@ -455,8 +483,8 @@ function buildAdvising(): Container["advising"] {
     listSchoolProgram: new ListSchoolProgramUseCase(users, schoolProgram),
     addSchoolProgramEntry: new AddSchoolProgramEntryUseCase(users, schoolProgram),
     deleteSchoolProgramEntry: new DeleteSchoolProgramEntryUseCase(users, schoolProgram),
-    getStudentStudyPlan: new GetStudentStudyPlanUseCase(users, studyPlans, schoolProgram, schedule, goals),
-    getStudentSnapshot,
+    getStudentStudyPlan,
+    getStudentContext,
     saveStudyPlanHeader: new SaveStudyPlanHeaderUseCase(users, studyPlans),
     addStudyPlanEntry: new AddStudyPlanEntryUseCase(users, studyPlans, chapters),
     deleteStudyPlanEntry: new DeleteStudyPlanEntryUseCase(users, studyPlans),
@@ -522,10 +550,20 @@ const MOCK_FIELDS: readonly FieldRow[] = ["علوم تجربی", "ریاضی ف�
  * Exam-data use cases against in-memory fakes. Dev-only (`UI_MOCK=1`) and
  * deleted once Stage Backend wires the Prisma adapters.
  */
-function buildExamData(users: UserRepositoryPort): {
+type StudentContextReads = {
+  getStudentStudyPlan: GetStudentStudyPlanUseCase;
+  listHomework: ListHomeworkUseCase;
+  getNutritionOverview: GetNutritionOverviewUseCase;
+  getDayBudget: GetDayBudgetUseCase;
+};
+
+function buildExamData(
+  users: UserRepositoryPort,
+  reads: StudentContextReads,
+): {
   examData: NonNullable<Container["advising"]["examData"]>;
   terms: ManageTermsUseCase;
-  snapshot: GetStudentSnapshotUseCase;
+  context: GetStudentContextUseCase;
 } {
   const store = new InMemoryExamData();
   const catalogs = new FakeCatalogRepository();
@@ -547,7 +585,7 @@ function buildExamData(users: UserRepositoryPort): {
 
   return {
     terms: new ManageTermsUseCase(store),
-    snapshot: buildStudentSnapshot(users),
+    context: buildStudentContext(users, reads),
     examData: {
       getExamEditor: new GetExamEditorUseCase(store, catalogs),
       listExamFormOptions: new ListExamFormOptionsUseCase(store, catalogs),
@@ -566,15 +604,19 @@ function buildExamData(users: UserRepositoryPort): {
 }
 
 /**
- * Snapshot use case against the in-memory snapshot store. Dev-only
+ * Student-context use case against the in-memory snapshot store. Dev-only
  * (`UI_MOCK=1`); `UI_MOCK_EMPTY=1` demos the honest empty states and
- * `UI_MOCK_FAIL=1` demos the per-block read-failed state.
- * Deleted once Stage Backend wires the Prisma adapters.
+ * `UI_MOCK_FAIL=1` demos the per-block read-failed state. The four read use
+ * cases stay real; only the exam/grade/weekly/budget source is faked.
  */
-function buildStudentSnapshot(users: UserRepositoryPort): GetStudentSnapshotUseCase {
+function buildStudentContext(
+  users: UserRepositoryPort,
+  reads: StudentContextReads,
+): GetStudentContextUseCase {
   const snapshot = new InMemoryStudentSnapshot({
     demo: process.env.UI_MOCK_EMPTY !== "1",
     failExams: process.env.UI_MOCK_FAIL === "1",
+    failExamBudgets: process.env.UI_MOCK_FAIL === "1",
   });
   const chapters = new FakeChapterRepository();
   chapters.seed(
@@ -585,7 +627,18 @@ function buildStudentSnapshot(users: UserRepositoryPort): GetStudentSnapshotUseC
       active: true,
     })),
   );
-  return new GetStudentSnapshotUseCase(users, snapshot, snapshot, snapshot, chapters);
+  return new GetStudentContextUseCase(
+    users,
+    snapshot,
+    snapshot,
+    snapshot,
+    chapters,
+    snapshot,
+    reads.getStudentStudyPlan,
+    reads.listHomework,
+    reads.getNutritionOverview,
+    reads.getDayBudget,
+  );
 }
 
 /**
