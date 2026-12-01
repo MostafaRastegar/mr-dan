@@ -2,7 +2,6 @@ import { getContainer } from "@/server/container";
 import type { Actor } from "@/modules/advising/application/planning-access";
 import type { StudentStudyPlanView } from "@/modules/advising/application/study-plan";
 import type { StudentSnapshotView } from "@/modules/advising/application/student-snapshot";
-import { hasCapability } from "@/modules/advising/domain/capabilities";
 import { iranDayKey } from "@/modules/advising/domain/day-key";
 import type { SupervisionSections } from "./_components/supervision-sections.view";
 
@@ -17,8 +16,10 @@ export interface StudentDetailData {
  * Student-detail read for the shared counselor/supervision surface.
  *
  * `GetStudentStudyPlanUseCase` authorizes counselor-of-record (writable) or a
- * `supervise:read` holder (read-only). Supervision then fills the read-only
- * homework/nutrition/budget sections through the same read use cases.
+ * `supervise:read` holder (read-only); the snapshot rail repeats that check.
+ * Both roles then see the same read-only homework/nutrition/budget blocks
+ * through `assertPlanRead`-guarded read use cases — only plan data stays
+ * writable for the counselor.
  */
 export async function readStudentDetail(
   actor: Actor,
@@ -34,12 +35,8 @@ export async function readStudentDetail(
     studentId,
   });
 
-  if (!hasCapability(actor.role, "supervise:read")) {
-    return { view, canWrite: view.canWrite, supervision: null, snapshot };
-  }
-
   const dayKey = iranDayKey(new Date());
-  const [homework, nutrition, budget] = await Promise.all([
+  const [homework, nutrition, budget] = await Promise.allSettled([
     container.advising.listHomework.execute({ actor, studentId }),
     container.advising.getNutritionOverview.execute({ actor, studentId }),
     container.advising.getDayBudget.execute({ actor, studentId, dayKey }),
@@ -48,7 +45,13 @@ export async function readStudentDetail(
   return {
     view,
     canWrite: view.canWrite,
-    supervision: { homework: homework.items, nutrition, budget },
+    // A failed block is `null`, never an empty list, so the view can show an
+    // honest read-failed state and keep the other two blocks.
+    supervision: {
+      homework: homework.status === "fulfilled" ? homework.value.items : null,
+      nutrition: nutrition.status === "fulfilled" ? nutrition.value : null,
+      budget: budget.status === "fulfilled" ? budget.value : null,
+    },
     snapshot,
   };
 }

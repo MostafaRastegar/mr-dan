@@ -217,6 +217,154 @@ test.describe("role×feature gating", () => {
   });
 });
 
+test.describe("counselor student snapshot", () => {
+  test.skip(!e2eEnabled, "E2E tests disabled. Set E2E_ENABLED=true and start services.");
+
+  async function login(page: Page, username: string, password: string): Promise<void> {
+    await page.context().clearCookies();
+    await page.goto("/login");
+    await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
+    await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
+    await page.getByTestId(TEST_IDS.FORM.SUBMIT("login")).click();
+    await expect(page).toHaveURL(/\/profile$/);
+  }
+
+  function provisionUser(role: "student" | "counselor" | "admin"): {    username: string;
+    password: string;
+  } {
+    const username = `e2e_${role}_s${Date.now()}`;
+    const stdout = execFileSync(
+      "pnpm",
+      ["exec", "tsx", "scripts/create-user.ts", username, "--role", role],
+      { cwd: process.cwd(), encoding: "utf8" },
+    );
+    const password = stdout.trim().split("\n").pop() ?? "";
+    expect(password.length).toBeGreaterThan(0);
+    return { username, password };
+  }
+
+  /** Sets the goal, optionally links the student to a counselor, and records
+   *  one karname on the newest seeded exam. Prints the student id. */
+  function seedStudent(input: { student: string; counselor: string | null }): string {
+    const counselorLookup = input.counselor
+      ? `await prisma.user.findUnique({ where: { username: '${input.counselor}' }, select: { id: true } })`
+      : "null";
+    const code = `(async () => {
+      const { prisma } = await import('./src/shared/prisma');
+      const student = await prisma.user.findUnique({ where: { username: '${input.student}' }, select: { id: true } });
+      const counselor = ${counselorLookup};
+      await prisma.user.update({
+        where: { id: student.id },
+        data: { goalType: 'termim', counselorId: counselor ? counselor.id : null },
+      });
+      const exam = await prisma.exam.findFirst({
+        where: { examDate: { not: null } },
+        orderBy: { examDate: 'desc' },
+        select: { id: true },
+      });
+      await prisma.studentExamResult.create({
+        data: {
+          studentId: student.id,
+          examId: exam.id,
+          taraz: 5000,
+          subjectResults: {
+            create: {
+              subject: 'zist',
+              volume: null,
+              percent: 50,
+              wrongCount: 5,
+              totalCount: 20,
+              blankCount: 0,
+              timeStatus: 'ok',
+              errorType: 'conceptual',
+              weakChapterIds: [],
+            },
+          },
+        },
+      });
+      console.log(student.id);
+      await prisma.$disconnect();
+    })();`;
+    const stdout = execFileSync("pnpm", ["exec", "tsx", "-e", code], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+    });
+    return stdout.trim().split("\n").pop() ?? "";
+  }
+
+  test("counselor of record sees the snapshot and the karname history", async ({ page }) => {
+    test.setTimeout(150_000);
+    const student = provisionUser("student");
+    const counselor = provisionUser("counselor");
+    const studentId = seedStudent({
+      student: student.username,
+      counselor: counselor.username,
+    });
+    expect(studentId.length).toBeGreaterThan(0);
+
+    await login(page, counselor.username, counselor.password);
+    await page.goto(`/counselor/students/${studentId}`);
+
+    await expect(page.getByTestId(TEST_IDS.SNAPSHOT.GOAL)).toContainText("ترمیم");
+    await expect(page.getByTestId(TEST_IDS.SNAPSHOT.EXAMS)).toBeVisible();
+    await expect(page.getByText("تراز 5000")).toBeVisible();
+    const exam = page.locator('[data-testid^="counselor-snapshot-exam-"]').first();
+    await expect(exam).toBeVisible();
+    await expect(exam).toContainText("درصد");
+    await expect(page.getByTestId(TEST_IDS.SNAPSHOT.GRADES_EMPTY)).toBeVisible();
+    await expect(page.getByTestId(TEST_IDS.SNAPSHOT.WEEKLY_EMPTY)).toBeVisible();
+    await expect(page.getByTestId(TEST_IDS.SUPERVISION.HOMEWORK)).toContainText(
+      "تکلیفی ثبت نشده است",
+    );
+    await expect(page.getByTestId(TEST_IDS.SUPERVISION.NUTRITION)).toContainText(
+      "پروفایل بدنی دانش‌آموز کامل نیست",
+    );
+    await expect(page.getByTestId(TEST_IDS.SUPERVISION.BUDGET)).toContainText(
+      "سقف ثبت‌شده",
+    );
+    await expect(page.getByTestId(TEST_IDS.COUNSELOR_PLAN.OPEN_HEADER_FORM)).toBeVisible();
+  });
+
+  test("another counselor gets no student data", async ({ page }) => {
+    test.setTimeout(90_000);
+    const student = provisionUser("student");
+    const otherCounselor = provisionUser("counselor");
+    const studentId = seedStudent({
+      student: student.username,
+      counselor: null,
+    });
+
+    await login(page, otherCounselor.username, otherCounselor.password);
+    await page.goto(`/counselor/students/${studentId}`);
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page.getByTestId(TEST_IDS.SNAPSHOT.EXAMS)).toHaveCount(0);
+  });
+
+  test("admin sees the snapshot read-only without write controls", async ({ page }) => {
+    test.setTimeout(90_000);
+    const student = provisionUser("student");
+    const admin = provisionUser("admin");
+    const studentId = seedStudent({
+      student: student.username,
+      counselor: null,
+    });
+
+    await login(page, admin.username, admin.password);
+    await page.goto(`/counselor/students/${studentId}`);
+
+    await expect(page.getByTestId(TEST_IDS.SUPERVISION.READONLY)).toBeVisible();
+    await expect(page.getByTestId(TEST_IDS.SNAPSHOT.EXAMS)).toBeVisible();
+    await expect(page.getByTestId(TEST_IDS.SNAPSHOT.GRADES_EMPTY)).toBeVisible();
+    await expect(page.getByTestId(TEST_IDS.SNAPSHOT.WEEKLY_EMPTY)).toBeVisible();
+    await expect(page.getByTestId(TEST_IDS.COUNSELOR_PLAN.HEADER_FORM)).toHaveCount(0);
+    await expect(page.getByTestId(TEST_IDS.COUNSELOR_PLAN.OPEN_HEADER_FORM)).toHaveCount(0);
+    await expect(page.getByTestId(TEST_IDS.COUNSELOR_PLAN.ENTRY_FORM)).toHaveCount(0);
+    await expect(
+      page.getByTestId(TEST_IDS.SCHEDULE_EDITOR.CREATE_DAY(0)),
+    ).toHaveCount(0);
+  });
+});
+
 test.describe("exam surfaces", () => {
   test.skip(!e2eEnabled, "E2E tests disabled. Set E2E_ENABLED=true and start services.");
 

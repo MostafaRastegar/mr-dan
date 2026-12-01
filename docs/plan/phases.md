@@ -227,6 +227,16 @@ cd mr-rag && python -m scripts.eval_retrieval --mode dense
 
 **پلن:** [`.opencode/plans/exam-data-foundation.md`](../../.opencode/plans/exam-data-foundation.md)
 
+### فاز ۵.۷ — اسنپ‌شات کامل دانش‌آموز برای مشاور
+
+- یک use case خواندنی (`GetStudentSnapshotUseCase`) که پس از ریل مالکیت (مشاورِ ثبت‌شده یا `supervise:read`) کارنامهٔ آزمون‌ها با تراز و فصل‌های ضعیف، نمرات ترمیم و سابقهٔ ۱۲ هفتهٔ مطالعه را برای همان دانش‌آموز برمی‌گرداند
+- صفحهٔ جزئیات دانش‌آموز همان سه بخش را در یک گروه تاشو نشان می‌دهد؛ ادمین فقط خواندنی؛ حالت خالی/خطای هر بلوک صادقانه است
+- بدون migration، بدون schema change، بدون مسیر نوشتن
+
+**دروازه:** `pnpm typecheck && pnpm lint && pnpm test && pnpm build` سبز؛ e2e مالک/غیرمالک/ادمین سبز؛ تست یکپارچهٔ adapter روی Postgres.
+
+**پلن:** [`.opencode/plans/counselor-student-snapshot.md`](../../.opencode/plans/counselor-student-snapshot.md)
+
 ### خارج از فاز ۵ (ثبت‌شده)
 
 - Telegram (bot/reminder/link code) — حذف کامل

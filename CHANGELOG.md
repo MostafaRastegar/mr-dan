@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-01 — counselor-student-snapshot (phase 5.7)
+
+### Added
+- Counselor student snapshot: `/counselor/students/{id}` shows one student's whole recorded picture — profile with goal type («هدف: کنکور | ترمیم | کنکور و ترمیم»), school program, study plan and adherence, the last twelve weeks of study history, the exam karname (taraz first, per-subject percent/wrong/total/blank/time/error type, weak-chapter titles with raw-id fallback), term grades, homework, nutrition and free time.
+- `GetStudentSnapshotUseCase` (read-only, one typed view) with the counselor-of-record rail and `supervise:read` for admin; `ExamEntryRepositoryPort.listResultsWithRows` reads a karname plus its subject rows in one query.
+- Per-block honest states: Persian empty states for missing exams, grades or weekly rows, and a read-failed state for a single failing block while the rest of the page still renders.
+
+### Changed
+- Homework, nutrition and free time widened from admin-only supervision to the counselor-of-record as well: both roles now see the same three read-only blocks through the `assertPlanRead`-guarded use cases, each read settling independently (`admin-supervision-*-read-failed` when one fails). Writing stays limited to plan data for the counselor; admin stays read-only (`canWrite === false`) with no write control rendered.
+- Karname subject rows order deterministically (`subject`, then `volume`); exams order newest `examDate` first with legacy undated exams last.
+- Scope kept read-only: no schema change, no migration, no seed change, no new Server Action or write path. `UI_MOCK=1` stays the dev-only seam (fakes behind the real ports/types, `UI_MOCK_EMPTY=1` / `UI_MOCK_FAIL=1` demo states) and its `NODE_ENV !== "production"` guard is now pinned by `src/server/container.test.ts`.
+
+### Docs
+- New `docs/behaviors/counselor-student-snapshot.md`; `docs/behaviors/roles-and-access.md`, `docs/contracts/counselor-student-snapshot.md`, `README.md` (supervision paragraph) and `docs/plan/phases.md` (۵.۷) updated to the widened truth.
+
+### Evidence
+- `pnpm typecheck` 0 · `pnpm lint` 0 · `pnpm test` 0 (76 files / 524 tests) · `pnpm build` 0 · `E2E_ENABLED=true pnpm test:e2e --workers=1` 0 (31 passed / 3 skipped / 0 failed) · `mro-doctor` 0.
+- Review `.opencode/reviews/counselor-student-snapshot.md` round 2: CRITICAL 0 · HIGH 0 · MEDIUM 0 · LOW 1 (non-blocking verify nit) — **SIGN-OFF**; round-1 findings 5/5 CLOSED.
+- Paths: plan `.opencode/plans/counselor-student-snapshot.md`, test log `.opencode/reviews/counselor-student-snapshot.tests.log`, behavior doc `docs/behaviors/counselor-student-snapshot.md`, contract `docs/contracts/counselor-student-snapshot.md`.
+
 ## 2026-11-30 — phase-5.6-debt-cleanup
 
 ### Fixed

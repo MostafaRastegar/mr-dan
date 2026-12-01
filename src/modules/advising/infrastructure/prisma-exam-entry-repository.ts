@@ -86,7 +86,10 @@ export class PrismaExamEntryRepository implements ExamEntryRepositoryPort {
         note: true,
         updatedAt: true,
         exam: { select: { label: true, examDate: true } },
-        subjectResults: { select: ROW_SELECT },
+        subjectResults: {
+          select: ROW_SELECT,
+          orderBy: [{ subject: "asc" }, { volume: "asc" }],
+        },
       },
       orderBy: { updatedAt: "desc" },
     });

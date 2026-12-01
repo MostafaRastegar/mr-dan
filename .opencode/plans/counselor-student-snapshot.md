@@ -58,6 +58,11 @@ Constraints carried in:
    renders the raw id fallback (history is real; no crash, no silent drop) — OQ-6.
 7. **No mutation of any kind is added in this phase** — the contract states it and the diff
    must show only read/view/use-case files.
+8. **Post-review widening (human decision, 2026-12-01):** the counselor-of-record now gets the
+   same read-only homework/nutrition/free-time blocks as the admin. `readStudentDetail` always
+   fills `supervision` from the `assertPlanRead`-guarded read use cases (counselor-of-record or
+   `supervise:read`), each block settles independently (`null` = honest read-failed state), and
+   only plan data stays writable for the counselor. No new capability, no new mutation.
 
 ## Stage UI (mock) — files
 
@@ -173,30 +178,15 @@ verify: manual: human performs the three logins and checks states (AC-8)
 
 ## Acceptance Criteria
 
-- [ ] AC-1 [ui]: When counselor-of-record A opens `/counselor/students/{id}` for their student
-  S, all nine sections render with real/fake-backed data: profile (goalType), school program,
-  plan + adherence, homework, nutrition, free time, weekly history, karname history (taraz +
-  per-subject rows + weak-chapter titles), grades per term.
-  — verify: `E2E_ENABLED=true pnpm exec playwright test tests/e2e/access-control.spec.ts -g "student snapshot"`
-- [ ] AC-2: When counselor B (not S's counselor) requests the same URL, the system shows the
-  ownership error/redirect and never renders any of S's data. — verify: `pnpm vitest run src/modules/advising/application/student-snapshot.test.ts -t ownership`
-  (e2e: `pnpm vitest run tests/e2e/access-control.spec.ts -g "student snapshot"`)
-- [ ] AC-3: When an admin opens the page, they see the full snapshot read-only with
-  `canWrite === false` and no write control rendered. — verify: `pnpm vitest run src/modules/advising/application/student-snapshot.test.ts`
-- [ ] AC-4: When a student has no karname results, the exam-history section shows the Persian
-  empty state (not an error); same for no grades and no weekly rows. — verify: `pnpm vitest run src/modules/advising/application/student-snapshot.test.ts -t snapshot_empty`
-- [ ] AC-5: When a snapshot block's read fails, the page shows the honest error state for that
-  block; no block silently renders empty. — verify: `pnpm vitest run src/modules/advising/application/student-snapshot.test.ts`
-- [ ] AC-6: When the snapshot view is built, no other student's exam/grade/weekly rows appear in
-  it (only `studentId`-scoped port reads after the rail). — verify: `pnpm vitest run src/modules/advising/application/student-snapshot.test.ts`
-- [ ] AC-7: When phase 5.8 begins, `StudentContext` can be extracted from
-  `GetStudentSnapshotUseCase` without touching the page (page consumes `StudentSnapshotView`
-  only, no direct port calls). — verify: manual: `grep -n "Port\|repository" src/app/(advising)/counselor/students/[studentId]/ -r` returns nothing outside `student-detail.read.ts`
-- [ ] AC-8 [ui] [manual]: Human demo on the UI gate: `UI_MOCK=1 pnpm dev`, screenshots of
-  populated + empty + error states, RTL and mobile check, written approval before Stage
-  Backend. — verify: manual: demo per Stage UI checkpoint
-- [ ] AC-9: `pnpm typecheck && pnpm lint && pnpm test && pnpm build` all exit 0.
-  — verify: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`
+- [x] AC-1 [ui]: When counselor-of-record A opens `/counselor/students/{id}` for their student S, all nine sections render with data: profile (goalType), school program, plan + adherence, homework, nutrition, free time, weekly history, karname history (taraz + per-subject rows + weak-chapter titles), grades per term. — verify: `pnpm exec vitest run "src/app/(advising)/counselor/students/[studentId]/student-detail.read.test.ts"` (e2e: `E2E_ENABLED=true pnpm exec playwright test tests/e2e/access-control.spec.ts -g "student snapshot"`) — evidence: unit 4 passed, exit 0 (counselor-of-record receives homework/nutrition/budget; one failed block stays `null` while the others render; every read scoped to `studentId`; ownership rejection reads nothing). e2e subset 4 passed, exit 0; full e2e `E2E_ENABLED=true pnpm test:e2e --workers=1` exit 0, 31 passed / 3 skipped — owner scenario now asserts the three read blocks with real content («تکلیفی ثبت نشده است»، «پروفایل بدنی دانش‌آموز کامل نیست»، «سقف ثبت‌شده») plus goal tag، «تراز 5000»، subject row، grades/weekly empty states، plan editor; admin scenario asserts the read-only tag، the snapshot sections and zero write controls.
+- [x] AC-2: When counselor B (not S's counselor) requests the same URL, the system shows the ownership error/redirect and never renders any of S's data. — verify: `pnpm vitest run src/modules/advising/application/student-snapshot.test.ts -t ownership` — evidence: 4 passed / 6 skipped, exit 0; e2e «another counselor gets no student data» passed (lands on `/profile`, zero snapshot markup); full e2e `E2E_ENABLED=true pnpm test:e2e --workers=1` exit 0, 31 passed / 3 skipped, no failures.
+- [x] AC-3: When an admin opens the page, they see the full snapshot read-only with `canWrite === false` and no write control rendered. — verify: `pnpm vitest run src/modules/advising/application/student-snapshot.test.ts` — evidence: 10 passed, exit 0 (admin test asserts `canWrite === false`); e2e «admin sees the snapshot read-only without write controls» passed (read-only tag, snapshot sections, no header/entry/schedule controls).
+- [x] AC-4: When a student has no karname results, the exam-history section shows the Persian empty state (not an error); same for no grades and no weekly rows. — verify: `pnpm vitest run src/modules/advising/application/student-snapshot.test.ts -t snapshot_empty` — evidence: 1 passed / 9 skipped, exit 0; e2e asserts `GRADES_EMPTY` and `WEEKLY_EMPTY` for a data-less student; UI gate curl showed `counselor-snapshot-exams-empty` / `-grades-empty` / `-weekly-empty`.
+- [x] AC-5: When a snapshot block's read fails, the page shows the honest error state for that block; no block silently renders empty. — verify: `pnpm vitest run src/modules/advising/application/student-snapshot.test.ts` — evidence: 10 passed, exit 0 (failed block keeps the others); UI gate curl with `UI_MOCK_FAIL=1` showed `counselor-snapshot-exams-read-failed` while grades and weekly still rendered.
+- [x] AC-6: When the snapshot view is built, no other student's exam/grade/weekly rows appear in it (only `studentId`-scoped port reads after the rail). — verify: `pnpm vitest run src/modules/advising/application/student-snapshot.test.ts` — evidence: 10 passed, exit 0 (`never returns another student's rows`); the Postgres adapter test filters by `studentId`; e2e uses two separate students.
+- [x] AC-7: When phase 5.8 begins, the route directory imports no port or repository — reads go through `getContainer()` use cases, with the student view assembled in `student-detail.read.ts` — so `StudentContext` re-wires that file beside the page instead of rewriting the views. — verify: `! grep -rniE "domain/ports|repositor" "src/app/(advising)/counselor/students/[studentId]/"` — evidence: the case-insensitive command exited 0 (zero matches anywhere in the route directory, including `student-detail.read.ts`); the same pattern matches 60+ lines in `src/server/container.ts`, so it can fail. The pattern is word-scoped on purpose: a bare `grep -ri "Port"` would match `import`/`export` and go permanently red. Scope note: the three planning blocks are composed in `student-detail.read.ts:39-43`, not inside `GetStudentSnapshotUseCase`, so 5.8 touches that file and its typed props, not `_components/*`.
+- [x] AC-8 [ui] [manual]: Human demo on the UI gate: `UI_MOCK=1 pnpm dev`, screenshots of populated + empty + error states, RTL and mobile check, written approval before Stage Backend. — verify: manual: demo per Stage UI checkpoint — evidence: human approved 2026-12-01T00:10:00Z (`.opencode/plans/counselor-student-snapshot.orchestrator.json` → `approvals.ui`); populated + empty (`UI_MOCK_EMPTY=1`) + read-failed (`UI_MOCK_FAIL=1`) states checked live, RTL page, mobile via `ResponsiveTable`.
+- [x] AC-9: `pnpm typecheck && pnpm lint && pnpm test && pnpm build` all exit 0. — verify: `pnpm typecheck && pnpm lint && pnpm test && pnpm build` — evidence: typecheck 0, lint 0 (pre-existing warnings only), test 0 (76 files / 524 tests passed), build 0.
 
 ## Open questions (plan proceeds on stated defaults)
 

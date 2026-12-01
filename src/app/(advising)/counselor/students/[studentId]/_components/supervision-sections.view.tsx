@@ -4,6 +4,7 @@ import { Empty, Tag } from "antd";
 import type { HomeworkItem } from "@/modules/advising/domain/models";
 import type { NutritionOverview } from "@/modules/advising/application/nutrition";
 import type { DayBudget } from "@/modules/advising/application/free-time";
+import { iranDayKey } from "@/modules/advising/domain/day-key";
 import { labelOf } from "@/modules/advising/domain/catalog";
 import {
   formatDeadline,
@@ -13,11 +14,12 @@ import {
 } from "@/modules/advising/presentation/planning-format";
 import { TEST_IDS } from "@/constants/test-ids";
 
-/** Read-only supervision payload (admin): real read use cases, view-only. */
+/** Read-only payload shared by the counselor and supervision surfaces.
+ *  `null` means that block's read failed; an empty list is a real empty state. */
 export interface SupervisionSections {
-  homework: HomeworkItem[];
-  nutrition: NutritionOverview;
-  budget: DayBudget;
+  homework: HomeworkItem[] | null;
+  nutrition: NutritionOverview | null;
+  budget: DayBudget | null;
 }
 
 const PRIORITY_LABEL: Record<HomeworkItem["priority"], string> = {
@@ -45,14 +47,26 @@ interface SupervisionSectionsViewProps {
   labels: Record<string, string>;
 }
 
+function ReadFailed(props: {
+  testId: string;
+  description: string;
+}): ReactNode {
+  return (
+    <div data-testid={props.testId}>
+      <Empty description={props.description} />
+    </div>
+  );
+}
+
 export function SupervisionSectionsView(
   props: SupervisionSectionsViewProps,
 ): ReactNode {
   const { supervision, labels } = props;
   const { homework, nutrition, budget } = supervision;
-  const todayKey = nutrition.todayKey;
-  const energy = nutrition.energy;
-  const meals = nutrition.todayPlan?.meals ?? [];
+  const todayKey = nutrition?.todayKey ?? iranDayKey(new Date());
+  const energy = nutrition?.energy ?? null;
+  const meals = nutrition?.todayPlan?.meals ?? [];
+  const eatenSlots = nutrition?.todayPlan?.eatenSlots ?? [];
 
   return (
     <>
@@ -61,7 +75,12 @@ export function SupervisionSectionsView(
         data-testid={TEST_IDS.SUPERVISION.HOMEWORK}
       >
         <h2 className="mb-3 text-lg font-semibold">تکالیف دانش‌آموز</h2>
-        {homework.length === 0 ? (
+        {homework === null ? (
+          <ReadFailed
+            testId={TEST_IDS.SUPERVISION.HOMEWORK_READ_FAILED}
+            description="خواندن تکالیف ممکن نشد. دوباره تلاش کنید."
+          />
+        ) : homework.length === 0 ? (
           <Empty description="تکلیفی ثبت نشده است" />
         ) : (
           <ul className="divide-y divide-slate-100 text-sm">
@@ -97,11 +116,18 @@ export function SupervisionSectionsView(
         data-testid={TEST_IDS.SUPERVISION.NUTRITION}
       >
         <h2 className="mb-3 text-lg font-semibold">تغذیه</h2>
-        {energy === null ? (
-          <p className="text-sm text-slate-500">
-            پروفایل بدنی دانش‌آموز کامل نیست؛ هدف کالری محاسبه نشده است.
-          </p>
+        {nutrition === null ? (
+          <ReadFailed
+            testId={TEST_IDS.SUPERVISION.NUTRITION_READ_FAILED}
+            description="خواندن تغذیه ممکن نشد. دوباره تلاش کنید."
+          />
         ) : (
+          <>
+            {energy === null ? (
+              <p className="text-sm text-slate-500">
+                پروفایل بدنی دانش‌آموز کامل نیست؛ هدف کالری محاسبه نشده است.
+              </p>
+            ) : (
           <div className="mb-4 grid gap-2 sm:grid-cols-3">
             <div className="rounded border border-slate-100 p-2 text-sm">
               <span className="block text-slate-500">سوخت‌وساز پایه</span>
@@ -128,7 +154,7 @@ export function SupervisionSectionsView(
         ) : (
           <ul className="divide-y divide-slate-100 text-sm">
             {meals.map((meal) => {
-              const eaten = nutrition.todayPlan?.eatenSlots.includes(meal.slot);
+              const eaten = eatenSlots.includes(meal.slot);
               return (
                 <li
                   key={meal.slot}
@@ -146,6 +172,8 @@ export function SupervisionSectionsView(
             })}
           </ul>
         )}
+          </>
+        )}
       </section>
 
       <section
@@ -153,7 +181,14 @@ export function SupervisionSectionsView(
         data-testid={TEST_IDS.SUPERVISION.BUDGET}
       >
         <h2 className="mb-3 text-lg font-semibold">وقت آزاد</h2>
-        <div className="grid gap-2 sm:grid-cols-4">
+        {budget === null ? (
+          <ReadFailed
+            testId={TEST_IDS.SUPERVISION.BUDGET_READ_FAILED}
+            description="خواندن وقت آزاد ممکن نشد. دوباره تلاش کنید."
+          />
+        ) : (
+          <>
+            <div className="grid gap-2 sm:grid-cols-4">
           {[
             { label: "سقف ثبت‌شده", value: budget.freeMinutes },
             { label: "پیشنهادی", value: budget.suggestedMinutes },
@@ -186,6 +221,8 @@ export function SupervisionSectionsView(
               </li>
             ))}
           </ul>
+        )}
+          </>
         )}
       </section>
     </>

@@ -1,0 +1,66 @@
+# Test log: counselor-student-snapshot
+
+Composed from recorded evidence only: `.opencode/plans/counselor-student-snapshot.log.jsonl`
+(entries `backend-done` at 2026-12-01T01:30:00Z and `review-round-2` at 2026-12-01T02:20:00Z)
+and the plan's `evidence:` lines in `.opencode/plans/counselor-student-snapshot.md`.
+No command was re-run to produce this file, and no duration or count is invented.
+
+## Full gate (recorded `backend-done`)
+
+```text
+pnpm typecheck                              -> exit 0
+pnpm lint                                   -> exit 0
+pnpm test                                   -> exit 0   (plan AC-9: 76 files / 524 tests passed)
+pnpm build                                  -> exit 0
+E2E_ENABLED=true pnpm test:e2e --workers=1   -> exit 0   (31 passed / 3 skipped / 0 failed)
+node .opencode/scripts/mro-doctor.mjs       -> exit 0
+```
+
+Log note recorded with that entry: "9/9 AC confirmed; e2e 31 passed / 3 skipped / 0 failed
+(the earlier knowledge-flow 403 did not reproduce)".
+
+## Targeted evidence (plan `evidence:` lines)
+
+```text
+pnpm exec vitest run "src/app/(advising)/counselor/students/[studentId]/student-detail.read.test.ts"
+  -> 4 passed, exit 0        (AC-1: counselor-of-record receives homework/nutrition/budget,
+                              one failed block stays null, every read scoped to studentId,
+                              ownership rejection reads nothing)
+
+E2E_ENABLED=true pnpm exec playwright test tests/e2e/access-control.spec.ts -g "student snapshot"
+  -> 3 passed, exit 0        (AC-1 subset; owner sees the three read blocks with real content
+                              «تکلیفی ثبت نشده است»، «پروفایل بدنی دانش‌آموز کامل نیست»،
+                              «سقف ثبت‌شده»، plus goal tag، «تراز 5000»، subject row،
+                              grades/weekly empty states، plan editor)
+
+pnpm vitest run src/modules/advising/application/student-snapshot.test.ts -t ownership
+  -> 4 passed / 6 skipped, exit 0   (AC-2)
+
+pnpm vitest run src/modules/advising/application/student-snapshot.test.ts
+  -> 10 passed, exit 0       (AC-3 admin canWrite === false; AC-5 failed block keeps the others;
+                              AC-6 never returns another student's rows)
+
+pnpm vitest run src/modules/advising/application/student-snapshot.test.ts -t snapshot_empty
+  -> 1 passed / 9 skipped, exit 0   (AC-4)
+
+! grep -rniE "domain/ports|repositor" "src/app/(advising)/counselor/students/[studentId]/"
+  -> exit 0, zero matches    (AC-7; case-insensitive sweep catches a lowercase
+                              `domain/ports` import as well as any `*Repository*`.
+                              A bare `grep -ri "Port"` would match `import`/`export`
+                              and could never pass, so the pattern is word-scoped)
+
+AC-8  -> human approved the UI demo at 2026-12-01T00:10:00Z
+         (`.opencode/plans/counselor-student-snapshot.orchestrator.json` -> `approvals.ui`)
+```
+
+## Review (recorded `review-round-2`)
+
+```text
+round 1: CRITICAL 1 · HIGH 1 · MEDIUM 1 · LOW 2
+round 1 findings: 5/5 CLOSED
+round 2: CRITICAL 0 · HIGH 0 · MEDIUM 0 · LOW 1 (non-blocking verify nit)
+verdict: SIGN-OFF
+```
+
+Round-2 checklist records the guard test as "1 passed" for `src/server/container.test.ts`
+and the reviewer's mutation check (guard term removed -> 1 failed; restored -> green).

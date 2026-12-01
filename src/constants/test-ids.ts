@@ -83,8 +83,11 @@ export const TEST_IDS = {
   SUPERVISION: {
     READONLY: "admin-supervision-readonly",
     HOMEWORK: "admin-supervision-homework",
+    HOMEWORK_READ_FAILED: "admin-supervision-homework-read-failed",
     NUTRITION: "admin-supervision-nutrition",
+    NUTRITION_READ_FAILED: "admin-supervision-nutrition-read-failed",
     BUDGET: "admin-supervision-budget",
+    BUDGET_READ_FAILED: "admin-supervision-budget-read-failed",
   },
   HOMEWORK: {
     FORM: "homework-form",

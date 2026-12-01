@@ -1,6 +1,6 @@
 ---
-last_verified: 2026-11-30
-source_files: src/server/advising-guards.ts, src/modules/advising/domain/models.ts, src/modules/advising/domain/capabilities.ts, src/modules/advising/application/planning-access.ts, src/modules/advising/application/groups.ts, src/modules/advising/application/schedule.ts, src/modules/advising/application/study-plan.ts, src/modules/advising/application/free-time.ts, src/modules/advising/application/weekly-goal.ts, src/modules/advising/application/school-program.ts, src/modules/advising/application/homework.ts, src/modules/advising/application/nutrition.ts, src/app/(advising)/advising-nav.config.ts, src/app/(advising)/layout.tsx, src/app/(advising)/dashboard/page.tsx, src/app/(advising)/counselor/students/page.tsx, src/app/(advising)/counselor/students/[studentId]/page.tsx, src/app/(advising)/counselor/students/[studentId]/student-detail.read.ts, src/app/admin/users/page.tsx, src/modules/advising/presentation/schedule-schemas.ts, src/app/(advising)/schedule/schedule.actions.ts, src/app/(advising)/schedule/page.tsx, test/architecture.test.ts
+last_verified: 2026-12-01
+source_files: src/server/advising-guards.ts, src/modules/advising/domain/models.ts, src/modules/advising/domain/capabilities.ts, src/modules/advising/application/planning-access.ts, src/modules/advising/application/groups.ts, src/modules/advising/application/schedule.ts, src/modules/advising/application/study-plan.ts, src/modules/advising/application/free-time.ts, src/modules/advising/application/weekly-goal.ts, src/modules/advising/application/school-program.ts, src/modules/advising/application/homework.ts, src/modules/advising/application/nutrition.ts, src/app/(advising)/advising-nav.config.ts, src/app/(advising)/layout.tsx, src/app/(advising)/dashboard/page.tsx, src/app/(advising)/counselor/students/page.tsx, src/app/(advising)/counselor/students/[studentId]/page.tsx, src/app/(advising)/counselor/students/[studentId]/student-detail.read.ts, src/modules/advising/application/student-snapshot.ts, src/app/(advising)/counselor/students/[studentId]/student-detail.read.test.ts, src/app/admin/users/page.tsx, src/modules/advising/presentation/schedule-schemas.ts, src/app/(advising)/schedule/schedule.actions.ts, src/app/(advising)/schedule/page.tsx, test/architecture.test.ts
 ---
 
 # Behavior: roles and access
@@ -57,8 +57,14 @@ view the user directory and support users, but cannot change roles or touch RAG.
 - When an operator opens `/dashboard`, the page redirects to `/profile`; a
   counselor redirects to `/counselor/students`.
 - When an admin opens a student's detail page, `GetStudentStudyPlanUseCase`
-  returns `canWrite:false` and the supervision sections come from the read use
-  cases; a counselor-of-record gets `canWrite:true`.
+  returns `canWrite:false` and the read-only homework/nutrition/free-time blocks
+  come from the `assertPlanRead`-guarded read use cases; a counselor-of-record
+  gets the same three blocks read-only plus `canWrite:true` for plan data.
+- When `GetStudentSnapshotUseCase` runs, it authorizes once (counselor-of-record
+  or `supervise:read`) before reading exams, grades and weekly rows, keeps
+  `canWrite` true only for the counselor-of-record, and scopes every read to the
+  requested student; a student, operator or foreign counselor gets
+  `ForbiddenError` with zero reads.
 - When capability checks run for operator: `user:read` and `user:support` are
   true; `user:manage`, `rag:manage` and `supervise:read` are false.
 - When `groups.ts` is inspected, it imports the single `Actor` type from
