@@ -1,6 +1,6 @@
 ---
-last_verified: 2026-12-01
-source_files: src/modules/advising/application/student-context.ts, src/modules/advising/application/student-snapshot.ts, src/modules/advising/application/student-context.test.ts, src/app/(advising)/counselor/students/[studentId]/student-detail.read.test.ts, src/modules/advising/domain/models.ts, src/modules/advising/domain/ports.ts, src/modules/advising/infrastructure/prisma-exam-entry-repository.ts, src/modules/advising/infrastructure/prisma-exam-budget-repository.ts, test/advising/student-context-integration.test.ts, src/app/(advising)/counselor/students/[studentId]/student-detail.read.ts, src/app/(advising)/counselor/students/[studentId]/counselor-student.view.tsx, src/app/(advising)/counselor/students/[studentId]/_components/supervision-sections.view.tsx, src/app/(advising)/counselor/students/[studentId]/_components/exam-history-section.view.tsx, src/app/(advising)/counselor/students/[studentId]/_components/grades-section.view.tsx, src/app/(advising)/counselor/students/[studentId]/_components/weekly-history-section.view.tsx, src/server/container.ts, src/server/container.test.ts, src/constants/test-ids.ts
+last_verified: 2026-12-02
+source_files: src/modules/advising/application/student-context.ts, src/modules/advising/application/student-context.test.ts, src/app/(advising)/counselor/students/[studentId]/student-detail.read.test.ts, src/modules/advising/domain/models.ts, src/modules/advising/domain/ports.ts, src/modules/advising/infrastructure/prisma-exam-entry-repository.ts, src/modules/advising/infrastructure/prisma-exam-budget-repository.ts, test/advising/student-context-integration.test.ts, src/app/(advising)/counselor/students/[studentId]/student-detail.read.ts, src/app/(advising)/counselor/students/[studentId]/counselor-student.view.tsx, src/app/(advising)/counselor/students/[studentId]/_components/supervision-sections.view.tsx, src/app/(advising)/counselor/students/[studentId]/_components/exam-history-section.view.tsx, src/app/(advising)/counselor/students/[studentId]/_components/grades-section.view.tsx, src/app/(advising)/counselor/students/[studentId]/_components/weekly-history-section.view.tsx, src/server/container.ts, src/server/container.test.ts, src/constants/test-ids.ts
 ---
 
 # Counselor student snapshot
@@ -46,7 +46,7 @@ the student get no data.
 - `src/modules/advising/domain/models.ts` — `ExamResultDetail`.
 - `src/modules/advising/domain/ports.ts` — `ExamEntryRepositoryPort.listResultsWithRows`.
 - `src/modules/advising/application/student-context.ts` — the aggregating use case and view types.
-- `src/modules/advising/application/student-snapshot.ts` — type-only re-export kept so the signed-off 5.7 views compile untouched.
+- `src/modules/advising/application/student-snapshot.ts` — deleted in 5.9; the five view files (`weekly-history`, `exam-history`, `grades`, `counselor-student.view`, `counselor-student.vm`) import the same types from `student-context.ts`.
 - `src/modules/advising/infrastructure/prisma-exam-entry-repository.ts` — read-only adapter with explicit select and typed status mapping.
 - `src/modules/advising/infrastructure/prisma-exam-budget-repository.ts` — batch `listForExams` for the karname budgets/weights.
 - `src/app/(advising)/counselor/students/[studentId]/student-detail.read.ts` — one context call mapped into the unchanged page shape.

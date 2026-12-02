@@ -1,6 +1,6 @@
 ---
-last_verified: 2026-12-01
-source_files: src/server/advising-guards.ts, src/modules/advising/domain/models.ts, src/modules/advising/domain/capabilities.ts, src/modules/advising/application/planning-access.ts, src/modules/advising/application/groups.ts, src/modules/advising/application/schedule.ts, src/modules/advising/application/study-plan.ts, src/modules/advising/application/free-time.ts, src/modules/advising/application/weekly-goal.ts, src/modules/advising/application/school-program.ts, src/modules/advising/application/homework.ts, src/modules/advising/application/nutrition.ts, src/app/(advising)/advising-nav.config.ts, src/app/(advising)/layout.tsx, src/app/(advising)/dashboard/page.tsx, src/app/(advising)/counselor/students/page.tsx, src/app/(advising)/counselor/students/[studentId]/page.tsx, src/app/(advising)/counselor/students/[studentId]/student-detail.read.ts, src/modules/advising/application/student-snapshot.ts, src/app/(advising)/counselor/students/[studentId]/student-detail.read.test.ts, src/app/admin/users/page.tsx, src/modules/advising/presentation/schedule-schemas.ts, src/app/(advising)/schedule/schedule.actions.ts, src/app/(advising)/schedule/page.tsx, test/architecture.test.ts
+last_verified: 2026-12-02
+source_files: src/server/advising-guards.ts, src/modules/advising/domain/models.ts, src/modules/advising/domain/capabilities.ts, src/modules/advising/application/planning-access.ts, src/modules/advising/application/groups.ts, src/modules/advising/application/schedule.ts, src/modules/advising/application/study-plan.ts, src/modules/advising/application/free-time.ts, src/modules/advising/application/weekly-goal.ts, src/modules/advising/application/school-program.ts, src/modules/advising/application/homework.ts, src/modules/advising/application/nutrition.ts, src/app/(advising)/advising-nav.config.ts, src/app/(advising)/layout.tsx, src/app/(advising)/dashboard/page.tsx, src/app/(advising)/counselor/page.tsx, src/app/(advising)/counselor/counselor-dashboard.server.tsx, src/app/(advising)/counselor/counselor-dashboard.vm.tsx, src/app/(advising)/counselor/counselor-dashboard.view.tsx, src/modules/advising/application/counselor-dashboard.ts, src/modules/advising/presentation/counselor-dashboard-table.ts, src/app/(advising)/counselor/students/page.tsx, src/app/(advising)/counselor/students/[studentId]/page.tsx, src/app/(advising)/counselor/students/[studentId]/student-detail.read.ts, src/app/(advising)/counselor/students/[studentId]/student-detail.read.test.ts, src/app/admin/users/page.tsx, src/modules/advising/presentation/schedule-schemas.ts, src/app/(advising)/schedule/school-program.actions.ts, src/app/(advising)/schedule/study-log.actions.ts, src/app/(advising)/schedule/page.tsx, test/architecture.test.ts
 ---
 
 # Behavior: roles and access
@@ -10,8 +10,9 @@ source_files: src/server/advising-guards.ts, src/modules/advising/domain/models.
 Every account logs in as one of four roles: student, counselor, admin or
 operator. Students own the personal planning surface: weekly schedule (read),
 homework, free-time budget, nutrition, leisure, plus weekly goal and school
-program writes. Counselors see their own students in `/counselor/students`,
-author each student's weekly schedule, and read/write that student's study plan.
+program writes. Counselors see their own students in `/counselor/students`, get a read-only
+overview of them in `/counselor`, author each student's weekly schedule, and
+read/write that student's study plan.
 Admins keep the counselor set (knowledge and API panels, user directory, catalog)
 and gained one read-only capability, `supervise:read`, so they can open any
 student's detail page from `/admin/users` without any write control. Operators
@@ -55,7 +56,13 @@ view the user directory and support users, but cannot change roles or touch RAG.
   `/counselor/students/<id>`, the browser lands on `/profile` and no roster
   markup renders.
 - When an operator opens `/dashboard`, the page redirects to `/profile`; a
-  counselor redirects to `/counselor/students`.
+  counselor redirects to `/counselor`.
+- When a counselor opens `/counselor`, only students whose `counselorId` equals
+  their own id are listed; the use case re-checks ownership after the roster
+  read, so a repository regression cannot leak a foreign student.
+- When an admin, operator or student opens `/counselor`, the page renders the
+  honest empty state (`group:manage` missing or no owned students), never another
+  counselor's rows and never a write control.
 - When an admin opens a student's detail page, `GetStudentStudyPlanUseCase`
   returns `canWrite:false` and the read-only homework/nutrition/free-time blocks
   come from the `assertPlanRead`-guarded read use cases; a counselor-of-record
@@ -124,13 +131,14 @@ and stays admin-only.
 | `/leisure` | `capability:leisure:read` |
 | `/exams` | `capability:exam:read` |
 | `/grades` | `capability:grade:read` |
+| `/counselor` | `session` (empty state for admin/operator/student) |
 | `/counselor/students`, `/counselor/students/[studentId]` | `capability:group:manage` |
 | `/admin`, `/admin/users` | `capability:user:read` |
 | `/admin/catalog/*` (including `exams/[examId]` and `terms`) | `capability:catalog:manage` |
 | `/admin/knowledge`, `/api-docs` | `capability:rag:manage` |
 
 Two page-level role checks live inside `src/app/**`: `dashboard/page.tsx`
-redirects counselor to `/counselor/students` and operator to `/profile`.
+redirects counselor to `/counselor` and operator to `/profile`.
 Non-gating `role ===` comparisons (for example the profile form deciding which
 fields a student sees) are presentation only; the student self-pages are gated
 by capability in the page matrix, not by a role string.
@@ -159,7 +167,6 @@ by capability in the page matrix, not by a role string.
 - `src/app/(advising)/homework/homework.actions.ts`
 - `src/app/(advising)/nutrition/nutrition.actions.ts`
 - `src/app/(advising)/profile/study-profile.actions.ts`
-- `src/app/(advising)/schedule/schedule.actions.ts`
 - `src/app/(advising)/schedule/school-program.actions.ts`
 - `src/app/(advising)/layout.tsx`
 - `src/modules/advising/application/planning-access.test.ts` (new)

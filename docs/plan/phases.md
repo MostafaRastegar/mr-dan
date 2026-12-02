@@ -247,6 +247,18 @@ cd mr-rag && python -m scripts.eval_retrieval --mode dense
 
 **پلن:** [`.opencode/plans/student-context.md`](../../.opencode/plans/student-context.md)
 
+### فاز ۵.۹ — داشبورد مشاور
+
+- یک use case خواندنی (`GetCounselorDashboardUseCase`) که فقط دانش‌آموزانِ `counselorId === actor.id` را می‌خواند و برای هر ردیف سیگنال‌های عقب‌ماندگی را از دادهٔ ثبت‌شده مشتق می‌کند: تکلیف سررسیدشده، عقب‌ماندگی از پلن، جلسات ثبت‌نشده، تست عقب‌افتاده از هدف و نبود پلن مطالعه
+- صفحهٔ `/counselor` فقط‌خواندنی است: کارت‌های آمار به فیلتر جدول وصل‌اند، فیلتر وضعیت/پایه/جستجو در URL ذخیره می‌شود، «ریست» به مسیر خالی برمی‌گردد و صفحه هر ۳ دقیقه خودکار و با دکمهٔ «بروزرسانی» دستی تازه می‌شود
+- سیگنال‌ها با برچسب فارسی نمایش داده می‌شوند؛ `S1`…`S5` فقط شناسهٔ داخلی/مقدار URL است. ادمین/اپراتور/دانش‌آموز وضعیت خالی صادقانه می‌بینند
+- حذف شیم نوعی `application/student-snapshot.ts`؛ پنج فایل view از `student-context.ts` import می‌کنند
+- بدون migration، بدون schema change، بدون مسیر نوشتن
+
+**دروازه:** `pnpm typecheck && pnpm lint && pnpm test && pnpm build` سبز؛ e2e داشبورد مشاور (مالک، مشاور غیرمالک، ادمین، فیلتر `?status=S5`) سبز؛ اسناد رفتار و `mro-doctor` به‌روز.
+
+**پلن:** [`.opencode/plans/counselor-dashboard.md`](../../.opencode/plans/counselor-dashboard.md)
+
 ### خارج از فاز ۵ (ثبت‌شده)
 
 - Telegram (bot/reminder/link code) — حذف کامل

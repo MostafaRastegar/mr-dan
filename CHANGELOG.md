@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-12-02 — counselor-dashboard (phase 5.9)
+
+### Added
+- `/counselor` read-only counselor dashboard: one table row per own student with five Persian-labelled alert columns (تکلیف سررسیدشده، کسری پلن، جلسات ثبت‌نشده، فاصلهٔ تست تا هدف، پلن مطالعه), derived in `GetCounselorDashboardUseCase` from recorded data (`deriveStudentAlerts`), never in a view.
+- Overview cards (students / with any alert / without a plan / per-signal totals) that link into the same filters.
+- Admin-style filter bar: پایه تحصیلی (options derived from the loaded rows) + وضعیت + name search, with «اعمال» and «ریست», and a mobile «فیلتر» drawer via the shared `FormSheet`.
+- Per-column filter funnels on every alert column, keyboard reachable through a native focusable button.
+- URL is the state for `q`, `status`, `grade`, `sort`, `order` and `page`; sorting is server-URL driven (`?sort=name&order=asc`), not local table state; filter/sort changes land on page 1.
+- Auto-refresh every 3 minutes, a visible «آخرین بروزرسانی» time (`aria-live`) and a manual «بروزرسانی» button.
+- Mobile under `md` renders the same rows as stacked cards through `ResponsiveTable`; `ResponsiveTable` itself gained the missing stateful split plus a controlled mobile pager.
+- `GetStudentContextUseCase` now read with bounded concurrency (chunks of 5) so a 50-student roster does not serialize every 3 minutes.
+
+### Changed
+- Phase 5.8's type-only shim `src/modules/advising/application/student-snapshot.ts` is deleted; the five view files import `StudentSnapshotView` from `student-context`.
+- `/dashboard` redirects counselors to `/counselor`; a «داشبورد مشاور» nav entry was added before «دانش‌آموزان من», with exact-match active-route handling so `/counselor` and `/counselor/students` never both highlight.
+- Failed-read rows keep known counts and mark unknown cells «نامشخص» instead of hiding numbers the overview cards still sum.
+
+### Deferred
+- Nothing added: no `echarts`, no new dependency, no schema, no migration, no Server Action, no mutation.
+
+### Evidence
+- `pnpm typecheck` 0 · `pnpm lint` 0 · `pnpm test` 0 (79 files / 552 tests) · `pnpm build` 0
+- e2e: `E2E_ENABLED=true pnpm test:e2e --workers=1` → 35 passed / 3 pre-existing skipped / 0 failed; the `counselor dashboard` group 4 passed against real Postgres.
+- Review round 1: 1 CRITICAL (the human manual-smoke signature), 0 HIGH, 3 MEDIUM, 7 LOW. Every MEDIUM/LOW was fixed and re-gated; the CRITICAL was closed by the human's written approval and explicit instruction to close the task, and the round-2 review was waived by that same instruction.
+- Paths: plan `.opencode/plans/counselor-dashboard.md`, review `.opencode/reviews/counselor-dashboard.md`, test log `.opencode/reviews/counselor-dashboard.tests.log`, behavior doc `docs/behaviors/counselor-dashboard.md`, contract `docs/contracts/counselor-dashboard.md`.
+
 ## 2026-12-01 — student-context (phase 5.8)
 
 ### Added

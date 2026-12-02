@@ -124,6 +124,7 @@ import {
   SaveSchoolGradeUseCase,
 } from "@/modules/advising/application/school-grade";
 import { GetStudentContextUseCase } from "@/modules/advising/application/student-context";
+import { GetCounselorDashboardUseCase } from "@/modules/advising/application/counselor-dashboard";
 import { ManageTermsUseCase } from "@/modules/advising/application/term-catalog";
 import {
   DeleteHomeworkPlanUseCase,
@@ -157,6 +158,7 @@ import { PrismaAdminUsersRepository } from "@/modules/advising/infrastructure/pr
 import { ScryptAuthCrypto } from "@/modules/advising/infrastructure/auth-crypto";
 import { InMemoryExamData } from "../../test/fakes/in-memory-exam-data";
 import { InMemoryStudentSnapshot } from "../../test/fakes/in-memory-student-snapshot";
+import { InMemoryCounselorDashboard } from "../../test/fakes/counselor-dashboard";
 import {
   FakeCatalogRepository,
   FakeChapterRepository,
@@ -218,6 +220,7 @@ type Container = {
     deleteSchoolProgramEntry: DeleteSchoolProgramEntryUseCase;
     getStudentStudyPlan: GetStudentStudyPlanUseCase;
     getStudentContext: GetStudentContextUseCase;
+    counselorDashboard: GetCounselorDashboardUseCase;
     saveStudyPlanHeader: SaveStudyPlanHeaderUseCase;
     addStudyPlanEntry: AddStudyPlanEntryUseCase;
     deleteStudyPlanEntry: DeleteStudyPlanEntryUseCase;
@@ -263,7 +266,7 @@ const globalForContainer = globalThis as unknown as {
  * Bump when the container's shape changes: the cache lives on `globalThis`
  * across HMR, so adding keys stays invisible to an already-running dev server.
  */
-const CONTAINER_VERSION = 16;
+const CONTAINER_VERSION = 17;
 
 function build(): Container {
   const documentRepository = new PrismaDocumentRepository();
@@ -485,6 +488,10 @@ function buildAdvising(): Container["advising"] {
     deleteSchoolProgramEntry: new DeleteSchoolProgramEntryUseCase(users, schoolProgram),
     getStudentStudyPlan,
     getStudentContext,
+    counselorDashboard:
+      env.UI_MOCK && env.NODE_ENV !== "production"
+        ? buildCounselorDashboardMock()
+        : new GetCounselorDashboardUseCase(users, getStudentContext),
     saveStudyPlanHeader: new SaveStudyPlanHeaderUseCase(users, studyPlans),
     addStudyPlanEntry: new AddStudyPlanEntryUseCase(users, studyPlans, chapters),
     deleteStudyPlanEntry: new DeleteStudyPlanEntryUseCase(users, studyPlans),
@@ -639,6 +646,19 @@ function buildStudentContext(
     reads.getNutritionOverview,
     reads.getDayBudget,
   );
+}
+
+/**
+ * Counselor dashboard against the in-memory roster/context store. Dev-only
+ * (`UI_MOCK=1`); `UI_MOCK_EMPTY=1` demos the empty state and `UI_MOCK_FAIL=1`
+ * demos the per-card read-failure state.
+ */
+function buildCounselorDashboardMock(): GetCounselorDashboardUseCase {
+  const store = new InMemoryCounselorDashboard({
+    empty: process.env.UI_MOCK_EMPTY === "1",
+    fail: process.env.UI_MOCK_FAIL === "1",
+  });
+  return new GetCounselorDashboardUseCase(store, store);
 }
 
 /**

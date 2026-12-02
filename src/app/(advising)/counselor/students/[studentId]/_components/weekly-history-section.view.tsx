@@ -6,7 +6,7 @@ import { TEST_IDS } from "@/constants/test-ids";
 import type {
   SnapshotBlock,
   SnapshotWeekRow,
-} from "@/modules/advising/application/student-snapshot";
+} from "@/modules/advising/application/student-context";
 
 interface Props {
   weeks: SnapshotBlock<SnapshotWeekRow[]>;

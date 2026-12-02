@@ -93,6 +93,13 @@ export const NAV_GROUPS: NavGroup[] = [
     heading: "مشاور",
     links: [
       {
+        href: "/counselor",
+        label: "داشبورد مشاور",
+        testId: TEST_IDS.NAV.COUNSELOR_DASHBOARD,
+        capability: "group:manage",
+        roles: ["counselor", "admin"],
+      },
+      {
         href: "/counselor/students",
         label: "دانش‌آموزان من",
         testId: TEST_IDS.NAV.STUDENTS,

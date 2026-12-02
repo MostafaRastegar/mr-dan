@@ -567,3 +567,184 @@ test.describe("exam surfaces", () => {
     });
   }
 });
+
+test.describe("counselor dashboard", () => {
+  test.skip(!e2eEnabled, "E2E tests disabled. Set E2E_ENABLED=true and start services.");
+
+  async function login(page: Page, username: string, password: string): Promise<void> {
+    await page.context().clearCookies();
+    await page.goto("/login");
+    await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
+    await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
+    await page.getByTestId(TEST_IDS.FORM.SUBMIT("login")).click();
+    await expect(page).toHaveURL(/\/profile$/);
+  }
+
+  function provisionUser(role: "student" | "counselor" | "admin"): {
+    username: string;
+    password: string;
+  } {
+    const username = `e2e_${role}_d${Date.now()}`;
+    const stdout = execFileSync(
+      "pnpm",
+      ["exec", "tsx", "scripts/create-user.ts", username, "--role", role],
+      { cwd: process.cwd(), encoding: "utf8" },
+    );
+    const password = stdout.trim().split("\n").pop() ?? "";
+    expect(password.length).toBeGreaterThan(0);
+    return { username, password };
+  }
+
+  /** Links a student to a counselor (or to nobody) and prints the student id. */
+  function linkStudent(student: string, counselor: string | null): string {
+    const counselorLookup = counselor
+      ? `await prisma.user.findUnique({ where: { username: '${counselor}' }, select: { id: true } })`
+      : "null";
+    const code = `(async () => {
+      const { prisma } = await import('./src/shared/prisma');
+      const student = await prisma.user.findUnique({ where: { username: '${student}' }, select: { id: true } });
+      const counselor = ${counselorLookup};
+      await prisma.user.update({
+        where: { id: student.id },
+        data: { counselorId: counselor ? counselor.id : null },
+      });
+      console.log(student.id);
+      await prisma.$disconnect();
+    })();`;
+    const stdout = execFileSync("pnpm", ["exec", "tsx", "-e", code], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+    });
+    return stdout.trim().split("\n").pop() ?? "";
+  }
+
+  /** Gives the student a study plan so S5 (no plan) no longer matches. */
+  function addPlan(student: string, counselor: string): void {
+    const code = `(async () => {
+      const { prisma } = await import('./src/shared/prisma');
+      const student = await prisma.user.findUnique({ where: { username: '${student}' }, select: { id: true } });
+      const counselor = await prisma.user.findUnique({ where: { username: '${counselor}' }, select: { id: true } });
+      await prisma.studyPlan.upsert({
+        where: { studentId: student.id },
+        create: { studentId: student.id, counselorId: counselor.id },
+        update: { counselorId: counselor.id },
+      });
+      await prisma.$disconnect();
+    })();`;
+    execFileSync("pnpm", ["exec", "tsx", "-e", code], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+    });
+  }
+
+  test("counselor of record sees only own students", async ({ page }) => {
+    test.setTimeout(150_000);
+    const mineA = provisionUser("student");
+    const mineB = provisionUser("student");
+    const foreign = provisionUser("student");
+    const counselor = provisionUser("counselor");
+    const other = provisionUser("counselor");
+    const idA = linkStudent(mineA.username, counselor.username);
+    const idB = linkStudent(mineB.username, counselor.username);
+    const idForeign = linkStudent(foreign.username, other.username);
+    expect([idA, idB, idForeign].every((id) => id.length > 0)).toBe(true);
+
+    await login(page, counselor.username, counselor.password);
+    await page.goto("/counselor");
+
+    // The card test id renders twice: desktop table + mobile card list.
+    const table = page.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.TABLE);
+    await expect(page.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.PAGE)).toBeVisible();
+    await expect(table.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.CARD(idA))).toBeVisible();
+    await expect(table.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.CARD(idB))).toBeVisible();
+    await expect(table.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.CARD(idForeign))).toHaveCount(0);
+    await expect(page.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.OVERVIEW("students"))).toContainText("۲");
+
+    // Sorting is URL state, not antd-local: both students tie on alerts, so the
+    // default order is name-asc and the second click (name desc) flips the rows.
+    const firstRow = table.locator("tbody tr.ant-table-row").first();
+    const nameSorter = table.locator("thead th", { hasText: "دانش‌آموز" });
+    await expect(firstRow).toContainText(mineA.username);
+    await nameSorter.click();
+    await expect(page).toHaveURL(/sort=name&order=asc/);
+    await nameSorter.click();
+    await expect(page).toHaveURL(/sort=name&order=desc/);
+    await expect(firstRow).toContainText(mineB.username);
+  });
+
+  test("a foreign counselor gets the honest empty state", async ({ page }) => {
+    test.setTimeout(90_000);
+    const student = provisionUser("student");
+    const owner = provisionUser("counselor");
+    const other = provisionUser("counselor");
+    const studentId = linkStudent(student.username, owner.username);
+    expect(studentId.length).toBeGreaterThan(0);
+
+    await login(page, other.username, other.password);
+    await page.goto("/counselor");
+
+    await expect(page.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.EMPTY)).toBeVisible();
+    await expect(page.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.CARD(studentId))).toHaveCount(0);
+  });
+
+  test("admin gets the read-only honest state", async ({ page }) => {
+    test.setTimeout(90_000);
+    const student = provisionUser("student");
+    const counselor = provisionUser("counselor");
+    const admin = provisionUser("admin");
+    const studentId = linkStudent(student.username, counselor.username);
+    expect(studentId.length).toBeGreaterThan(0);
+
+    await login(page, admin.username, admin.password);
+    await page.goto("/counselor");
+
+    await expect(page.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.EMPTY)).toBeVisible();
+    await expect(page.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.CARD(studentId))).toHaveCount(0);
+    await expect(page.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.FILTER_APPLY)).toHaveCount(0);
+    await expect(page.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.ACTION(studentId))).toHaveCount(0);
+  });
+
+  test("?status=S5 narrows the table to students without a plan", async ({ page }) => {
+    test.setTimeout(120_000);
+    const noPlan = provisionUser("student");
+    const withPlan = provisionUser("student");
+    const counselor = provisionUser("counselor");
+    const noPlanId = linkStudent(noPlan.username, counselor.username);
+    const withPlanId = linkStudent(withPlan.username, counselor.username);
+    expect([noPlanId, withPlanId].every((id) => id.length > 0)).toBe(true);
+    addPlan(withPlan.username, counselor.username);
+
+    await login(page, counselor.username, counselor.password);
+    await page.goto("/counselor");
+    // The card test id renders twice: desktop table + mobile card list.
+    const table = page.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.TABLE);
+    await expect(table.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.CARD(noPlanId))).toBeVisible();
+    await expect(table.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.CARD(withPlanId))).toBeVisible();
+
+    await page.goto("/counselor?status=S5");
+    await expect(table.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.CARD(noPlanId))).toBeVisible();
+    await expect(table.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.CARD(withPlanId))).toHaveCount(0);
+    await expect(
+      table.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.ALERT("S5", noPlanId)),
+    ).toBeVisible();
+    await expect(
+      table.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.ALERT("S5", withPlanId)),
+    ).toHaveCount(0);
+
+    // A column-funnel change must drop a stale ?page= and land on page 1.
+    await page.goto("/counselor?page=2");
+    await expect(table.getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.CARD(noPlanId))).toBeVisible();
+    await page
+      .getByTestId(TEST_IDS.COUNSELOR_DASHBOARD.TABLE)
+      .locator('thead button[aria-label="فیلتر تکلیف سررسیدشده"]')
+      .click();
+    await page
+      .locator(".ant-dropdown:visible")
+      .getByText("هشدار ندارد", { exact: true })
+      .click();
+    await page
+      .locator(".ant-dropdown:visible button", { hasText: "تایید" })
+      .click();
+    await expect(page).not.toHaveURL(/[?&]page=/, { timeout: 15_000 });
+  });
+});

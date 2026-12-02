@@ -1,0 +1,100 @@
+{
+  "feature": "counselor-dashboard",
+  "phase": "changelog",
+  "effort": "full",
+  "review_level": "full",
+  "plan": ".opencode/plans/counselor-dashboard.md",
+  "plan_sha256": "388c8076f293f4f2d5eb12b5fc3aa6c8e381b404",
+  "review": ".opencode/reviews/counselor-dashboard.md",
+  "test_log": ".opencode/reviews/counselor-dashboard.tests.log",
+  "readme": {
+    "path": "README.md",
+    "state": "updated"
+  },
+  "changelog": {
+    "path": "CHANGELOG.md",
+    "state": "pending"
+  },
+  "skills": [
+    "mro-project-stack",
+    "mro-data-model",
+    "mr-dan-architecture",
+    "mr-dan-feature-workflow",
+    "mr-dan-frontend",
+    "mr-dan-form-design",
+    "mr-dan-testing-parity",
+    "frontend-design"
+  ],
+  "sessions": {
+    "architect": "ses_dceafac0fffenikQ6EjHrknLAh",
+    "implementer": "ses_dce2a63bdffej1Z2vbnIimlMRZ",
+    "reviewer": "ses_dca4e960fffeTG7M1SuvSoyQkQ",
+    "test": null
+  },
+  "acceptance": {
+    "total": 27,
+    "confirmed": 27,
+    "pending": 0,
+    "deferred": 0
+  },
+  "changed_files": [
+    "src/app/(advising)/counselor/{page.tsx,counselor-dashboard.server.tsx,counselor-dashboard.vm.tsx,counselor-dashboard.view.tsx}",
+    "src/modules/advising/application/counselor-dashboard.ts",
+    "src/modules/advising/presentation/counselor-dashboard-table.ts",
+    "src/server/container.ts",
+    "src/app/_components/responsive-table.*",
+    "src/app/(advising)/advising-nav.config.ts",
+    "src/app/(advising)/advising-nav.vm.tsx",
+    "docs/behaviors/counselor-dashboard.md",
+    "README.md",
+    "tests/e2e/access-control.spec.ts"
+  ],
+  "test_exit_codes": [
+    {
+      "command": "pnpm typecheck",
+      "exit": 0
+    },
+    {
+      "command": "pnpm lint",
+      "exit": 0
+    },
+    {
+      "command": "pnpm test",
+      "exit": 0
+    },
+    {
+      "command": "pnpm build",
+      "exit": 0
+    },
+    {
+      "command": "E2E_ENABLED=true pnpm test:e2e --workers=1",
+      "exit": 0
+    },
+    {
+      "command": "node .opencode/scripts/mro-doctor.mjs",
+      "exit": 0
+    }
+  ],
+  "review_round": 1,
+  "severity_history": [
+    {
+      "round": 1,
+      "critical": 1,
+      "high": 0,
+      "medium": 3,
+      "low": 7
+    }
+  ],
+  "approvals": {
+    "plan": "2026-12-01T16:30:00Z",
+    "ui": "2026-12-02T10:30:00Z",
+    "manual_smoke": null,
+    "final": "2026-12-02T13:20:00Z"
+  },
+  "budget": {
+    "turns_per_phase": 20,
+    "review_rounds": 2
+  },
+  "log": ".opencode/plans/counselor-dashboard.log.jsonl",
+  "blockers": "none; human approved the sort-via-URL change and ordered closure; round-2 review waived by explicit instruction; manual smoke not performed (waiver recorded, not fabricated)"
+}

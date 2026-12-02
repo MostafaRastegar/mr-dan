@@ -9,7 +9,7 @@ import type {
   SnapshotBlock,
   SnapshotExam,
   SnapshotExamRow,
-} from "@/modules/advising/application/student-snapshot";
+} from "@/modules/advising/application/student-context";
 
 const dateFormat = new Intl.DateTimeFormat("fa-IR", {
   year: "numeric",

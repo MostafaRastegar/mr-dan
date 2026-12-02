@@ -8,7 +8,7 @@ import { gradesEnabled, type SchoolGradeRow } from "@/modules/advising/domain/mo
 import type {
   SnapshotBlock,
   SnapshotTermGrades,
-} from "@/modules/advising/application/student-snapshot";
+} from "@/modules/advising/application/student-context";
 
 interface Props {
   grades: SnapshotBlock<SnapshotTermGrades[]>;

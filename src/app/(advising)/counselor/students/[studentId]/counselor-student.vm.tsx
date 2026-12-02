@@ -1,7 +1,7 @@
 "use client";
 
 import type { StudentStudyPlanView } from "@/modules/advising/application/study-plan";
-import type { StudentSnapshotView } from "@/modules/advising/application/student-snapshot";
+import type { StudentSnapshotView } from "@/modules/advising/application/student-context";
 import type { Chapter, SubjectRow } from "@/modules/advising/domain/models";
 
 import { CounselorStudentView } from "./counselor-student.view";

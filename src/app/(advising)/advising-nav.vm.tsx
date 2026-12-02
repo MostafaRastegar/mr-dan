@@ -66,7 +66,10 @@ export function navIcon(href: string, size = 22) {
 /** Shared active-route logic for the desktop rail and mobile tab bar. */
 export function useActiveRoute() {
   const pathname = usePathname();
+  // Exact match for links whose own URL is a prefix of a sibling link
+  // (`/counselor` vs `/counselor/students`), so only one link highlights.
+  const isExact = (href: string) => href === "/dashboard" || href === "/counselor";
   const isActive = (href: string) =>
-    href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+    isExact(href) ? pathname === href : pathname.startsWith(href);
   return { isActive };
 }

@@ -8,7 +8,7 @@ import { goalLabel } from "@/modules/advising/domain/models";
 import { TEST_IDS } from "@/constants/test-ids";
 import type { Chapter } from "@/modules/advising/domain/models";
 import type { StudentStudyPlanView } from "@/modules/advising/application/study-plan";
-import type { StudentSnapshotView } from "@/modules/advising/application/student-snapshot";
+import type { StudentSnapshotView } from "@/modules/advising/application/student-context";
 import { SubjectProgressView } from "./_components/subject-progress.view";
 import { SchoolProgramAccordionView } from "./_components/school-program-accordion.view";
 import {

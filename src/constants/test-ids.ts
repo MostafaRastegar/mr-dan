@@ -21,6 +21,7 @@ export const TEST_IDS = {
   NAV: {
     PROFILE: "nav-profile",
     STUDENTS: "nav-students",
+    COUNSELOR_DASHBOARD: "nav-counselor-dashboard",
     SCHEDULE: "nav-schedule",
     HOMEWORK: "nav-homework",
     BUDGET: "nav-budget",
@@ -174,6 +175,36 @@ export const TEST_IDS = {
     NOTE: "counselor-plan-note",
     CHAPTER_COLUMN: "counselor-plan-chapter-column",
     NOTE_COLUMN: "counselor-plan-note-column",
+  },
+  COUNSELOR_DASHBOARD: {
+    PAGE: "counselor-dashboard",
+    TABLE: "counselor-dashboard-table",
+    SEARCH: "counselor-dashboard-search",
+    FILTER_FORM: "counselor-dashboard-filter-form",
+    FILTER_GRADE: "counselor-dashboard-filter-grade",
+    FILTER_STATUS: "counselor-dashboard-filter-status",
+    FILTER_APPLY: "counselor-dashboard-filter-apply",
+    FILTER_RESET: "counselor-dashboard-filter-reset",
+    FILTER_OPEN: "counselor-dashboard-filter-open",
+    FILTER_APPLY_MOBILE: "counselor-dashboard-filter-apply-mobile",
+    FILTER_RESET_MOBILE: "counselor-dashboard-filter-reset-mobile",
+    REFRESH: "counselor-dashboard-refresh",
+    LAST_UPDATED: "counselor-dashboard-last-updated",
+    OVERVIEW: (card: "students" | "alerted" | "without-plan" | "signals") =>
+      `counselor-dashboard-overview-${card}`,
+    OVERVIEW_LINK: (
+      card: "students" | "alerted" | "without-plan" | string,
+    ) => `counselor-dashboard-overview-link-${card}`,
+    CARD: (studentId: string) => `counselor-dashboard-card-${studentId}`,
+    ALERT: (signal: string, studentId: string) =>
+      `counselor-dashboard-alert-${signal}-${studentId}`,
+    ACTION: (studentId: string) => `counselor-dashboard-action-${studentId}`,
+    BLOCK_FAILED: (studentId: string) =>
+      `counselor-dashboard-block-failed-${studentId}`,
+    EMPTY: "counselor-dashboard-empty",
+    ROSTER_LINK: "counselor-dashboard-roster-link",
+    LOADING: "counselor-dashboard-loading",
+    ERROR: "counselor-dashboard-error",
   },
   COUNSELOR_VIEW: {
     SCHOOL_MODE: "counselor-view-school-mode",

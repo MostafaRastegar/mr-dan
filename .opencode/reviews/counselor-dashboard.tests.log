@@ -1,0 +1,133 @@
+# Test log: counselor-dashboard (Stage Backend)
+
+Provenance: written in the same session that ran every command below. No command
+was re-run to produce this file; counts and exit codes are copied from that
+session's captured output. Date: 2026-12-02. Runner: pnpm 10 on Linux, Node 22.
+
+## Static gate (final run, after the keyboard-funnel fix)
+
+| # | Command | Result | Exit |
+|---|---|---|---|
+| 1 | `pnpm typecheck` | no diagnostics | 0 |
+| 2 | `pnpm lint` | 5 pre-existing warnings, 0 errors | 0 |
+| 3 | `pnpm test` | 79 files passed, 550 tests passed | 0 |
+| 4 | `pnpm build` | compiled successfully | 0 |
+
+## Targeted (per-AC verify commands)
+
+| # | Command | Result | Exit |
+|---|---|---|---|
+| 5 | `pnpm exec vitest run src/modules/advising/application/counselor-dashboard.test.ts -t "scope"` | 1 passed, 9 skipped | 0 |
+| 6 | `... -t "S1"` | 1 passed, 9 skipped | 0 |
+| 7 | `... -t "S2"` | 1 passed, 9 skipped | 0 |
+| 8 | `... -t "S3"` | 1 passed, 9 skipped | 0 |
+| 9 | `... -t "S4"` | 1 passed, 9 skipped | 0 |
+| 10 | `... -t "S5"` | 1 passed, 9 skipped | 0 |
+| 11 | `... -t "failed block"` | 1 passed, 9 skipped | 0 |
+| 12 | `pnpm exec vitest run src/modules/advising/presentation/counselor-dashboard-table.test.ts` | 11 passed | 0 |
+
+## E2E prerequisites
+
+| # | Command | Result | Exit |
+|---|---|---|---|
+| 13 | `docker compose up -d` | postgres + chromadb running and healthy | 0 |
+| 14 | `pnpm prisma migrate deploy` | 10 migrations found, no pending | 0 |
+| 15 | `pnpm tsx scripts/seed-advising.ts` | seeded 8 exams, 104 budgets, 72 weights, 29 subjects, 2 terms (idempotent) | 0 |
+
+## E2E
+
+| # | Command | Result | Exit |
+|---|---|---|---|
+| 16 | `E2E_ENABLED=true pnpm test:e2e --workers=1` | 35 passed, 3 skipped (pre-existing `test.fixme`), 0 failed; the four `counselor dashboard` tests all green against real Postgres | 0 |
+
+The first full run in this stage was red on the two dashboard tests that used an
+unscoped card locator (`strict mode violation: resolved to 2 elements` — the card
+test id renders in both the desktop table and the mobile card list); the
+assertions are now scoped to `counselor-dashboard-table` and the run above is the
+final full suite.
+
+## Copy and shim checks
+
+| # | Command | Result | Exit |
+|---|---|---|---|
+| 17 | `pnpm exec vitest run src/modules/advising/presentation/counselor-dashboard-table.test.ts -t "reset"` | 1 passed, 10 skipped (search×status×grade and reset-to-bare-path) | 0 |
+| 18 | `grep -rn "application/student-snapshot" src` | 0 matches | 1 (grep: no match) |
+| 19 | `test ! -f src/modules/advising/application/student-snapshot.ts` | shim gone | 0 |
+| 20 | Playwright against `pnpm dev` (real DB, seeded counselor): visible text + every `aria-label` | 0 `S1`–`S5` tokens; status options and the signals card render the five Persian labels | 0 |
+
+## UI acceptance re-verification (real DB, 12-student roster)
+
+A throwaway counselor (`uicheck_counselor`) with 12 linked students (grades دهم /
+یازدهم / دوازدهم, half with a plan, four with overdue homework) was provisioned in the
+dev database for this run, then removed.
+
+| # | Check | Result | Exit |
+|---|---|---|---|
+| 21 | `node /tmp/opencode/ui-ac-check.mjs` (Playwright, real `/counselor`) | headers: دانش‌آموز + the five Persian signal titles + عملیات; page 1 = 10 rows, pager «1 2»; count cell `aria-label` «تکلیف سررسیدشده: 1», empty cell «ندارد» | 0 |
+| 22 | funnels / keyboard / RTL | 5 funnels in `thead`; inner `button` (antd's span is `tabindex="-1"`); `.focus()` → `BUTTON`; Enter opened the menu; menu computed direction `rtl`; option «هشدار دارد» present | 0 |
+| 23 | AC-20 controls | search «سارا» 10→2, status «بدون هشدار» →4, grade «دهم» →4, name sorter reversed, pager 10→2 (`?page=2`), S1 funnel 10→4, «ریست» →10 at bare `/counselor` | 0 |
+
+## Docs
+
+| # | Command | Result | Exit |
+|---|---|---|---|
+| 24 | `node .opencode/scripts/mro-doctor.mjs --docs` | all 10 remaining entries are pre-existing drift in docs untouched by this feature; the feature's docs (`counselor-dashboard`, `roles-and-access`, `dashboard`, `counselor-student-snapshot`) do not appear | 1 (pre-existing) |
+| 25 | `node .opencode/scripts/mro-doctor.mjs` | `OK: ...` no placeholders | 0 |
+
+## Fix round 1 (review findings 1-10, 2026-12-02)
+
+Same session, same provenance rules. The round-1 changes were made first, then
+these runs were executed once each.
+
+| # | Command | Result | Exit |
+|---|---|---|---|
+| 26 | `pnpm exec vitest run src/modules/advising/presentation/counselor-dashboard-table.test.ts src/modules/advising/application/counselor-dashboard.test.ts` | 2 files, 22 tests passed (table 12 incl. the new `cellState` case; use case 10) | 0 |
+| 27 | `pnpm typecheck` | no diagnostics | 0 |
+| 28 | `pnpm lint` | 5 pre-existing warnings, 0 errors | 0 |
+| 29 | `pnpm test` | 79 files, 551 tests passed (was 550 before the new `cellState` test) | 0 |
+| 30 | `pnpm build` | compiled successfully | 0 |
+| 31 | `E2E_ENABLED=true pnpm exec playwright test tests/e2e/access-control.spec.ts -g "counselor dashboard" --workers=1` | 4 passed, including the new funnel-reset assertion (`?page=2` dropped after a column-funnel change) | 0 |
+
+Locator note: the first two runs of #31 failed on a strict-mode violation,
+`getByRole("button", { name: 'فیلتر ...' })` matched both antd's outer trigger
+span (role=button) and the inner focusable button; the final locator is
+`thead button[aria-label="فیلتر ..."]`. No product code changed for this, only
+the test locator.
+
+Finding coverage:
+
+1. Funnel change resets the page: `onChange` now calls `onPageChange(1)`; asserted in e2e #31.
+2. Failed-read cells: new pure helper `cellState(row, signal) => { count, unknown }`; known counts still render on a `blockFailed` row, an empty failed cell renders «نامشخص» with `aria-label="نامشخص — خواندن ناموفق"`; four cases unit-tested in #26.
+3. Bounded context reads: chunks of 5 with `Promise.all`, input order preserved, per-student `readRow` still isolates failures. Covered by the existing use-case tests in #26; no new test (no observable change to the contract).
+4. `page` normalisation: `Math.max(1, Math.floor(Number(sp.page)) || 1)`.
+5. `docs/behaviors/roles-and-access.md`: dead `schedule.actions.ts` replaced with `school-program.actions.ts` + `study-log.actions.ts`; a script checked every `source_files` path on that line exists.
+6. Admin copy softened in `README.md` and the behavior doc (fresh admin empty; never another counselor's students; self-assignment explains rows).
+7. Cap copy: at exactly 50 rows the scope line reads «۵۰ دانش‌آموز اول». Not unit-tested (view-only, data-dependent).
+8. Stat-card click clears an active column funnel and bumps the epoch, so an identical href still deterministically refilters. Not unit-tested (view-only).
+9. `filterOpen` moved to `counselor-dashboard.vm.tsx`; `test/architecture.test.ts` stayed green inside #29.
+10. `FILTER_OPEN`, `FILTER_APPLY_MOBILE`, `FILTER_RESET_MOBILE` added to `TEST_IDS.COUNSELOR_DASHBOARD` and wired; the mobile drawer path is not asserted in e2e (desktop-only group).
+
+## Final change: sorting via URL (2026-12-02)
+
+Human instruction: table sorting must be URL state, not a client-only sorter.
+Provenance unchanged (ioredis-free local Postgres from `docker compose`, the
+throwaway users are created per test by `scripts/create-user.ts`).
+
+| # | Command | Result | Exit |
+|---|---|---|---|
+| 32 | `pnpm exec vitest run src/modules/advising/presentation/counselor-dashboard-table.test.ts` | 13 tests passed (added URL default/emit, `readFilters` degrade, `sortRows` asc/desc for name, alerts and S1) | 0 |
+| 33 | `pnpm typecheck` | no diagnostics (run before and after the gate) | 0 |
+| 34 | `pnpm lint` | 5 pre-existing warnings, 0 errors | 0 |
+| 35 | `pnpm test` | 79 files, 552 tests passed | 0 |
+| 36 | `pnpm build` | compiled successfully | 0 |
+| 37 | `E2E_ENABLED=true pnpm exec playwright test tests/e2e/access-control.spec.ts -g "counselor dashboard" --workers=1` | 4 passed; the name sorter writes `sort=name&order=asc` then `order=desc` and the first row flips | 0 |
+
+Sort contract: `sort` is `name|alerts|S1..S5` and `order` is `asc|desc`; the
+default `alerts`/`desc` is omitted from the URL. A sorter click resets `page`
+to 1, exactly like «اعمال» and the column funnels.
+
+Two failed e2e runs happened first, both environment/locator only, no product
+change: (a) a leftover `next dev` from the previous session was reused and
+served a stale module (`COLUMNS is not defined`); killed it and cleared
+`.next/cache`. (b) The first-row locator matched antd's hidden
+`ant-table-measure-row`; the final locator is `tbody tr.ant-table-row`.

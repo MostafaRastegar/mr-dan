@@ -1,6 +1,6 @@
 ---
-last_verified: 2026-11-25
-source_files: src/modules/advising/application/dashboard.ts, src/app/(advising)/dashboard/dashboard.actions.ts, src/app/(advising)/dashboard/dashboard.page.tsx, src/app/(advising)/dashboard/dashboard.vm.tsx, src/app/(advising)/dashboard/dashboard.view.tsx, src/app/(advising)/dashboard/_components/*.view.tsx, src/server/container.ts, src/modules/advising/domain/weekly-goal.ts, src/modules/advising/domain/study-blocks.ts, src/modules/advising/domain/free-time.ts
+last_verified: 2026-12-02
+source_files: src/modules/advising/application/dashboard.ts, src/app/(advising)/dashboard/dashboard.actions.ts, src/app/(advising)/dashboard/page.tsx, src/app/(advising)/dashboard/dashboard.vm.tsx, src/app/(advising)/dashboard/dashboard.view.tsx, src/app/(advising)/dashboard/_components/*.view.tsx, src/server/container.ts, src/modules/advising/domain/weekly-goal.ts, src/modules/advising/domain/study-blocks.ts, src/modules/advising/domain/free-time.ts
 ---
 
 # رفت behaviors: داشبورد دانش‌آموز (/dashboard)
@@ -20,7 +20,7 @@ source_files: src/modules/advising/application/dashboard.ts, src/app/(advising)/
 ## چطور رفتار می‌کند
 
 - صفحه سرور-رندر است؛ client fetch ندارد و حالت loading/خالی از دیتابیس می‌آید، نه از `?demo=`.
-- `page.tsx` (< ۴۰ خط) گärd می‌کند، `getDashboardOverview.execute` را صدا می‌زند و نقش counselor را به `/counselor/students` هدایت می‌کند.
+- `page.tsx` (< ۴۰ خط) گärd می‌کند، `getDashboardOverview.execute` را صدا می‌زند و نقش counselor را به `/counselor` و نقش operator را به `/profile` هدایت می‌کند.
 - `dashboard.ts` یک aggregate use case است که مقادیر را از use case‌های موجود می‌خواند: `goalProgress`+`planMinutesTotal` برای هدف، `freeMinutesForDay`/`classMinutesForDay`/`otherOccupiedMinutesForDay`+`buildStudyBlocks` برای برنامه، `suggestLeisure`+`pickBook` برای کتاب، `computeEnergy`+`isPhysicalProfileComplete` برای کیفوری.
 - نوشتن‌ها فقط از طریق use case‌های موجود: `SetHomeworkCompletionUseCase`، `ToggleStudyBlockUseCase`، `AddTestsDoneUseCase`، `ToggleMealSlotUseCase` (همه در `container.ts` سیمکشی شده‌اند).
 - بعد از `state.ok` کلاینت `router.refresh()` صدا می‌زند؛ بدون `revalidatePath` و بدون نوشتن أمامی-side.

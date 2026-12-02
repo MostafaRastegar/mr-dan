@@ -230,7 +230,7 @@ describe("architecture", () => {
     const withLocalUi = pages.filter((p) =>
       p.imports.some((i) => vmTarget(i, p.path) !== null),
     );
-    expect(withLocalUi).toHaveLength(25);
+    expect(withLocalUi).toHaveLength(26);
     const violations = withLocalUi.flatMap((page) => {
       const targets = page.imports
         .map((i) => vmTarget(i, page.path))
@@ -308,6 +308,14 @@ describe("architecture", () => {
     expect(violations).toEqual([]);
   });
 
+  it("lists the counselor dashboard before the roster", () => {
+    const group = NAV_GROUPS.find((entry) => entry.heading === "مشاور");
+    expect(group?.links.map((link) => link.href)).toEqual([
+      "/counselor",
+      "/counselor/students",
+    ]);
+  });
+
   it("makes the exam and grade pages reachable for students only", () => {
     const links = NAV_GROUPS.flatMap((group) => group.links);
     const visibleHrefs = (role: Role) =>
@@ -343,6 +351,7 @@ describe("architecture", () => {
       "app/(advising)/budget/page.tsx": "capability:budget:read",
       "app/(advising)/nutrition/page.tsx": "capability:nutrition:read",
       "app/(advising)/leisure/page.tsx": "capability:leisure:read",
+      "app/(advising)/counselor/page.tsx": "session",
       "app/(advising)/counselor/students/page.tsx": "capability:group:manage",
       "app/(advising)/counselor/students/[studentId]/page.tsx": "capability:group:manage",
       "app/admin/page.tsx": "capability:user:read",
