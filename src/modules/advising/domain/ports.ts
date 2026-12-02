@@ -467,6 +467,16 @@ export type SupervisionCounselor = {
   hasOverdueHomework: boolean;
 };
 
+/** Table status filter; unknown URL values degrade to `all`. */
+export type SupervisionStatusFilter =
+  | "all"
+  | "overdue"
+  | "planless"
+  | "no-students";
+
+/** Name search is applied DB-level; status/sort/page stay in the use case. */
+export type SupervisionQuery = { name: string };
+
 /** System-level supervision gaps; only `role === "student"` rows are counted. */
 export type SupervisionSnapshot = {
   studentsWithoutCounselor: number;
@@ -494,7 +504,7 @@ export interface AdminMetricsPort {
       documentId: string | null;
     }>;
   }>;
-  readSupervisionSnapshot(): Promise<SupervisionSnapshot>;
+  readSupervisionSnapshot(query: SupervisionQuery): Promise<SupervisionSnapshot>;
 }
 
 /** ترمیم grades: the student's goal type decides whether entry is offered. */

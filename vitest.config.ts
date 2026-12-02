@@ -26,6 +26,10 @@ export default defineConfig({
           restoreMocks: true,
           testTimeout: 30000,
           hookTimeout: 30000,
+          // One shared Postgres: parallel integration files make delta-based
+          // before/after counters race against another worker's writes.
+          fileParallelism: false,
+          sequence: { concurrent: false },
         },
       },
     ],

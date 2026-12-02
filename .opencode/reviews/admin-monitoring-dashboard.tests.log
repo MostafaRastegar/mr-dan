@@ -63,3 +63,25 @@ Provenance: implementer subagent, final requirement, Linux 7.0.0-42-generic x86_
 - E2E_ENABLED=true playwright test tests/e2e/access-control.spec.ts -g "admin dashboard" --workers=1 (scratch config on 3001) → exit 1 (next dev refuses a second instance for the same dir: an existing mr-dan dev server holds the single-instance lock; connection refused on 3001)
 - E2E_ENABLED=true playwright test tests/e2e/access-control.spec.ts -g "admin dashboard" --workers=1 (repo config, reused the project's running dev server on 3000) → exit 0 (4 passed, 10.3s)
 - secret-audit → clean
+
+## 2026-12-02T17:16:40+03:30 — supervision filter/pagination moved to URL + server (human bug report)
+
+Provenance: implementer subagent, fix dispatch on committed 5.10 (e71f5a3), Linux 7.0.0-42-generic x86_64, node v24.22.1, pnpm 12.21.0. CWD /home/mr/project/mr-dan.
+
+- pnpm typecheck → exit 0
+- pnpm lint → exit 0 (5 pre-existing warnings only, none in changed files)
+- pnpm exec vitest run src/modules/advising/application/admin-dashboard.test.ts src/modules/advising/presentation/admin-dashboard-table.test.ts → exit 0 (13 tests)
+- pnpm exec vitest run test/advising/admin-dashboard-integration.test.ts → exit 0 (4 passed)
+- pnpm test:unit → exit 0 (66 files, 478 tests)
+- pnpm test (full) → exit 1 (82 files, 569 tests: 567 passed, 2 failed in test/advising/admin-dashboard-integration.test.ts — "counts coverage…" saw after.students 479 vs before+1 480 and the supervision case likewise shifted; the shared dev DB had rows deleted between the two delta reads). Re-run of that file in isolation → exit 0 (4/4). Environmental concurrency on the live shared DB, not a code defect.
+- pnpm build → exit 0 (ƒ /admin/dashboard)
+- E2E_ENABLED=true playwright test tests/e2e/access-control.spec.ts -g "admin dashboard" --workers=1 → exit 0 (4 passed). First two runs of the new filter assertion failed while the already-running dev server served the pre-edit page module (stale payload: input text updated, table still unfiltered); a temporary request logger confirmed the browser sends /admin/dashboard?counselorQ=…&_rsc=…, and 3 consecutive warm runs went 4/4. Logger removed before the final gate run (4 passed).
+- secret-audit → clean
+- node .opencode/scripts/mro-doctor.mjs → exit 0
+
+## 2026-12-02 — integration project serialized (test infrastructure)
+
+Cause: the full suite ran the `integration` project's files in parallel workers over one shared Postgres, so a concurrent worker's insert/delete landed between the two reads of the delta-based counter tests (`test/advising/admin-dashboard-integration.test.ts`) and broke the arithmetic; the file passed 4/4 in isolation. Fix: `vitest.config.ts` integration project now sets `fileParallelism: false` + `sequence: { concurrent: false }`; the unit project stays parallel.
+
+- pnpm test (full run 1) → exit 0 (82 files, 569 tests passed)
+- pnpm test (full run 2, back to back) → exit 0 (82 files, 569 tests passed)

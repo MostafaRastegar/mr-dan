@@ -8,7 +8,10 @@
 
 import { startOfIranDay } from "@/modules/advising/domain/day-key";
 import { toRole } from "@/modules/advising/domain/models";
-import type { AdminMetricsPort } from "@/modules/advising/domain/ports";
+import type {
+  AdminMetricsPort,
+  SupervisionQuery,
+} from "@/modules/advising/domain/ports";
 import { prisma } from "@/shared/prisma";
 
 export class PrismaAdminMetricsRepository implements AdminMetricsPort {
@@ -72,8 +75,12 @@ export class PrismaAdminMetricsRepository implements AdminMetricsPort {
    * filters `role = "student"`, so a non-student row with a stale `counselorId`
    * never enters. The homework relation filter is bounded to each student's
    * pending homework; `deadline` is unindexed (plan's honest caveat).
+   *
+   * The table's name search is DB-level; status, sort and paging are applied by
+   * the use case over these aggregate rows (Prisma cannot order by a filtered
+   * relation count), so the gap counters stay global.
    */
-  async readSupervisionSnapshot() {
+  async readSupervisionSnapshot(query: SupervisionQuery) {
     const dayStart = startOfIranDay(new Date());
     const [byCounselor, planless, overdue, counselors] = await Promise.all([
       prisma.user.groupBy({
@@ -97,7 +104,12 @@ export class PrismaAdminMetricsRepository implements AdminMetricsPort {
         _count: { _all: true },
       }),
       prisma.user.findMany({
-        where: { role: "counselor" },
+        where: {
+          role: "counselor",
+          ...(query.name
+            ? { fullName: { contains: query.name, mode: "insensitive" as const } }
+            : {}),
+        },
         select: { id: true, fullName: true },
       }),
     ]);

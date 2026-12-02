@@ -14,7 +14,7 @@
 - The plan was amended once mid-flight (human smoke reply added the supervision section as AC-11..AC-14); the AC-13 verify path names `admin-metrics-integration.test.ts` but the cases live in the existing `test/advising/admin-dashboard-integration.test.ts` (Orchestrator-ordered deviation, documented).
 
 ### Evidence
-- `pnpm typecheck` 0 · `pnpm lint` 0 · `pnpm test` 0 (82 files / 565 tests) · `pnpm build` 0
+- `pnpm typecheck` 0 · `pnpm lint` 0 · `pnpm test` 0 (82 files / 569 tests) · `pnpm build` 0
 - e2e `admin dashboard` group: 4 passed on real Postgres; integration `test/advising/admin-dashboard-integration.test.ts`: 4 passed (real Postgres, graceful skip)
 - Review: round 1 (C1 = human smoke signature, M1 vacuous verify selector — fixed, L2 coverage denominator — fixed); round 2 narrow re-review: **C0/H0/M0/L0, technical sign-off**
 - Paths: plan `.opencode/plans/admin-monitoring-dashboard.md`, review `.opencode/reviews/admin-monitoring-dashboard.md`, test log `.opencode/reviews/admin-monitoring-dashboard.tests.log`, behavior doc `docs/behaviors/admin-dashboard.md`.

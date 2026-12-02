@@ -3,6 +3,7 @@
 import type {
   AdminMetricsBlock,
   GetAdminDashboardOutput,
+  SupervisionFilters,
 } from "@/modules/advising/application/admin-dashboard";
 
 import {
@@ -24,8 +25,10 @@ function stateOf<T>(
 /** Resolves the per-block empty/failed states so the view stays declarative. */
 export function AdminDashboardWrapper({
   dashboard,
+  filters,
 }: {
   dashboard: GetAdminDashboardOutput;
+  filters: SupervisionFilters;
 }) {
   const states: AdminDashboardStates = {
     users: stateOf(dashboard.usersByRole, (rows) => rows.length === 0),
@@ -53,5 +56,11 @@ export function AdminDashboardWrapper({
         snapshot.counselors.length === 0,
     ),
   };
-  return <AdminDashboardView dashboard={dashboard} states={states} />;
+  return (
+    <AdminDashboardView
+      dashboard={dashboard}
+      states={states}
+      supervisionFilters={filters}
+    />
+  );
 }

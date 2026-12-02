@@ -7,6 +7,7 @@ import { TEST_IDS } from "@/constants/test-ids";
 import type {
   AdminMetricsBlock,
   GetAdminDashboardOutput,
+  SupervisionFilters,
 } from "@/modules/advising/application/admin-dashboard";
 import type { Role } from "@/modules/advising/domain/models";
 
@@ -308,9 +309,11 @@ function RagSection({
 function SupervisionSection({
   block,
   state,
+  filters,
 }: {
   block: GetAdminDashboardOutput["supervision"];
   state: BlockState;
+  filters: SupervisionFilters;
 }): ReactNode {
   return (
     <Section
@@ -338,7 +341,13 @@ function SupervisionSection({
                 value={block.data.counselorsWithoutStudents}
               />
             </div>
-            <SupervisionTable rows={block.data.counselors} />
+            <SupervisionTable
+              rows={block.data.counselors}
+              total={block.data.total}
+              page={block.data.page}
+              pageSize={block.data.pageSize}
+              filters={filters}
+            />
           </div>
         ) : null}
       </BlockBody>
@@ -349,9 +358,11 @@ function SupervisionSection({
 export function AdminDashboardView({
   dashboard,
   states,
+  supervisionFilters,
 }: {
   dashboard: GetAdminDashboardOutput;
   states: AdminDashboardStates;
+  supervisionFilters: SupervisionFilters;
 }): ReactNode {
   return (
     <div
@@ -369,6 +380,7 @@ export function AdminDashboardView({
       <SupervisionSection
         block={dashboard.supervision}
         state={states.supervision}
+        filters={supervisionFilters}
       />
     </div>
   );

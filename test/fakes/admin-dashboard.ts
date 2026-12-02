@@ -9,6 +9,7 @@
 import type { RagStatsReader } from "@/modules/advising/application/admin-dashboard";
 import type {
   AdminMetricsPort,
+  SupervisionQuery,
   SupervisionSnapshot,
 } from "@/modules/advising/domain/ports";
 
@@ -101,12 +102,21 @@ export class InMemoryAdminMetrics implements AdminMetricsPort {
     return { failedCount: 7, recent: RECENT_FAILED.slice(0, limit) };
   }
 
-  async readSupervisionSnapshot() {
+  async readSupervisionSnapshot(query: SupervisionQuery) {
     if (this.options.failSupervision) {
       throw new Error("mock: supervision read failed");
     }
     if (this.options.empty) return EMPTY_SUPERVISION;
-    return this.options.supervision ?? SUPERVISION_DEMO;
+    const snapshot = this.options.supervision ?? SUPERVISION_DEMO;
+    const needle = query.name.trim().toLowerCase();
+    if (!needle) return snapshot;
+    // The real adapter filters names DB-level; the fake mirrors that.
+    return {
+      ...snapshot,
+      counselors: snapshot.counselors.filter((row) =>
+        row.fullName.toLowerCase().includes(needle),
+      ),
+    };
   }
 }
 

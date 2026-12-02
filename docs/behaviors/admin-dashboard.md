@@ -22,10 +22,14 @@ An admin or operator opens `/admin/dashboard` from the nav entry «داشبور�
 5. **پوشش نظارتی مشاوره** — three gap counters (students without a counselor,
    students with a counselor but no study plan, counselors without students)
    plus one row per counselor (name, own-student count, students without plan,
-   overdue-homework flag). Sorted most students-without-plan first. The table
-   is client-side: 10 rows per page, the pager hidden on a single page, and a
-   name search plus status filter (همه / دارای تکلیف عقب‌افتاده / دارای
-   دانش‌آموز بدون پلن / بدون دانش‌آموز); filter changes reset to page 1.
+   overdue-homework flag). Sorted most students-without-plan first. Filter and
+   page are URL query params (`counselorQ`, `counselorStatus` with همه / دارای
+   تکلیف عقب‌افتاده / دارای دانش‌آموز بدون پلن / بدون دانش‌آموز, and
+   `counselorPage`) applied by the use case and adapter, not the client: the
+   name search is DB-level, the page holds 10 rows, the pager hides on a single
+   page, and a filter change resets to page 1. The three gap counters stay
+   computed over the whole student population and never follow the table
+   filter.
 
 The page has no buttons, no form, no export and no mutation of any kind.
 
@@ -60,7 +64,10 @@ The page has no buttons, no form, no export and no mutation of any kind.
 - Every supervision count filters `role="student"`, and the counselor list is
   `role="counselor"`; a non-student row with a stale `counselorId` never counts
   or appears. Table order is `studentsWithoutPlan desc, studentCount desc,
-  fullName asc` (contract sort, applied by the use case).
+  fullName asc` (contract sort, applied by the use case). The name search
+  narrows the counselor `findMany` DB-level; status, sort and page are applied
+  by the use case over those aggregate rows (Prisma cannot order by a filtered
+  relation count), and an out-of-range `counselorPage` clamps to the last page.
 - The supervision snapshot is four bounded reads per render (three
   role-filtered `user.groupBy` — one with a `homework: { some: … }` relation
   filter — plus one `user.findMany` over counselors). `Homework.deadline` is
@@ -69,7 +76,8 @@ The page has no buttons, no form, no export and no mutation of any kind.
   never calls `GetStudentContextUseCase` per student.
 - The supervision section's empty state is honest: when every gap counter is
   zero and no counselor exists it shows «بدون داده»; when students exist but no
-  counselor does, the cards render and the table shows «مشاوری ثبت نشده است».
+  counselor does, the cards render and the table shows «مشاوری ثبت نشده است»;
+  when a filter matches nothing the table shows «مشاوری با این فیلتر پیدا نشد».
   A failed supervision source shows «خواندن ناموفق» in that section only.
 - Aggregates are three indexed reads: `user.groupBy(role)`, distinct
   `studentId` `groupBy` over exam results / school grades / test records, and a
@@ -85,14 +93,19 @@ The page has no buttons, no form, no export and no mutation of any kind.
 - Unit: `src/modules/advising/application/admin-dashboard.test.ts` (aggregation,
   rag passthrough, `limit`/count of failed runs, one failed block, empty DB,
   supervision gap counts, counselor-table join/sort/flag, supervision failure
-  isolation).
+  isolation, status/name filters and paging with page clamping, gap counters
+  unaffected by the table filter) and
+  `src/modules/advising/presentation/admin-dashboard-table.test.ts` (URL param
+  parsing with unknown-value degrade, URL builder emitting only non-defaults).
 - Integration: `test/advising/admin-dashboard-integration.test.ts` (real
   Postgres: role counts, failed-run ordering `startedAt desc`, limit, status
   filter, non-student exclusion for coverage and supervision, counselor
   with/without plan, unassigned student, overdue flag; namespaced cleanup).
 - e2e: `tests/e2e/access-control.spec.ts` group `admin dashboard` — admin sees
-  the five sections (including supervision) and the nav entry, student and
-  counselor redirect to `/profile`, operator renders the page.
+  the five sections (including supervision) and the nav entry, the name filter
+  lands `counselorQ` in the URL and the server-narrowed table shows the honest
+  no-match text, student and counselor redirect to `/profile`, operator
+  renders the page.
 - Architecture: the page is classified as `capability:user:read` in
   `test/architecture.test.ts`.
 

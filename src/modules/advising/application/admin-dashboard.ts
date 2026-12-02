@@ -1,18 +1,43 @@
 /**
- * Admin supervisory dashboard: four independent read-only blocks.
+ * Admin supervisory dashboard: five independent read-only blocks.
  *
  * Each block is isolated, so a failing source marks only that block as failed
  * (`خواندن ناموفق`) and never blanks the page. The RAG block is a structural
  * dependency on the existing `AdminStatsUseCase`, not a cross-module import.
+ * The supervision block's table filter/sort/page is applied here, over the
+ * bounded aggregate rows the port returns.
  */
 
 import type {
   AdminMetricsPort,
   SupervisionCounselor,
   SupervisionSnapshot,
+  SupervisionStatusFilter,
 } from "@/modules/advising/domain/ports";
 
 export const FAILED_INGESTION_LIMIT = 5;
+
+/** One page of the supervision table; 10 is the house table size. */
+export const SUPERVISION_PAGE_SIZE = 10;
+
+export type SupervisionFilters = {
+  name: string;
+  status: SupervisionStatusFilter;
+  page: number;
+};
+
+export const DEFAULT_SUPERVISION_FILTERS: SupervisionFilters = {
+  name: "",
+  status: "all",
+  page: 1,
+};
+
+/** The block's data: global gap counters plus exactly one page of rows. */
+export type SupervisionTableData = SupervisionSnapshot & {
+  total: number;
+  page: number;
+  pageSize: number;
+};
 
 export type AdminMetricsBlock<T> =
   | { status: "ok"; data: T }
@@ -41,7 +66,7 @@ export type GetAdminDashboardOutput = {
     Awaited<ReturnType<AdminMetricsPort["failedIngestionRuns"]>>
   >;
   rag: AdminMetricsBlock<RagStatsOutput>;
-  supervision: AdminMetricsBlock<SupervisionSnapshot>;
+  supervision: AdminMetricsBlock<SupervisionTableData>;
 };
 
 async function block<T>(read: () => Promise<T>): Promise<AdminMetricsBlock<T>> {
@@ -62,13 +87,32 @@ function sortCounselors(rows: SupervisionCounselor[]): SupervisionCounselor[] {
   );
 }
 
+/** The table's status filter runs on the aggregate rows, never on students. */
+export function matchesCounselorStatus(
+  row: SupervisionCounselor,
+  status: SupervisionStatusFilter,
+): boolean {
+  if (status === "overdue") return row.hasOverdueHomework;
+  if (status === "planless") return row.studentsWithoutPlan > 0;
+  if (status === "no-students") return row.studentCount === 0;
+  return true;
+}
+
+/** A stale `?counselorPage=99` must not blank the table. */
+function clampPage(page: number, total: number): number {
+  const lastPage = Math.max(1, Math.ceil(total / SUPERVISION_PAGE_SIZE));
+  return Math.min(Math.max(1, page), lastPage);
+}
+
 export class GetAdminDashboardUseCase {
   constructor(
     private readonly metrics: AdminMetricsPort,
     private readonly ragStats: RagStatsReader,
   ) {}
 
-  async execute(): Promise<GetAdminDashboardOutput> {
+  async execute(
+    filters: SupervisionFilters = DEFAULT_SUPERVISION_FILTERS,
+  ): Promise<GetAdminDashboardOutput> {
     const [usersByRole, coverage, ingestion, rag, supervision] =
       await Promise.all([
         block(() => this.metrics.countUsersByRole()),
@@ -76,10 +120,23 @@ export class GetAdminDashboardUseCase {
         block(() => this.metrics.failedIngestionRuns(FAILED_INGESTION_LIMIT)),
         block(() => this.ragStats.execute()),
         block(async () => {
-          const snapshot = await this.metrics.readSupervisionSnapshot();
+          const snapshot = await this.metrics.readSupervisionSnapshot({
+            name: filters.name.trim(),
+          });
+          // Counters stay global; only the table rows are filtered and paged.
+          const matching = snapshot.counselors.filter((row) =>
+            matchesCounselorStatus(row, filters.status),
+          );
+          const sorted = sortCounselors(matching);
+          const total = sorted.length;
+          const page = clampPage(filters.page, total);
+          const start = (page - 1) * SUPERVISION_PAGE_SIZE;
           return {
             ...snapshot,
-            counselors: sortCounselors(snapshot.counselors),
+            total,
+            page,
+            pageSize: SUPERVISION_PAGE_SIZE,
+            counselors: sorted.slice(start, start + SUPERVISION_PAGE_SIZE),
           };
         }),
       ]);

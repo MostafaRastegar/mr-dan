@@ -78,3 +78,4 @@ FakeCache        → Map with a controllable TTL
 ## Pitfalls
 
 - A `verify:` command that selects zero tests is green and worthless — after writing a test-title selector, run the exact command and confirm it selects >0.
+- Integration tests against one shared dev DB must run serially (set `fileParallelism: false` on the integration project) and must never assert a delta on a global counter (users/students) — any other test file or live session writing between the two reads breaks the delta; assert against namespaced rows instead.

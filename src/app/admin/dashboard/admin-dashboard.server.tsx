@@ -1,3 +1,4 @@
+import type { SupervisionFilters } from "@/modules/advising/application/admin-dashboard";
 import { AppError } from "@/modules/advising/domain/errors";
 import { getContainer } from "@/server/container";
 
@@ -6,11 +7,19 @@ import {
   AdminDashboardWrapper,
 } from "./admin-dashboard.vm";
 
-/** The one await of the route; kept out of `page.tsx` so the page stays thin. */
-export async function AdminDashboard() {
+/**
+ * The one await of the route; kept out of `page.tsx` so the page stays thin.
+ * The URL filters go to the use case, so filtering/paging is server-side.
+ */
+export async function AdminDashboard({
+  filters,
+}: {
+  filters: SupervisionFilters;
+}) {
   try {
-    const dashboard = await getContainer().advising.admin.dashboard.execute();
-    return <AdminDashboardWrapper dashboard={dashboard} />;
+    const dashboard =
+      await getContainer().advising.admin.dashboard.execute(filters);
+    return <AdminDashboardWrapper dashboard={dashboard} filters={filters} />;
   } catch (error) {
     if (error instanceof AppError) return <AdminDashboardError />;
     throw error;

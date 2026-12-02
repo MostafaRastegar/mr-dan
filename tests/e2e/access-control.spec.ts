@@ -174,7 +174,7 @@ test.describe("admin dashboard", () => {
     await expect(page).toHaveURL(/\/profile/);
   }
 
-  test("admin sees the four dashboard sections from the admin nav", async ({ page }) => {
+  test("admin sees the five dashboard sections from the admin nav", async ({ page }) => {
     await provisionAndLogin(page, "admin");
     await page.goto("/admin/dashboard");
     await expect(page.getByTestId(TEST_IDS.ADMIN.DASHBOARD)).toBeVisible();
@@ -187,6 +187,14 @@ test.describe("admin dashboard", () => {
     ]) {
       await expect(page.getByTestId(id)).toBeVisible();
     }
+    // The supervision filter is URL state and the server narrows the table.
+    await page
+      .getByTestId(TEST_IDS.ADMIN.DASHBOARD_SUPERVISION_FILTER_NAME)
+      .fill("no-such-counselor-zzz");
+    await expect(page).toHaveURL(/counselorQ=no-such-counselor-zzz/);
+    await expect(
+      page.getByText("مشاوری با این فیلتر پیدا نشد").first(),
+    ).toBeVisible();
     await expect(page.getByTestId(TEST_IDS.ADMIN.NAV_DASHBOARD).first()).toBeVisible();
   });
 

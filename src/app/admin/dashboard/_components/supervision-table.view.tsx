@@ -4,11 +4,11 @@ import type { TableProps } from "antd";
 
 import { ResponsiveTable } from "@/app/_components/responsive-table";
 import { TEST_IDS } from "@/constants/test-ids";
-import type { SupervisionCounselor } from "@/modules/advising/domain/ports";
-import {
-  COUNSELOR_STATUS_OPTIONS,
-  type CounselorStatusFilter,
-} from "@/modules/advising/presentation/admin-dashboard-table";
+import type {
+  SupervisionCounselor,
+  SupervisionStatusFilter,
+} from "@/modules/advising/domain/ports";
+import { COUNSELOR_STATUS_OPTIONS } from "@/modules/advising/presentation/admin-dashboard-table";
 
 const NAME_FILTER_ID = "admin-dashboard-supervision-name";
 const STATUS_FILTER_ID = "admin-dashboard-supervision-status";
@@ -40,27 +40,31 @@ function supervisionColumns(): NonNullable<
   ];
 }
 
+/** One server page; the applied filter lives in the URL, not in this view. */
 export function SupervisionTableView({
   rows,
-  totalCount,
+  total,
   page,
   pageSize,
   name,
   status,
+  loading,
   onNameChange,
   onStatusChange,
   onPageChange,
 }: {
   rows: readonly SupervisionCounselor[];
-  totalCount: number;
+  total: number;
   page: number;
   pageSize: number;
   name: string;
-  status: CounselorStatusFilter;
+  status: SupervisionStatusFilter;
+  loading: boolean;
   onNameChange: (value: string) => void;
-  onStatusChange: (value: CounselorStatusFilter) => void;
+  onStatusChange: (value: SupervisionStatusFilter) => void;
   onPageChange: (page: number) => void;
 }): ReactNode {
+  const filtersActive = name.trim() !== "" || status !== "all";
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
@@ -82,7 +86,7 @@ export function SupervisionTableView({
           <label htmlFor={STATUS_FILTER_ID} className="text-sm">
             وضعیت
           </label>
-          <Select<CounselorStatusFilter>
+          <Select<SupervisionStatusFilter>
             id={STATUS_FILTER_ID}
             value={status}
             options={[...COUNSELOR_STATUS_OPTIONS]}
@@ -98,14 +102,16 @@ export function SupervisionTableView({
         dataSource={rows}
         columns={supervisionColumns()}
         emptyText={
-          totalCount === 0
-            ? "مشاوری ثبت نشده است"
-            : "مشاوری با این فیلتر پیدا نشد"
+          filtersActive
+            ? "مشاوری با این فیلتر پیدا نشد"
+            : "مشاوری ثبت نشده است"
         }
+        loading={loading}
         size="small"
         pagination={{
           current: page,
           pageSize,
+          total,
           onChange: onPageChange,
           showSizeChanger: false,
           hideOnSinglePage: true,

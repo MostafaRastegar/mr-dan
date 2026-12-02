@@ -147,7 +147,7 @@ describe("PrismaAdminMetricsRepository (real Postgres)", () => {
   it("supervision snapshot counts student gaps only and excludes stale non-student rows", async () => {
     if (!live) return;
 
-    const before = await metrics.readSupervisionSnapshot();
+    const before = await metrics.readSupervisionSnapshot({ name: "" });
 
     const counselorA = await createUser("counselor", "supervision-a");
     const counselorB = await createUser("counselor", "supervision-b");
@@ -183,7 +183,7 @@ describe("PrismaAdminMetricsRepository (real Postgres)", () => {
       },
     });
 
-    const after = await metrics.readSupervisionSnapshot();
+    const after = await metrics.readSupervisionSnapshot({ name: "" });
     const rowA = after.counselors.find((row) => row.id === counselorA.id);
     const rowB = after.counselors.find((row) => row.id === counselorB.id);
 
@@ -213,5 +213,14 @@ describe("PrismaAdminMetricsRepository (real Postgres)", () => {
       studentsWithoutPlan: 0,
       hasOverdueHomework: false,
     });
+
+    // Name search is DB-level and never touches the gap counters.
+    const filtered = await metrics.readSupervisionSnapshot({
+      name: "متریک supervision-a",
+    });
+    expect(filtered.counselors.map((row) => row.id)).toContain(counselorA.id);
+    expect(filtered.counselors.map((row) => row.id)).not.toContain(counselorB.id);
+    expect(filtered.studentsWithoutCounselor).toBe(after.studentsWithoutCounselor);
+    expect(filtered.studentsWithoutPlan).toBe(after.studentsWithoutPlan);
   });
 });

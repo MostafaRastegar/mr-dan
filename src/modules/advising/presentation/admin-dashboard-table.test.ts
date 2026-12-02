@@ -1,43 +1,51 @@
 import { describe, expect, it } from "vitest";
 
-import type { SupervisionCounselor } from "@/modules/advising/domain/ports";
+import {
+  buildSupervisionFilterUrl,
+  readSupervisionFilters,
+} from "./admin-dashboard-table";
 
-import { matchesCounselorFilter } from "./admin-dashboard-table";
-
-const ROW: SupervisionCounselor = {
-  id: "counselor-1",
-  fullName: "مریم احمدی",
-  studentCount: 4,
-  studentsWithoutPlan: 2,
-  hasOverdueHomework: true,
-};
-
-describe("matchesCounselorFilter", () => {
-  it("combines the name search with the three-way status", () => {
-    expect(matchesCounselorFilter(ROW, { name: "", status: "all" })).toBe(true);
-    expect(matchesCounselorFilter(ROW, { name: "مریم", status: "planless" })).toBe(
-      true,
-    );
-    expect(matchesCounselorFilter(ROW, { name: " سارا ", status: "all" })).toBe(
-      false,
-    );
-    expect(matchesCounselorFilter(ROW, { name: "مریم", status: "overdue" })).toBe(
-      true,
-    );
-    expect(matchesCounselorFilter(ROW, { name: "مریم", status: "empty" })).toBe(
-      false,
-    );
+describe("readSupervisionFilters", () => {
+  it("trims the name and degrades unknown status/page values to the defaults", () => {
     expect(
-      matchesCounselorFilter(
-        { ...ROW, studentsWithoutPlan: 0, hasOverdueHomework: false },
-        { name: "", status: "planless" },
-      ),
-    ).toBe(false);
+      readSupervisionFilters({
+        counselorQ: "  مریم ",
+        counselorStatus: "bogus",
+        counselorPage: "abc",
+      }),
+    ).toEqual({ name: "مریم", status: "all", page: 1 });
+
     expect(
-      matchesCounselorFilter(
-        { ...ROW, studentCount: 0, studentsWithoutPlan: 0, hasOverdueHomework: false },
-        { name: "", status: "empty" },
-      ),
-    ).toBe(true);
+      readSupervisionFilters({
+        counselorStatus: "no-students",
+        counselorPage: "2.9",
+      }),
+    ).toEqual({ name: "", status: "no-students", page: 2 });
+
+    expect(readSupervisionFilters({ counselorPage: "-3" })).toEqual({
+      name: "",
+      status: "all",
+      page: 1,
+    });
+  });
+});
+
+describe("buildSupervisionFilterUrl", () => {
+  it("emits only non-default params and omits page 1", () => {
+    expect(
+      buildSupervisionFilterUrl({ name: "", status: "all", page: 1 }),
+    ).toBe("/admin/dashboard");
+
+    expect(
+      buildSupervisionFilterUrl({ name: "مریم", status: "all", page: 1 }),
+    ).toBe(`/admin/dashboard?counselorQ=${encodeURIComponent("مریم")}`);
+
+    expect(
+      buildSupervisionFilterUrl({ name: "", status: "planless", page: 1 }),
+    ).toBe("/admin/dashboard?counselorStatus=planless");
+
+    expect(
+      buildSupervisionFilterUrl({ name: "", status: "overdue", page: 2 }, 2),
+    ).toBe("/admin/dashboard?counselorStatus=overdue&counselorPage=2");
   });
 });
