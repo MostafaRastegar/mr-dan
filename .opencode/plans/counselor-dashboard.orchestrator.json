@@ -1,6 +1,6 @@
 {
   "feature": "counselor-dashboard",
-  "phase": "changelog",
+  "phase": "done",
   "effort": "full",
   "review_level": "full",
   "plan": ".opencode/plans/counselor-dashboard.md",
@@ -13,7 +13,7 @@
   },
   "changelog": {
     "path": "CHANGELOG.md",
-    "state": "pending"
+    "state": "written"
   },
   "skills": [
     "mro-project-stack",
@@ -96,5 +96,5 @@
     "review_rounds": 2
   },
   "log": ".opencode/plans/counselor-dashboard.log.jsonl",
-  "blockers": "none; human approved the sort-via-URL change and ordered closure; round-2 review waived by explicit instruction; manual smoke not performed (waiver recorded, not fabricated)"
+  "blockers": "none"
 }

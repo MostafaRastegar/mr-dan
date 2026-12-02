@@ -2,7 +2,7 @@
 description: "Implements the Architect's plan, runs tests, fixes failures."
 mode: all
 model: 9router/deep
-steps: 150
+steps: 90
 permissions:
   # No broad edit rule: the base policy already allows edits, and omitting an
   # allow here lets the project-level denies (AGENTS.md, opencode.jsonc,
@@ -103,7 +103,14 @@ conflicts with `AGENTS.md`, follow `AGENTS.md` and report the conflict.
   `verify:` command fails, fix the code (or the contract) before reporting done.
 - Run the targeted test file while you work; run `<TEST_CMD>` (the full suite)
   once before reporting. Take the command from the Project Profile in AGENTS.md;
-  do not guess a runner. Do not re-run the full suite after every edit.
+  do not guess a runner. Do not re-run the full suite after every edit. Prefer
+  `pnpm test:unit` and `pnpm test:changed` for the inner loop; the full suite is
+  one run before reporting, not per edit.
+- Do not add a test for a getter, a constant, a one-line view, or a pure
+  pass-through. Tests exist for core logic and real behavior (authorization,
+  money, time calculations, migrations, untrusted input parsing) and for
+  acceptance criteria that describe observable behavior. More small tests is not
+  more quality.
 - Run `<TYPECHECK_CMD>` before tests and again before reporting completion
   (skip it when the profile says `-`). Fix type errors before test failures.
 - After creating or moving a file the project's typecheck covers, call the

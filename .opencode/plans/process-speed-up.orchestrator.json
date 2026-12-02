@@ -1,0 +1,102 @@
+{
+  "feature": "process-speed-up",
+  "phase": "done",
+  "effort": "standard",
+  "plan": null,
+  "plan_sha256": null,
+  "review": null,
+  "test_log": null,
+  "readme": {
+    "path": "README.md",
+    "state": "unchanged"
+  },
+  "changelog": {
+    "path": "CHANGELOG.md",
+    "state": "pending"
+  },
+  "skills": [
+    "mro-project-stack",
+    "mr-dan-testing-parity"
+  ],
+  "sessions": {
+    "bootstrap": "ses_dc9fb7a32ffekdn9aCKImVRpXX",
+    "implementer": "ses_dc9fb7a31ffeGdid1OY8BlLj0k"
+  },
+  "acceptance": {
+    "total": 8,
+    "confirmed": 8,
+    "pending": 0,
+    "deferred": 0
+  },
+  "changed_files": [
+    "vitest.config.ts",
+    "package.json",
+    ".opencode/agents/mro-reviewer.md",
+    ".opencode/agents/mro-orchestrator.md",
+    ".opencode/agents/mro-implementer.md",
+    ".opencode/agents/mro-architect.md"
+  ],
+  "test_exit_codes": [
+    {
+      "command": "pnpm test",
+      "exit": 0,
+      "files": 79,
+      "tests": 552
+    },
+    {
+      "command": "pnpm test:unit",
+      "exit": 0,
+      "files": 64,
+      "tests": 465
+    },
+    {
+      "command": "pnpm test:int",
+      "exit": 0,
+      "files": 15,
+      "tests": 87
+    },
+    {
+      "command": "pnpm test:changed",
+      "exit": 0
+    },
+    {
+      "command": "pnpm typecheck",
+      "exit": 0
+    },
+    {
+      "command": "pnpm lint",
+      "exit": 0
+    },
+    {
+      "command": "node .opencode/scripts/mro-doctor.mjs",
+      "exit": 0
+    }
+  ],
+  "review_round": 0,
+  "severity_history": [],
+  "approvals": {
+    "plan": "2026-12-02T14:00:00Z",
+    "ui": null,
+    "manual_smoke": null,
+    "final": "2026-12-02T14:15:00Z"
+  },
+  "budget": {
+    "turns_per_phase": 20,
+    "review_rounds": 2
+  },
+  "log": ".opencode/plans/process-speed-up.log.jsonl",
+  "blockers": "none; uncommitted by design (commit only on explicit instruction)",
+  "audit": {
+    "typecheck_s": 1,
+    "lint_s": 0,
+    "test_s": 5,
+    "test_files": 79,
+    "test_cases": 552,
+    "unit_only_s": 2.4,
+    "integration_only_s": 4.7,
+    "build_s": 17,
+    "e2e_full_s": 137,
+    "feature_wall_clock_s": 11400,
+    "conclusion": "98% of wall clock is model turns, not the toolchain; duplicate gate runs, a 40-step reviewer overflow and fresh-context dispatches are the cost centres"
+  }
+}
