@@ -1,0 +1,55 @@
+{
+  "feature": "ai-advisor",
+  "phase": "plan",
+  "effort": "full",
+  "plan": ".opencode/plans/ai-advisor.md",
+  "plan_sha256": "cc4e32fedf0eb4f10e030a157bf90601ba2ee93d",
+  "review": ".opencode/reviews/ai-advisor.md",
+  "test_log": ".opencode/reviews/ai-advisor.tests.log",
+  "readme": {
+    "path": "README.md",
+    "state": "pending"
+  },
+  "changelog": {
+    "path": "CHANGELOG.md",
+    "state": "pending"
+  },
+  "skills": [
+    "mr-dan-architecture",
+    "mr-dan-rag",
+    "mr-dan-feature-workflow",
+    "mr-dan-testing-parity",
+    "mro-project-stack",
+    "mro-data-model"
+  ],
+  "sessions": {
+    "architect": "ses_dc8d11f12ffejkAXc9IlZO6ras"
+  },
+  "acceptance": {
+    "total": 16,
+    "confirmed": 0,
+    "pending": 16,
+    "deferred": 0
+  },
+  "changed_files": [],
+  "test_exit_codes": [],
+  "review_round": 0,
+  "severity_history": [],
+  "approvals": {
+    "plan": null,
+    "ui": null,
+    "manual_smoke": null,
+    "final": null
+  },
+  "budget": {
+    "turns_per_phase": 20,
+    "review_rounds": 2
+  },
+  "log": ".opencode/plans/ai-advisor.log.jsonl",
+  "blockers": "none; plan rewritten per human directive, awaiting human plan approval; cosmetic stray heading fragment glued to AC-16 line in plan (noted, does not affect verify parsing)",
+  "decisions": {
+    "provider": "OpenRouter via src/shared/env.ts pattern, key in .env (never committed)",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free (same as chat)",
+    "approver": "counselor only"
+  }
+}
