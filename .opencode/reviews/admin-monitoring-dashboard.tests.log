@@ -1,0 +1,65 @@
+# admin-monitoring-dashboard — test runs
+
+Provenance: implementer subagent, Stage Backend, Linux 7.0.0-42-generic x86_64, node v24.22.1, pnpm 12.21.0. CWD /home/mr/project/mr-dan.
+Commands are recorded verbatim with exit codes; counts are from the runner output.
+
+## 2026-12-02T14:01:02+03:30
+
+- pnpm typecheck → exit 0 (tsc --noEmit, no diagnostics)
+- pnpm lint → exit 0 (oxlint src test; pre-existing warnings only)
+- pnpm test → exit 1 (81 files, 1 failed / 557 passed; failure: test/architecture.test.ts "gates every page exactly as classified in the page matrix" — new app/admin/dashboard/page.tsx missing from PAGE_GATES)
+- fix: added "app/admin/dashboard/page.tsx": "capability:user:read" to PAGE_GATES
+- pnpm test → exit 0 (81 files passed, 558 tests passed)
+- pnpm exec vitest run --project integration test/advising/admin-dashboard-integration.test.ts → exit 0 (1 file, 2 tests passed, real Postgres)
+- pnpm build → exit 0 (all routes compiled, ƒ /admin/dashboard)
+- E2E_ENABLED=true pnpm exec playwright test tests/e2e/access-control.spec.ts -g "admin dashboard" --workers=1 → exit 1 (4 failed: generated usernames exceeded the 32-char username limit; login/register rejected)
+- fix: shortened e2e generated usernames (e2e_dash_<role>_<ts>, e2e_dash_stu_<ts>)
+- E2E_ENABLED=true pnpm exec playwright test tests/e2e/access-control.spec.ts -g "admin dashboard" --workers=1 → exit 0 (4 passed, 0 skipped, 14.2s)
+
+Prerequisites used: docker compose up -d (postgres+chroma already healthy), pnpm exec prisma migrate deploy → "No pending migrations to apply".
+
+## 2026-12-02T14:21:56+03:30 — fix round 1 (scoped: MEDIUM AC-6 verify + LOW coverage denominator)
+
+Provenance: implementer subagent, fix round 1, Linux 7.0.0-42-generic x86_64, node v24.22.1, pnpm 12.21.0. CWD /home/mr/project/mr-dan.
+
+- fix: renamed isolation test to "failed block keeps the other blocks rendered" (was "keeps the other blocks when one block fails"), assertions unchanged
+- pnpm exec vitest run src/modules/advising/application/admin-dashboard.test.ts -t "failed block" → exit 0 (1 passed, 3 skipped — previously 0 executed)
+- fix: coverage groupBys in prisma-admin-metrics.ts constrained to where: { student: { role: "student" } }
+- pnpm typecheck → exit 0 (no diagnostics)
+- pnpm exec vitest run test/advising/admin-dashboard-integration.test.ts → exit 0 (1 file, 3 tests passed; new case: non-student exam result ignored, real Postgres)
+- pnpm lint → exit 0 (5 pre-existing warnings only, none in changed files)
+- pnpm test:unit → exit 0 (469 tests passed)
+
+Not run for these two scoped fixes (full pnpm test, pnpm build, e2e) — unchanged behaviour outside the two lines, full gates were green in the Stage Backend run above.
+
+## 2026-12-02T16:05:31+03:30 — Amendment 2 (supervision block)
+
+Provenance: implementer subagent, Amendment 2, Linux 7.0.0-42-generic x86_64, node v24.22.1, pnpm 12.21.0. CWD /home/mr/project/mr-dan.
+
+- pnpm typecheck → exit 0 (no diagnostics)
+- pnpm lint → exit 0 (5 pre-existing warnings only, none in changed files)
+- pnpm exec vitest run src/modules/advising/application/admin-dashboard.test.ts → exit 0 (8 tests passed)
+- vitest … -t "supervision gaps" → exit 0 (1 passed, 7 skipped)
+- vitest … -t "counselor table" → exit 0 (2 passed, 6 skipped)
+- vitest … -t "failed block" → exit 0 (2 passed, 6 skipped)
+- pnpm exec vitest run test/advising/admin-dashboard-integration.test.ts → exit 1 first run (supervision case expected counselorsWithoutStudents +1; the stale non-student counselor legitimately adds a second zero-student counselor row → assertion corrected to +2 and a stale-row 0-students assertion added)
+- pnpm exec vitest run test/advising/admin-dashboard-integration.test.ts → exit 0 (4 tests passed, real Postgres)
+- vitest run test/advising/admin-dashboard-integration.test.ts -t "supervision" → exit 0 (1 passed, 3 skipped)
+- pnpm test → exit 0 (81 files, 564 tests passed)
+- pnpm build → exit 0 (ƒ /admin/dashboard compiled)
+- E2E_ENABLED=true playwright test tests/e2e/access-control.spec.ts -g "admin dashboard" --workers=1 → exit 0 (4 passed, 18.9s) — port 3000 is held by an unrelated dev server (yaftar/an-front), so a scratch config (/tmp/opencode/pw-admin-dash.config.ts) ran mr-dan on port 3001 with the same test file/group; no repo config change
+- node .opencode/scripts/mro-doctor.mjs → exit 0
+- secret-audit → clean
+- pnpm test:unit → exit 0 (65 files, 473 tests passed)
+
+## 2026-12-02T16:41:27+03:30 — supervision table pagination + filter (final human requirement)
+
+Provenance: implementer subagent, final requirement, Linux 7.0.0-42-generic x86_64, node v24.22.1, pnpm 12.21.0. CWD /home/mr/project/mr-dan.
+
+- pnpm typecheck → exit 0 (no diagnostics)
+- pnpm lint → exit 0 (5 pre-existing warnings only, none in changed files)
+- pnpm test:unit → exit 0 (66 files, 474 tests passed; +1 helper test)
+- pnpm build → exit 0 (ƒ /admin/dashboard compiled)
+- E2E_ENABLED=true playwright test tests/e2e/access-control.spec.ts -g "admin dashboard" --workers=1 (scratch config on 3001) → exit 1 (next dev refuses a second instance for the same dir: an existing mr-dan dev server holds the single-instance lock; connection refused on 3001)
+- E2E_ENABLED=true playwright test tests/e2e/access-control.spec.ts -g "admin dashboard" --workers=1 (repo config, reused the project's running dev server on 3000) → exit 0 (4 passed, 10.3s)
+- secret-audit → clean

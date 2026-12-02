@@ -458,6 +458,45 @@ export interface TermRepositoryPort {
   reactivateTerm(id: string): Promise<void>;
 }
 
+/** One row of the supervision counselor table; «بدون پلن» uses the S5 definition. */
+export type SupervisionCounselor = {
+  id: string;
+  fullName: string;
+  studentCount: number;
+  studentsWithoutPlan: number;
+  hasOverdueHomework: boolean;
+};
+
+/** System-level supervision gaps; only `role === "student"` rows are counted. */
+export type SupervisionSnapshot = {
+  studentsWithoutCounselor: number;
+  studentsWithoutPlan: number;
+  counselorsWithoutStudents: number;
+  counselors: SupervisionCounselor[];
+};
+
+/** System-level aggregates for `/admin/dashboard`; reads only, no row fan-out. */
+export interface AdminMetricsPort {
+  countUsersByRole(): Promise<Array<{ role: Role; count: number }>>;
+  countStudentCoverage(): Promise<{
+    students: number;
+    withExams: number;
+    withGrades: number;
+    withTests: number;
+  }>;
+  failedIngestionRuns(limit: number): Promise<{
+    failedCount: number;
+    recent: Array<{
+      id: string;
+      status: string;
+      error: string | null;
+      startedAt: Date;
+      documentId: string | null;
+    }>;
+  }>;
+  readSupervisionSnapshot(): Promise<SupervisionSnapshot>;
+}
+
 /** ترمیم grades: the student's goal type decides whether entry is offered. */
 export interface SchoolGradeRepositoryPort {
   getForStudent(

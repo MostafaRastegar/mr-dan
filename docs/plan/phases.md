@@ -259,6 +259,18 @@ cd mr-rag && python -m scripts.eval_retrieval --mode dense
 
 **پلن:** [`.opencode/plans/counselor-dashboard.md`](../../.opencode/plans/counselor-dashboard.md)
 
+### فاز ۵.۱۰ — داشبورد نظارتی ادمین
+
+- مسیر `/admin/dashboard` پشت همان `requireCapability("user:read")` (ادمین و اپراتور)؛ دانش‌آموز و مشاور به `/profile` ریدایرکت می‌شوند
+- پنج بلوک خواندنی مستقل با `Promise.all`: تعداد کاربر per role، پوشش دانش‌آموزان (نتیجهٔ آزمون/نمرهٔ مدرسه/ثبت تست) با `Progress`، تعداد و ۵ ردیف آخر `IngestionRun` ناموفق، آمار موجود RAG/کش از `AdminStatsUseCase` بدون تغییر، و پوشش نظارتی مشاوره (دانش‌آموز بدون مشاور / با مشاورِ بدون پلن، مشاور بدون دانش‌آموز و جدول مشاوران)
+- `AdminMetricsPort` + `PrismaAdminMetricsRepository` (سه aggregate با `groupBy`/`count` و snapshot نظارتی با ۴ خواندن محدودِ role-filtered، بدون N+1 و بدون `GetStudentContextUseCase`)؛ `GetAdminDashboardUseCase` با وضعیت ok/failed برای هر بلوک، پس شکست یک منبع بقیهٔ صفحه را خالی نمی‌کند
+- بدون migration، بدون schema change، بدون Server Action، بدون بروزرسانی خودکار و بدون نمودار (بدون dependency جدید)
+- گیت UI با دیتای ماک (`UI_MOCK=1`) و سه حالت demo/empty/fail تأیید شد
+
+**دروازه:** `pnpm typecheck && pnpm lint && pnpm test && pnpm build` سبز؛ e2e «admin dashboard» (ادمین/اپراتور ۲۰۰، دانش‌آموز/مشاور ریدایرکت)؛ تست یکپارچهٔ adapter روی Postgres.
+
+**پلن:** [`.opencode/plans/admin-monitoring-dashboard.md`](../../.opencode/plans/admin-monitoring-dashboard.md)
+
 ### خارج از فاز ۵ (ثبت‌شده)
 
 - Telegram (bot/reminder/link code) — حذف کامل

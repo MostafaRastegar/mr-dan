@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-02 — admin-monitoring-dashboard (phase 5.10)
+
+### Added
+- `/admin/dashboard` read-only supervisory dashboard behind the existing `user:read` gate (admin + operator; student/counselor redirect to `/profile`): users per role, student coverage (exam results / school grades / test records, each counted per distinct student, student-role rows only), failed ingestion runs (total + 5 most recent), and RAG/cache stats reused from the existing `AdminStatsUseCase`.
+- «پوشش نظارتی مشاوره» section (human-requested): students without a counselor, students with a counselor but no study plan, counselors with zero students, and one row per counselor (own students, students without a plan, has-overdue-homework flag) sorted most-planless-first — built on bounded aggregates, zero per-student context reads.
+- The counselor supervision table has pagination (10/page, pager hidden on a single page) and a client-side filter (name search AND «همه / دارای تکلیف عقب‌افتاده / دارای دانش‌آموز بدون پلن / بدون دانش‌آموز»), matching the admin users-table idiom.
+- Per-block isolation: one failing source renders its block as «خواندن ناموفق» and the other blocks stay; empty DB shows honest «بدون داده» states. Cache health is honest counts only (`MemoryCache.size()` — no hit-rate exists in code).
+
+### Facts worth noting
+- No schema change, no migration, no Server Action, no new dependency, no `echarts`, no auto-refresh in v1, no chart.
+- Phase 5.8's shim deletion and 5.9's dashboard patterns were reused (triad, `UI_MOCK` fake modes, `ResponsiveTable`, stat cards).
+- The plan was amended once mid-flight (human smoke reply added the supervision section as AC-11..AC-14); the AC-13 verify path names `admin-metrics-integration.test.ts` but the cases live in the existing `test/advising/admin-dashboard-integration.test.ts` (Orchestrator-ordered deviation, documented).
+
+### Evidence
+- `pnpm typecheck` 0 · `pnpm lint` 0 · `pnpm test` 0 (82 files / 565 tests) · `pnpm build` 0
+- e2e `admin dashboard` group: 4 passed on real Postgres; integration `test/advising/admin-dashboard-integration.test.ts`: 4 passed (real Postgres, graceful skip)
+- Review: round 1 (C1 = human smoke signature, M1 vacuous verify selector — fixed, L2 coverage denominator — fixed); round 2 narrow re-review: **C0/H0/M0/L0, technical sign-off**
+- Paths: plan `.opencode/plans/admin-monitoring-dashboard.md`, review `.opencode/reviews/admin-monitoring-dashboard.md`, test log `.opencode/reviews/admin-monitoring-dashboard.tests.log`, behavior doc `docs/behaviors/admin-dashboard.md`.
+
 ## 2026-12-02 — counselor-dashboard (phase 5.9)
 
 ### Added

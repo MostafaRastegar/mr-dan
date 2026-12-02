@@ -356,6 +356,7 @@ describe("architecture", () => {
       "app/(advising)/counselor/students/[studentId]/page.tsx": "capability:group:manage",
       "app/admin/page.tsx": "capability:user:read",
       "app/admin/users/page.tsx": "capability:user:read",
+      "app/admin/dashboard/page.tsx": "capability:user:read",
       "app/admin/catalog/fields/page.tsx": "capability:catalog:manage",
       "app/admin/catalog/grades/page.tsx": "capability:catalog:manage",
       "app/admin/catalog/subjects/page.tsx": "capability:catalog:manage",

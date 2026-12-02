@@ -1,0 +1,110 @@
+{
+  "feature": "admin-monitoring-dashboard",
+  "phase": "implement",
+  "effort": "standard",
+  "plan": ".opencode/plans/admin-monitoring-dashboard.md",
+  "plan_sha256": "c73520fe195c234aca6c5d258f4be968722ca727",
+  "review": ".opencode/reviews/admin-monitoring-dashboard.md",
+  "test_log": ".opencode/reviews/admin-monitoring-dashboard.tests.log",
+  "readme": {
+    "path": "README.md",
+    "state": "pending"
+  },
+  "changelog": {
+    "path": "CHANGELOG.md",
+    "state": "pending"
+  },
+  "skills": [
+    "mr-dan-architecture",
+    "mr-dan-frontend",
+    "mr-dan-devops",
+    "mr-dan-feature-workflow",
+    "mro-project-stack",
+    "mro-data-model"
+  ],
+  "sessions": {
+    "architect": "ses_dc9dfcd04ffeKEvyfF5SvAYdq0",
+    "implementer": "ses_dc9d4644bffejWtxNaYtU3vzvS",
+    "reviewer": "ses_dc9d4644bffejWtxNaYtU3vzvS"
+  },
+  "acceptance": {
+    "total": 14,
+    "confirmed": 0,
+    "pending": 14,
+    "deferred": 0
+  },
+  "changed_files": [
+    "src/modules/advising/domain/ports.ts",
+    "src/modules/advising/application/admin-dashboard.ts",
+    "src/modules/advising/application/admin-dashboard.test.ts",
+    "src/modules/advising/infrastructure/prisma-admin-metrics.ts",
+    "src/server/container.ts",
+    "test/fakes/admin-dashboard.ts",
+    "test/advising/admin-dashboard-integration.test.ts",
+    "test/architecture.test.ts",
+    "src/app/admin/dashboard/page.tsx",
+    "src/app/admin/dashboard/loading.tsx",
+    "src/app/admin/dashboard/admin-dashboard.server.tsx",
+    "src/app/admin/dashboard/admin-dashboard.vm.tsx",
+    "src/app/admin/dashboard/admin-dashboard.view.tsx",
+    "src/constants/test-ids.ts",
+    "src/app/admin/layout.tsx",
+    "tests/e2e/access-control.spec.ts",
+    "README.md",
+    "docs/behaviors/admin-dashboard.md",
+    "docs/plan/phases.md"
+  ],
+  "test_exit_codes": [
+    {
+      "command": "pnpm typecheck",
+      "exit": 0
+    },
+    {
+      "command": "pnpm lint",
+      "exit": 0
+    },
+    {
+      "command": "pnpm test",
+      "exit": 0,
+      "files": 81,
+      "tests": 564
+    },
+    {
+      "command": "pnpm build",
+      "exit": 0
+    },
+    {
+      "command": "e2e admin dashboard",
+      "exit": 0,
+      "passed": 4
+    },
+    {
+      "command": "integration admin-dashboard",
+      "exit": 0,
+      "passed": 4
+    }
+  ],
+  "review_round": 2,
+  "severity_history": [
+    {
+      "round": 1,
+      "critical": 1,
+      "high": 0,
+      "medium": 1,
+      "low": 2
+    }
+  ],
+  "approvals": {
+    "plan": "2026-12-02T15:05:00Z",
+    "ui": "2026-12-02T15:35:00Z",
+    "manual_smoke": "2026-12-02T17:20:00Z",
+    "final": "2026-12-02T17:20:00Z"
+  },
+  "budget": {
+    "turns_per_phase": 20,
+    "review_rounds": 2
+  },
+  "log": ".opencode/plans/admin-monitoring-dashboard.log.jsonl",
+  "blockers": "final approved; human waived the live smoke explicitly (\"نیازی به دمو نیست\") — recorded as approval-by-waiver, never performed. New requirement: counselor supervision table gets pagination + filter like the users table; skill rule to be added via bootstrap: every table-rendered list gets pagination + filter",
+  "review_level": "reviewed"
+}

@@ -74,3 +74,7 @@ FakeCache        → Map with a controllable TTL
 - Snapshot tests on LLM output.
 - Tests that depend on random Map ordering.
 - A permanent `test.skip` with no written reason.
+
+## Pitfalls
+
+- A `verify:` command that selects zero tests is green and worthless — after writing a test-title selector, run the exact command and confirm it selects >0.

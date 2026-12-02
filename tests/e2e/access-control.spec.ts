@@ -139,6 +139,76 @@ test.describe("admin panel access control", () => {
   });
 });
 
+test.describe("admin dashboard", () => {
+  test.skip(!e2eEnabled, "E2E tests disabled. Set E2E_ENABLED=true and start services.");
+
+  async function provisionAndLogin(
+    page: import("@playwright/test").Page,
+    role: "counselor" | "admin" | "operator",
+  ) {
+    const username = `e2e_dash_${role}_${Date.now()}`;
+    const stdout = execFileSync(
+      "pnpm",
+      ["exec", "tsx", "scripts/create-user.ts", username, "--role", role],
+      { cwd: process.cwd(), encoding: "utf8" },
+    );
+    const password = stdout.trim().split("\n").pop() ?? "";
+    expect(password.length).toBeGreaterThan(0);
+
+    await page.context().clearCookies();
+    await page.goto("/login");
+    await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
+    await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
+    await page.getByTestId(TEST_IDS.FORM.SUBMIT("login")).click();
+    await expect(page).toHaveURL(/\/profile$/);
+  }
+
+  async function registerStudent(page: import("@playwright/test").Page) {
+    const username = `e2e_dash_stu_${Date.now()}`;
+    const password = `e2e-pass-${Date.now()}`;
+    await page.goto("/register");
+    await page.getByTestId(TEST_IDS.FORM.INPUT("fullName")).fill("دانش‌آموز داشبورد");
+    await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
+    await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
+    await page.getByTestId(TEST_IDS.FORM.SUBMIT("register")).click();
+    await expect(page).toHaveURL(/\/profile/);
+  }
+
+  test("admin sees the four dashboard sections from the admin nav", async ({ page }) => {
+    await provisionAndLogin(page, "admin");
+    await page.goto("/admin/dashboard");
+    await expect(page.getByTestId(TEST_IDS.ADMIN.DASHBOARD)).toBeVisible();
+    for (const id of [
+      TEST_IDS.ADMIN.DASHBOARD_USERS,
+      TEST_IDS.ADMIN.DASHBOARD_COVERAGE,
+      TEST_IDS.ADMIN.DASHBOARD_INGESTION,
+      TEST_IDS.ADMIN.DASHBOARD_RAG,
+      TEST_IDS.ADMIN.DASHBOARD_SUPERVISION,
+    ]) {
+      await expect(page.getByTestId(id)).toBeVisible();
+    }
+    await expect(page.getByTestId(TEST_IDS.ADMIN.NAV_DASHBOARD).first()).toBeVisible();
+  });
+
+  test("student opening /admin/dashboard lands on /profile", async ({ page }) => {
+    await registerStudent(page);
+    await page.goto("/admin/dashboard");
+    await expect(page).toHaveURL(/\/profile$/);
+  });
+
+  test("counselor opening /admin/dashboard lands on /profile", async ({ page }) => {
+    await provisionAndLogin(page, "counselor");
+    await page.goto("/admin/dashboard");
+    await expect(page).toHaveURL(/\/profile$/);
+  });
+
+  test("operator can open the dashboard (user:read)", async ({ page }) => {
+    await provisionAndLogin(page, "operator");
+    await page.goto("/admin/dashboard");
+    await expect(page.getByTestId(TEST_IDS.ADMIN.DASHBOARD)).toBeVisible();
+  });
+});
+
 test.describe("role×feature gating", () => {
   test.skip(!e2eEnabled, "E2E tests disabled. Set E2E_ENABLED=true and start services.");
 

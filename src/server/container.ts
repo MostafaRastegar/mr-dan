@@ -125,6 +125,7 @@ import {
 } from "@/modules/advising/application/school-grade";
 import { GetStudentContextUseCase } from "@/modules/advising/application/student-context";
 import { GetCounselorDashboardUseCase } from "@/modules/advising/application/counselor-dashboard";
+import { GetAdminDashboardUseCase } from "@/modules/advising/application/admin-dashboard";
 import { ManageTermsUseCase } from "@/modules/advising/application/term-catalog";
 import {
   DeleteHomeworkPlanUseCase,
@@ -155,10 +156,15 @@ import { PrismaTermRepository } from "@/modules/advising/infrastructure/prisma-t
 import { PrismaSupplementaryCourseRepository } from "@/modules/advising/infrastructure/prisma-supplementary-course-repository";
 import { PrismaCatalogAdminRepository } from "@/modules/advising/infrastructure/prisma-catalog-admin-repository";
 import { PrismaAdminUsersRepository } from "@/modules/advising/infrastructure/prisma-admin-users-repository";
+import { PrismaAdminMetricsRepository } from "@/modules/advising/infrastructure/prisma-admin-metrics";
 import { ScryptAuthCrypto } from "@/modules/advising/infrastructure/auth-crypto";
 import { InMemoryExamData } from "../../test/fakes/in-memory-exam-data";
 import { InMemoryStudentSnapshot } from "../../test/fakes/in-memory-student-snapshot";
 import { InMemoryCounselorDashboard } from "../../test/fakes/counselor-dashboard";
+import {
+  InMemoryAdminMetrics,
+  InMemoryRagStats,
+} from "../../test/fakes/admin-dashboard";
 import {
   FakeCatalogRepository,
   FakeChapterRepository,
@@ -241,6 +247,7 @@ type Container = {
       saveSchoolGrade: SaveSchoolGradeUseCase;
     };
     admin: {
+      dashboard: GetAdminDashboardUseCase;
       terms: ManageTermsUseCase;
       listUsers: ListUsersUseCase;
       listCounselors: ListCounselorsUseCase;
@@ -266,7 +273,7 @@ const globalForContainer = globalThis as unknown as {
  * Bump when the container's shape changes: the cache lives on `globalThis`
  * across HMR, so adding keys stays invisible to an already-running dev server.
  */
-const CONTAINER_VERSION = 17;
+const CONTAINER_VERSION = 18;
 
 function build(): Container {
   const documentRepository = new PrismaDocumentRepository();
@@ -342,11 +349,11 @@ function build(): Container {
     conversation,
     adminChunks,
     adminStats,
-    advising: buildAdvising(),
+    advising: buildAdvising(adminStats),
   };
 }
 
-function buildAdvising(): Container["advising"] {
+function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container["advising"] {
   const users = new PrismaUserRepository();
   const sessions = new PrismaSessionRepository();
   const groups = new PrismaGroupRepository();
@@ -498,6 +505,13 @@ function buildAdvising(): Container["advising"] {
     listChapters: () => chapters.listAll(),
     examData,
     admin: {
+      dashboard:
+        env.UI_MOCK && env.NODE_ENV !== "production"
+          ? buildAdminDashboardMock()
+          : new GetAdminDashboardUseCase(
+              new PrismaAdminMetricsRepository(),
+              ragStats,
+            ),
       terms,
       listUsers: new ListUsersUseCase(adminUsers),
       listCounselors: new ListCounselorsUseCase(adminUsers),
@@ -659,6 +673,22 @@ function buildCounselorDashboardMock(): GetCounselorDashboardUseCase {
     fail: process.env.UI_MOCK_FAIL === "1",
   });
   return new GetCounselorDashboardUseCase(store, store);
+}
+
+/**
+ * Admin dashboard against in-memory metrics. Dev-only (`UI_MOCK=1`);
+ * `UI_MOCK_EMPTY=1` demos the honest empty states and `UI_MOCK_FAIL=1` demos a
+ * single failed block (ingestion) with the other three still rendering.
+ */
+function buildAdminDashboardMock(): GetAdminDashboardUseCase {
+  const options = {
+    empty: process.env.UI_MOCK_EMPTY === "1",
+    fail: process.env.UI_MOCK_FAIL === "1",
+  };
+  return new GetAdminDashboardUseCase(
+    new InMemoryAdminMetrics(options),
+    new InMemoryRagStats(options),
+  );
 }
 
 /**

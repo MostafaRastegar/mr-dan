@@ -16,6 +16,12 @@ type AdminLink = {
 
 const ADMIN_LINKS: AdminLink[] = [
   {
+    href: "/admin/dashboard",
+    label: "داشبورد نظارتی",
+    testId: TEST_IDS.ADMIN.NAV_DASHBOARD,
+    capability: "user:read",
+  },
+  {
     href: "/admin/users",
     label: "کاربران",
     testId: TEST_IDS.ADMIN.NAV_USERS,

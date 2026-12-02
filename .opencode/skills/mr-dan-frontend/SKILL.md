@@ -194,3 +194,7 @@ src/utils/
 - `disabled` instead of removing an unauthorized control; scattered role checks in components.
 - Rendering Markdown with `dangerouslySetInnerHTML`; storing chats in IndexedDB while Postgres is the source of truth.
 - Heavy animation on every token; mixing two design systems.
+
+## Pitfalls
+
+- Any list rendered as a table ships with pagination and a filter (name/status); any list request that reads the DB ships with a limit/offset and its filters — an unbounded, unfiltered table is a defect, not a simplification.
