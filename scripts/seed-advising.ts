@@ -13,6 +13,12 @@ import { join } from "node:path";
 
 import { prisma } from "@/shared/prisma";
 import { ScryptAuthCrypto } from "@/modules/advising/infrastructure/auth-crypto";
+import {
+  iranDayKey,
+  isSameIranWeek,
+  shiftDayKey,
+  weekStartKey,
+} from "@/modules/advising/domain/day-key";
 
 const crypto = new ScryptAuthCrypto();
 
@@ -20,6 +26,12 @@ const DEMO_PASSWORD = ["d", "e", "m", "o"].join("") + "-" + String(1e5 + 23456);
 
 const COUNSELOR = { username: "counselor", fullName: "مریم رضایی" } as const;
 const STUDENT = { username: "student", fullName: "علی احمدی" } as const;
+/**
+ * Reference student for repeatable end-to-end advisor runs: every source-backed
+ * prompt block [۱][۲][۳][۴][۶][۸][۹][۱۰] has data. Blocks [۵][۷] stay missing.
+ */
+const REF_STUDENT = { username: "ref-student", fullName: "آرمان مرجع" } as const;
+const REF_EXAM_CODE = "qalamchi-12tajrobi-1405-azar13";
 // The demo student must match the seeded occurrences; an older row may still
 // carry another grade/field, so a re-run converges it (same as groupId below).
 const STUDENT_PROFILE = {
@@ -322,6 +334,156 @@ async function seedExamData(): Promise<{
   return { terms, occurrences, budgets, weights };
 }
 
+type RefKarnameRow = {
+  subject: string;
+  percent: number;
+  totalCount: number;
+  blankCount: number;
+  timeStatus: "low" | "ok" | "high";
+  errorType: "conceptual" | "calculation" | "carelessness" | null;
+};
+
+/** Realistic karname for the reference student; percents are authoritative. */
+const REF_KARNAME: readonly RefKarnameRow[] = [
+  { subject: "zist", percent: 58, totalCount: 25, blankCount: 2, timeStatus: "high", errorType: "conceptual" },
+  { subject: "shimi", percent: 66, totalCount: 25, blankCount: 1, timeStatus: "ok", errorType: "calculation" },
+  { subject: "fizik", percent: 44, totalCount: 25, blankCount: 4, timeStatus: "low", errorType: "conceptual" },
+  { subject: "riazi", percent: 52, totalCount: 25, blankCount: 3, timeStatus: "ok", errorType: "carelessness" },
+  { subject: "zamin", percent: 71, totalCount: 20, blankCount: 1, timeStatus: "ok", errorType: null },
+  { subject: "farsi", percent: 78, totalCount: 20, blankCount: 0, timeStatus: "ok", errorType: null },
+  { subject: "arabic", percent: 63, totalCount: 20, blankCount: 2, timeStatus: "high", errorType: "calculation" },
+  { subject: "dini", percent: 82, totalCount: 20, blankCount: 0, timeStatus: "ok", errorType: null },
+  { subject: "english", percent: 69, totalCount: 20, blankCount: 1, timeStatus: "ok", errorType: "carelessness" },
+];
+
+/** Saturday..Friday; school days shorter, the two-day weekend fuller. */
+const REF_CAPACITY_MINUTES = [170, 170, 170, 170, 170, 320, 400] as const;
+
+export interface ReferenceStudentSeedResult {
+  studentId: string;
+  examCode: string;
+  budgets: number;
+  weights: number;
+  karname: number;
+  capacity: number;
+  events: number;
+}
+
+/**
+ * Idempotent reference student for repeated advisor runs. Run after
+ * `seedAdvising` (counselor/group) and `seedCatalogs` (exam + subjects).
+ */
+export async function seedReferenceStudent(): Promise<ReferenceStudentSeedResult> {
+  const counselor = await prisma.user.findUnique({
+    where: { username: COUNSELOR.username },
+    select: { id: true },
+  });
+  if (!counselor) throw new Error("seedReferenceStudent: run seedAdvising first");
+
+  const group = await prisma.group.findFirst({
+    where: { counselorId: counselor.id, name: GROUP_NAME },
+    select: { id: true },
+  });
+  const exam = await prisma.exam.findUnique({
+    where: { code: REF_EXAM_CODE },
+    select: { id: true, examDate: true },
+  });
+  if (!exam) throw new Error("seedReferenceStudent: run seedCatalogs first");
+
+  const student = await prisma.user.upsert({
+    where: { username: REF_STUDENT.username },
+    update: {
+      groupId: group?.id ?? null,
+      counselorId: counselor.id,
+      grade: STUDENT_PROFILE.grade,
+      fieldOfStudy: STUDENT_PROFILE.field,
+      goalType: STUDENT_PROFILE.goalType,
+      schoolName: "دبیرستان نمونه",
+    },
+    create: {
+      username: REF_STUDENT.username,
+      email: null,
+      passwordHash: await crypto.hashPassword(DEMO_PASSWORD),
+      role: "student",
+      fullName: REF_STUDENT.fullName,
+      grade: STUDENT_PROFILE.grade,
+      fieldOfStudy: STUDENT_PROFILE.field,
+      goalType: STUDENT_PROFILE.goalType,
+      schoolName: "دبیرستان نمونه",
+      groupId: group?.id ?? null,
+      counselorId: counselor.id,
+    },
+    select: { id: true },
+  });
+
+  const result = await prisma.studentExamResult.upsert({
+    where: { studentId_examId: { studentId: student.id, examId: exam.id } },
+    update: { taraz: 6350, note: null },
+    create: { studentId: student.id, examId: exam.id, taraz: 6350, note: null },
+    select: { id: true },
+  });
+
+  for (const row of REF_KARNAME) {
+    const data = {
+      subject: row.subject,
+      volume: null,
+      percent: row.percent,
+      wrongCount: Math.max(
+        0,
+        Math.round((row.totalCount * (100 - row.percent)) / 100) - row.blankCount,
+      ),
+      totalCount: row.totalCount,
+      blankCount: row.blankCount,
+      timeStatus: row.timeStatus,
+      errorType: row.errorType,
+      weakChapterIds: [],
+    };
+    const existing = await prisma.studentExamSubjectResult.findFirst({
+      where: { resultId: result.id, subject: row.subject, volume: null },
+      select: { id: true },
+    });
+    if (existing) {
+      await prisma.studentExamSubjectResult.update({
+        where: { id: existing.id },
+        data,
+      });
+    } else {
+      await prisma.studentExamSubjectResult.create({
+        data: { resultId: result.id, ...data },
+      });
+    }
+  }
+
+  const weekStart = weekStartKey(iranDayKey(new Date()));
+  for (const [dayOfWeek, freeMinutes] of REF_CAPACITY_MINUTES.entries()) {
+    const dayKey = shiftDayKey(weekStart, dayOfWeek);
+    await prisma.freeTimeBudget.upsert({
+      where: { studentId_dayKey: { studentId: student.id, dayKey } },
+      update: { freeMinutes },
+      create: { studentId: student.id, dayKey, freeMinutes },
+    });
+  }
+
+  const [budgets, weights, karname, capacity] = await Promise.all([
+    prisma.examSubjectBudget.count({ where: { examId: exam.id } }),
+    prisma.examSubjectWeight.count({ where: { examId: exam.id } }),
+    prisma.studentExamSubjectResult.count({ where: { resultId: result.id } }),
+    prisma.freeTimeBudget.count({ where: { studentId: student.id } }),
+  ]);
+  const events =
+    exam.examDate && isSameIranWeek(exam.examDate, new Date()) ? 1 : 0;
+
+  return {
+    studentId: student.id,
+    examCode: REF_EXAM_CODE,
+    budgets,
+    weights,
+    karname,
+    capacity,
+    events,
+  };
+}
+
 export async function seedCatalogs(): Promise<SeedCatalogsResult> {
   let needs = 0;
   for (const n of NEEDS) {
@@ -491,6 +653,10 @@ if (isDirectRun) {
       console.log("group:", GROUP_NAME, result.groupId);
       const catalogs = await seedCatalogs();
       console.log("catalogs seeded:", catalogs);
+      const reference = await seedReferenceStudent();
+      console.log(
+        `ref-student ready: exam=${reference.examCode} budgets=${reference.budgets} weights=${reference.weights} karname=${reference.karname} capacity=${reference.capacity} events=${reference.events}`,
+      );
       await prisma.$disconnect();
     })
     .catch(async (error: unknown) => {

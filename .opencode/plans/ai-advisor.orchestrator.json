@@ -1,6 +1,6 @@
 {
   "feature": "ai-advisor",
-  "phase": "plan",
+  "phase": "done-pending-approval",
   "effort": "full",
   "plan": ".opencode/plans/ai-advisor.md",
   "plan_sha256": "cc4e32fedf0eb4f10e030a157bf90601ba2ee93d",
@@ -8,7 +8,7 @@
   "test_log": ".opencode/reviews/ai-advisor.tests.log",
   "readme": {
     "path": "README.md",
-    "state": "pending"
+    "state": "updated"
   },
   "changelog": {
     "path": "CHANGELOG.md",
@@ -27,17 +27,32 @@
   },
   "acceptance": {
     "total": 16,
-    "confirmed": 0,
-    "pending": 16,
+    "confirmed": 16,
+    "pending": 0,
     "deferred": 0
   },
   "changed_files": [],
   "test_exit_codes": [],
-  "review_round": 0,
-  "severity_history": [],
+  "review_round": 1,
+  "severity_history": [
+    {
+      "round": 1,
+      "critical": 0,
+      "high": 1,
+      "medium": 2,
+      "low": 5
+    },
+    {
+      "round": 2,
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    }
+  ],
   "approvals": {
-    "plan": null,
-    "ui": null,
+    "plan": "2026-12-03T08:00:00Z",
+    "ui": "2026-12-03T10:30:00Z",
     "manual_smoke": null,
     "final": null
   },
@@ -46,7 +61,7 @@
     "review_rounds": 2
   },
   "log": ".opencode/plans/ai-advisor.log.jsonl",
-  "blockers": "none; plan rewritten per human directive, awaiting human plan approval; cosmetic stray heading fragment glued to AC-16 line in plan (noted, does not affect verify parsing)",
+  "blockers": "AC-16 real smoke EXECUTED post-DNS-fix: ref-student generation -> proposal 12ddd014 status applied (rawOutput 1578 chars JSON), 25 plan entries written in one transaction, minutes/day 150 school days + 300 Thu/Fri (within 170/320/400 caps), missing blocks honest [۵][۷]; failed audit rows from the 403 window intact; root cause of 403s = DNS (human fixed) not content/size; optional hardening: transport-retry amplification (4x3=12 calls/click worst case)",
   "decisions": {
     "provider": "OpenRouter via src/shared/env.ts pattern, key in .env (never committed)",
     "model": "nvidia/nemotron-3-ultra-550b-a55b:free (same as chat)",

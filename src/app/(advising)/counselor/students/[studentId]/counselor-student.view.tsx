@@ -19,8 +19,13 @@ import { ExamHistorySectionView } from "./_components/exam-history-section.view"
 import { GradesSectionView } from "./_components/grades-section.view";
 import { WeeklyHistorySectionView } from "./_components/weekly-history-section.view";
 import { StudyPlanHeaderForm } from "./_components/study-plan-header-form.vm";
+import { GeneratePlan } from "./_components/generate-plan.vm";
 import { StudyPlanEntryForm } from "./_components/study-plan-entry-form.vm";
 import { StudyPlanTable } from "./_components/study-plan-table.vm";
+import {
+  StudentReviewRequestsView,
+  type StudentReviewRequests,
+} from "./_components/review-requests.view";
 
 interface CounselorStudentViewProps {
   studentId: string;
@@ -28,13 +33,14 @@ interface CounselorStudentViewProps {
   canWrite: boolean;
   supervision: SupervisionSections | null;
   snapshot: StudentSnapshotView | null;
+  reviewRequests: StudentReviewRequests | null;
   chapters: Chapter[];
   subjects: SubjectRow[];
   labels: Record<string, string>;
 }
 
 export function CounselorStudentView(props: CounselorStudentViewProps): ReactNode {
-  const { studentId, view, canWrite, supervision, snapshot, chapters, subjects, labels } =
+  const { studentId, view, canWrite, supervision, snapshot, reviewRequests, chapters, subjects, labels } =
     props;
   const options = subjectOptions(subjects, {
     field: view.student.fieldOfStudy,
@@ -105,6 +111,10 @@ export function CounselorStudentView(props: CounselorStudentViewProps): ReactNod
         {canWrite ? (
           <>
             <div className="mb-6">
+              <GeneratePlan studentId={studentId} />
+            </div>
+
+            <div className="mb-6">
               <StudyPlanHeaderForm
                 studentId={studentId}
                 testsTarget={view.totals.testsTarget}
@@ -130,6 +140,8 @@ export function CounselorStudentView(props: CounselorStudentViewProps): ReactNod
           canWrite={canWrite}
         />
       </section>
+
+      <StudentReviewRequestsView data={reviewRequests} />
 
       {snapshot ? (
         <Collapse

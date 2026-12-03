@@ -17,7 +17,10 @@ import type {
   StudyPlan,
   StudyPlanEntry,
 } from "@/modules/advising/domain/models";
-import type { StudyPlanRepositoryPort } from "@/modules/advising/domain/ports";
+import type {
+  ReplacePlanInput,
+  StudyPlanRepositoryPort,
+} from "@/modules/advising/domain/ports";
 
 const ENTRY_SELECT = {
   id: true,
@@ -196,6 +199,40 @@ export class PrismaStudyPlanRepository implements StudyPlanRepositoryPort {
         select: ENTRY_SELECT,
       });
       return mapStudyPlanEntry(row);
+    });
+  }
+
+  /**
+   * Apply step only (۵.۱۱). One transaction: ensure the header exists, keep its
+   * current `testsTarget`, then replace every entry with the parsed set.
+   */
+  async replacePlanEntries(input: ReplacePlanInput): Promise<void> {
+    await this.client.$transaction(async (tx) => {
+      await tx.studyPlan.upsert({
+        where: { studentId: input.studentId },
+        create: {
+          studentId: input.studentId,
+          counselorId: input.counselorId,
+        },
+        update: { counselorId: input.counselorId },
+        select: { id: true },
+      });
+      await tx.studyPlanEntry.deleteMany({
+        where: { studentId: input.studentId },
+      });
+      if (input.entries.length > 0) {
+        await tx.studyPlanEntry.createMany({
+          data: input.entries.map((entry) => ({
+            studentId: input.studentId,
+            dayOfWeek: entry.dayOfWeek,
+            subject: entry.subject,
+            minutes: entry.minutes,
+            testsTarget: 0,
+            chapterIds: [],
+            note: null,
+          })),
+        });
+      }
     });
   }
 

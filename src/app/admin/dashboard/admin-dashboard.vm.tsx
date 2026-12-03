@@ -55,6 +55,12 @@ export function AdminDashboardWrapper({
         snapshot.counselorsWithoutStudents === 0 &&
         snapshot.counselors.length === 0,
     ),
+    reviewRequests: dashboard.reviewRequests
+      ? stateOf(
+          dashboard.reviewRequests,
+          (stats) => stats.open === 0 && stats.thisWeek === 0,
+        )
+      : "ok",
   };
   return (
     <AdminDashboardView

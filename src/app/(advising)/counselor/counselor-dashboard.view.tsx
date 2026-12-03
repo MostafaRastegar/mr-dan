@@ -6,6 +6,8 @@ import { IconFilter, IconRefresh } from "@tabler/icons-react";
 import { FormSheet } from "@/app/_components/form-sheet";
 import { ResponsiveTable } from "@/app/_components/responsive-table";
 import { TEST_IDS } from "@/constants/test-ids";
+import type { ReviewStatsBlock } from "@/modules/advising/application/review-request";
+import { BatchGeneratePanel } from "./_components/batch-generate.vm";
 import {
   DASHBOARD_LIMIT,
   STUDENT_ALERT_LABELS,
@@ -283,6 +285,62 @@ function StatCard({
   );
 }
 
+function ReviewStatsCard({
+  block,
+}: {
+  block: ReviewStatsBlock | null;
+}): ReactNode {
+  if (!block) return null;
+  return (
+    <section
+      aria-label="درخواست‌های بازبینی"
+      data-testid={TEST_IDS.COUNSELOR_DASHBOARD.REVIEW_STATS}
+      className="rounded-xl border border-slate-200 bg-white p-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="m-0 text-lg font-semibold">درخواست‌های بازبینی</h2>
+        <Link href="/counselor/requests" className={LINK_CLASS}>
+          مشاهدهٔ صف
+        </Link>
+      </div>
+      {block.status === "failed" ? (
+        <p
+          role="alert"
+          data-testid={TEST_IDS.COUNSELOR_DASHBOARD.REVIEW_STATS_FAILED}
+          className="m-0 mt-3 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900"
+        >
+          خواندن آمار درخواست‌ها ناموفق بود.
+        </p>
+      ) : block.data.open === 0 && block.data.thisWeek === 0 ? (
+        <div
+          data-testid={TEST_IDS.COUNSELOR_DASHBOARD.REVIEW_STATS_EMPTY}
+          className="mt-3"
+        >
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description="درخواست بازبینی نیست"
+          />
+        </div>
+      ) : (
+        <dl className="m-0 mt-3 grid grid-cols-2 gap-3 text-sm">
+          <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+            <dt className="m-0 text-xs text-slate-500">باز</dt>
+            <dd className="m-0 mt-1 text-2xl font-bold tabular-nums text-slate-900">
+              {block.data.open.toLocaleString("fa-IR")}
+            </dd>
+          </div>
+          <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+            <dt className="m-0 text-xs text-slate-500">این هفته</dt>
+            <dd className="m-0 mt-1 text-2xl font-bold tabular-nums text-slate-900">
+              {block.data.thisWeek.toLocaleString("fa-IR")}
+            </dd>
+          </div>
+        </dl>
+      )}
+    </section>
+  );
+}
+
 export function CounselorDashboardView({
   rows,
   summary,
@@ -306,6 +364,9 @@ export function CounselorDashboardView({
   onAlertFiltersChange,
   onRefresh,
   canManageStudents,
+  reviewRequests,
+  batchRemaining,
+  canGenerate,
 }: {
   rows: DashboardTableRow[];
   summary: DashboardSummary;
@@ -329,6 +390,9 @@ export function CounselorDashboardView({
   onAlertFiltersChange: (filters: AlertFilterState) => void;
   onRefresh: () => void;
   canManageStudents: boolean;
+  reviewRequests: ReviewStatsBlock | null;
+  batchRemaining: number | null;
+  canGenerate: boolean;
 }): ReactNode {
   // Exactly DASHBOARD_LIMIT rows means the roster may continue past the cap.
   const scope =
@@ -387,6 +451,15 @@ export function CounselorDashboardView({
           </span>
         </div>
       </header>
+
+      {reviewRequests || (canGenerate && batchRemaining !== null) ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          <ReviewStatsCard block={reviewRequests} />
+          {canGenerate && batchRemaining !== null ? (
+            <BatchGeneratePanel remaining={batchRemaining} />
+          ) : null}
+        </div>
+      ) : null}
 
       <section
         aria-label="مرور کلی"

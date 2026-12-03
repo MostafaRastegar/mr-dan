@@ -32,6 +32,8 @@ const MESSAGES: Record<string, string> = {
   profile_incomplete: "برای محاسبهٔ کالری، ابتدا اطلاعات فیزیکی خود را کامل کنید",
   plan_concurrent_write: "برنامه هم‌زمان تغییر کرد؛ دوباره تلاش کنید",
   plan_after_deadline: "این برنامه بعد از مهلت تکلیف است",
+  plan_model_error: "تولید برنامه با مدل ممکن نشد؛ چند لحظه بعد دوباره تلاش کنید",
+  no_target_exam: "برای این دانش‌آموز آزمون هدف با بودجه‌بندی ثبت نشده است",
   homework_completed: "این تکلیف قبلاً انجام شده است",
   chapters: "فصل‌های انتخاب‌شده معتبر نیستند",
   note: "یادداشت نباید بیشتر از ۲۰۰ نویسه باشد",
@@ -71,9 +73,9 @@ export function toActionError(error: unknown): ActionError {
   if (error instanceof AppError) {
     const message = PASSTHROUGH_CODES.has(error.code)
       ? error.message
-      : (MESSAGES[error.code] ??
-        (error.code === "invalid_input" ? MESSAGES[error.message] : undefined) ??
-        MESSAGES.internal_error);
+      : error.code === "invalid_input"
+        ? (MESSAGES[error.message] ?? MESSAGES.invalid_input)
+        : (MESSAGES[error.code] ?? MESSAGES.internal_error);
     const field =
       FIELD_FOR_CODE[error.code] ??
       (error.code === "invalid_input" ? FIELD_FOR_CODE[error.message] : undefined);

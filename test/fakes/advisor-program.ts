@@ -26,6 +26,7 @@ import type {
 import type {
   CatalogRepositoryPort,
   ChapterRepositoryPort,
+  ReplacePlanInput,
   SchoolProgramRepositoryPort,
   StudyPlanRepositoryPort,
   StudentExamResultRepositoryPort,
@@ -260,6 +261,29 @@ export class FakeStudyPlanRepository implements StudyPlanRepositoryPort {
     if (!plan) return;
     const idx = plan.entries.findIndex((e) => e.id === input.entryId);
     if (idx >= 0) plan.entries.splice(idx, 1);
+  }
+
+  async replacePlanEntries(input: ReplacePlanInput): Promise<void> {
+    const plan = await this.upsertHeader({
+      studentId: input.studentId,
+      counselorId: input.counselorId,
+      testsTarget: this.plans.get(input.studentId)?.testsTarget ?? 300,
+    });
+    plan.entries = input.entries.map((entry) => {
+      this.sequence += 1;
+      return {
+        id: `spe-${this.sequence}`,
+        studentId: input.studentId,
+        dayOfWeek: entry.dayOfWeek,
+        subject: entry.subject,
+        minutes: entry.minutes,
+        testsTarget: 0,
+        chapterIds: [],
+        note: null,
+        createdAt: now(),
+        updatedAt: now(),
+      };
+    });
   }
 }
 

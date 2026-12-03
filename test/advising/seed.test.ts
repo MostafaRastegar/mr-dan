@@ -5,7 +5,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/shared/prisma";
-import { seedAdvising, seedCatalogs } from "../../scripts/seed-advising";
+import {
+  seedAdvising,
+  seedCatalogs,
+  seedReferenceStudent,
+} from "../../scripts/seed-advising";
 
 let live = false;
 
@@ -147,6 +151,24 @@ describe("advising demo seed", () => {
       select: { status: true },
     });
     expect(budget?.status).toBe("needs_review");
+  });
+
+  it("reference student seed is idempotent and source-complete", async () => {
+    if (!live) return;
+
+    await seedAdvising();
+    await seedCatalogs();
+    const first = await seedReferenceStudent();
+    const second = await seedReferenceStudent();
+
+    expect(second).toEqual(first);
+    expect(first.budgets).toBeGreaterThanOrEqual(8);
+    expect(first.weights).toBe(9);
+    expect(first.karname).toBe(9);
+    expect(first.capacity).toBeGreaterThanOrEqual(7);
+    expect(
+      await prisma.user.count({ where: { username: "ref-student" } }),
+    ).toBe(1);
   });
 
   it("seed refuses production", async () => {

@@ -14,7 +14,12 @@ export default async function AdminDashboardPage({
     counselorPage?: string;
   }>;
 }) {
-  await requireCapability("user:read");
+  const session = await requireCapability("user:read");
   const filters = readSupervisionFilters(await searchParams);
-  return <AdminDashboard filters={filters} />;
+  return (
+    <AdminDashboard
+      filters={filters}
+      actor={{ id: session.user.id, role: session.user.role }}
+    />
+  );
 }

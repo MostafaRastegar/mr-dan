@@ -4,7 +4,6 @@ import { getContainer } from "@/server/container";
 import { ForbiddenError, NotFoundError } from "@/modules/advising/domain/errors";
 import { CounselorStudentWrapper } from "./counselor-student.vm";
 import { readStudentDetail } from "./student-detail.read";
-
 export default async function CounselorStudentPage({
   params,
 }: Readonly<{ params: Promise<{ studentId: string }> }>) {
@@ -31,6 +30,7 @@ export default async function CounselorStudentPage({
       canWrite={detail.canWrite}
       supervision={detail.supervision}
       snapshot={detail.snapshot}
+      reviewRequests={detail.reviewRequests}
       chapters={chapters}
       subjects={catalog.subjects}
       labels={catalog.subjectLabels}

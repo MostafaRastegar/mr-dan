@@ -106,6 +106,13 @@ export const NAV_GROUPS: NavGroup[] = [
         capability: "group:manage",
         roles: ["counselor", "admin"],
       },
+      {
+        href: "/counselor/requests",
+        label: "درخواست‌های بازبینی",
+        testId: TEST_IDS.NAV.REQUESTS,
+        capability: "group:manage",
+        roles: ["counselor", "admin"],
+      },
     ],
   },
   {

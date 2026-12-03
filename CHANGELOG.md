@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-03 — ai-advisor (phase 5.11)
+
+### Added
+- AI weekly-plan generation for eligible students, counselor-owned only: one synchronous Server Action per click, batch of at most 10 eligible own students in chunks of 5 with per-student failure isolation, plus a single-student «تولید برنامه با هوش مصنوعی» button on `/counselor/students/[studentId]` (rendered only when the page is writable). Apply is one full-replace transaction; only that step writes `StudyPlan*`; regeneration appends an audit row and never mutates earlier ones.
+- `StudyPlanProposal` append-only audit (raw model output, missing blocks, `appliedAt`); a failed generation writes a `failed` row and zero plan rows.
+- Plan review requests: a student submits one with a required description from `/schedule`; lifecycle `open → in_review → resolved` (resolve requires a response; a resolved row is immutable); counselor queue at `/counselor/requests` with URL-driven status/page state and a link from the student view; read-only review stats on the admin dashboard and «باز / این هفته» (Iran week) stats on both dashboards.
+- Reference student `ref-student` («آرمان مرجع») seeded idempotently by `scripts/seed-advising.ts`: target exam `qalamchi-12tajrobi-1405-azar13` with 13 budget rows and 9 weights, a 9-subject karname, and a full free-time week, for repeatable live advisor runs.
+
+### Changed
+- Prompt system rebuilt on `@langchain/core` `ChatPromptTemplate` (`@langchain/core` is now also allowed inside `src/modules/advising`; AGENTS.md updated). Machine output is JSON validated by zod with Persian/Arabic digit normalization, catalog-bound subjects and duplicate collapse; a validation rejection is re-prompted with an English+Persian validator message up to `LLM_RETRY_ATTEMPTS` attempts (`plan generation retry` at warn). Requests carry an explicit `max_tokens`.
+- Contract fix: missing blocks are informational (stated conservative defaults) and the complete machine plan JSON is always produced. Block [۸] test speed is derived from the karname (answered = total − blank, recorded percent); blocks [۵][۷] stay honestly missing until their features exist.
+- `plan:write` removed from the admin capability set (admin is not a counselor); a fail-closed guard in the review-request repository rejects a student scope with a mismatched `studentId` via `ForbiddenError`.
+- Observability: pino log lines on stdout with `service: "ai-advisor"` — `plan generation start/succeeded/failed`, `plan generation batch start/done`, `plan generation retry`. Prompt text and keys are never logged.
+- Fixed en route: ZWNJ day-key normalization (`سه‌شنبه` days never parsed) and `toActionError` ordering that lost specific Persian messages.
+
+### Deferred
+- Blocks [۵] «موقعیت فعلی کتاب‌ها» and [۷] «کلاس‌های آنلاین» remain declared-missing until their sources exist.
+- New env key `LLM_MAX_TOKENS` (default 4096) ships with a safe default, so no `.env` edit is required.
+
+### Docs
+- Behavior docs `docs/behaviors/ai-advisor.md` and `docs/behaviors/plan-review-requests.md` (`last_verified: 2026-12-03`); contract `docs/contracts/ai-advisor.md`; plan `.opencode/plans/ai-advisor.md` (16/16 AC confirmed).
+
+### Evidence
+- Gate green: `pnpm typecheck` 0 · `pnpm lint` 0 · `pnpm test:unit` 0 (66 files / 479 tests) · `pnpm test` 0 (88 files / 613 tests) · `pnpm build` 0 · architecture 16 tests · `prisma migrate status` (11 migrations) · e2e 4 · `mro-doctor` 0 · `secret-audit` clean.
+- AC-16 real-backend smoke executed live: real OpenRouter call → JSON → zod → apply 25 entries in one transaction → `applied` audit row.
+- Review `.opencode/reviews/ai-advisor.md`: round 1 C0/H1/M2/L5 all fixed; round 2 C0/H0 with one MEDIUM front-matter fix applied.
+- Paths: plan `.opencode/plans/ai-advisor.md`, review `.opencode/reviews/ai-advisor.md`, test log `.opencode/reviews/ai-advisor.tests.log`, behavior docs `docs/behaviors/ai-advisor.md` + `docs/behaviors/plan-review-requests.md`, contract `docs/contracts/ai-advisor.md`.
+
 ## 2026-12-02 — admin-monitoring-dashboard (phase 5.10)
 
 ### Added

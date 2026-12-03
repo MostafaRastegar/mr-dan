@@ -621,3 +621,69 @@ export interface WeeklyGoal {
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** درخواست بازبینی: open → in_review → resolved (resolved is immutable). */
+export const REVIEW_REQUEST_STATUSES = ["open", "in_review", "resolved"] as const;
+export type ReviewRequestStatus = (typeof REVIEW_REQUEST_STATUSES)[number];
+
+export const REVIEW_REQUEST_STATUS_LABELS: Record<ReviewRequestStatus, string> = {
+  open: "باز",
+  in_review: "در حال بررسی",
+  resolved: "بسته‌شده",
+};
+
+export const REVIEW_REQUEST_MESSAGE_MAX = 1000;
+export const REVIEW_REQUEST_RESPONSE_MAX = 1000;
+
+export interface PlanReviewRequest {
+  id: string;
+  studentId: string;
+  studentName: string;
+  status: ReviewRequestStatus;
+  message: string;
+  response: string | null;
+  handledBy: string | null;
+  resolvedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** Dashboard counts for one scope (own students, or global for admin). */
+export interface ReviewRequestStats {
+  open: number;
+  thisWeek: number;
+}
+
+/** ۵.۱۱: one generation attempt, applied or failed. Audit rows are immutable. */
+export const PROPOSAL_STATUSES = ["applied", "failed"] as const;
+export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
+
+export interface StudyPlanProposal {
+  id: string;
+  studentId: string;
+  generatedBy: string;
+  status: ProposalStatus;
+  rawOutput: string;
+  failureReason: string | null;
+  missingBlocks: string[];
+  appliedAt: Date | null;
+  createdAt: Date;
+}
+
+export interface NewStudyPlanProposal {
+  studentId: string;
+  generatedBy: string;
+  status: ProposalStatus;
+  rawOutput: string;
+  failureReason: string | null;
+  missingBlocks: string[];
+  appliedAt: Date | null;
+}
+
+/** One row the model proposed; the apply step turns it into a plan entry. */
+export interface ProposedEntry {
+  dayOfWeek: number;
+  /** Catalog slug, never a free-form label. */
+  subject: string;
+  minutes: number;
+}

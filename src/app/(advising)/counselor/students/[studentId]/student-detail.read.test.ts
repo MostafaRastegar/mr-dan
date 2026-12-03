@@ -55,6 +55,7 @@ describe("readStudentDetail", () => {
 
     expect(Object.keys(detail).sort()).toEqual([
       "canWrite",
+      "reviewRequests",
       "snapshot",
       "supervision",
       "view",

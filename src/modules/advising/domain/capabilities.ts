@@ -39,8 +39,9 @@ export type Capability =
 // counselor-of-record (assertCounselorOfStudent), so no role holds a
 // self-serve schedule write. Homework, nutrition, budget, weekly goal and the
 // school program are student self-features. Admin deliberately holds only the
-// counselor-set writes plus `supervise:read`: supervision happens inside the
-// student-detail surface, never through a student self-page.
+// supervision reads plus admin-only writes: supervision happens inside the
+// student-detail surface, never through a student self-page, and admin is not
+// a counselor, so it never holds `plan:write`.
 // `operator` is a limited support login: user directory + support edits, never
 // `rag:manage` or `user:manage` (role changes stay admin-only).
 export const CAPABILITIES: Record<Role, readonly Capability[]> = {
@@ -74,7 +75,6 @@ export const CAPABILITIES: Record<Role, readonly Capability[]> = {
     "profile:write",
     "group:manage",
     "student:assign",
-    "plan:write",
     "supervise:read",
     "rag:manage",
     "user:read",

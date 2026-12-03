@@ -126,6 +126,18 @@ import {
 import { GetStudentContextUseCase } from "@/modules/advising/application/student-context";
 import { GetCounselorDashboardUseCase } from "@/modules/advising/application/counselor-dashboard";
 import { GetAdminDashboardUseCase } from "@/modules/advising/application/admin-dashboard";
+import {
+  CreateReviewRequestUseCase,
+  ListReviewRequestsUseCase,
+  ReviewRequestStatsUseCase,
+  TransitionReviewRequestUseCase,
+  type ReviewStatsReader,
+} from "@/modules/advising/application/review-request";
+import {
+  GeneratePlansBatchUseCase,
+  GenerateStudentPlanUseCase,
+  type BatchGeneration,
+} from "@/modules/advising/application/ai-advisor";
 import { ManageTermsUseCase } from "@/modules/advising/application/term-catalog";
 import {
   DeleteHomeworkPlanUseCase,
@@ -157,6 +169,9 @@ import { PrismaSupplementaryCourseRepository } from "@/modules/advising/infrastr
 import { PrismaCatalogAdminRepository } from "@/modules/advising/infrastructure/prisma-catalog-admin-repository";
 import { PrismaAdminUsersRepository } from "@/modules/advising/infrastructure/prisma-admin-users-repository";
 import { PrismaAdminMetricsRepository } from "@/modules/advising/infrastructure/prisma-admin-metrics";
+import { PrismaProposalRepository } from "@/modules/advising/infrastructure/prisma-proposal-repository";
+import { PrismaReviewRequestRepository } from "@/modules/advising/infrastructure/prisma-review-request-repository";
+import { OpenRouterPlanModel } from "@/modules/advising/infrastructure/openrouter-plan-model";
 import { ScryptAuthCrypto } from "@/modules/advising/infrastructure/auth-crypto";
 import { InMemoryExamData } from "../../test/fakes/in-memory-exam-data";
 import { InMemoryStudentSnapshot } from "../../test/fakes/in-memory-student-snapshot";
@@ -169,6 +184,8 @@ import {
   FakeCatalogRepository,
   FakeChapterRepository,
 } from "../../test/fakes/advisor-program";
+import { InMemoryReviewRequests } from "../../test/fakes/in-memory-review-request-repo";
+import { InMemoryBatchGeneration } from "../../test/fakes/in-memory-batch-generation";
 
 type Container = {
   healthProbes: {
@@ -231,6 +248,16 @@ type Container = {
     addStudyPlanEntry: AddStudyPlanEntryUseCase;
     deleteStudyPlanEntry: DeleteStudyPlanEntryUseCase;
     listChapters: () => Promise<Chapter[]>;
+    /** Always wired; the `UI_MOCK=1` branch swaps in the in-memory fake. */
+    generateStudentPlan: Pick<GenerateStudentPlanUseCase, "execute">;
+    reviewRequests: {
+      create: CreateReviewRequestUseCase;
+      list: ListReviewRequestsUseCase;
+      transition: TransitionReviewRequestUseCase;
+      stats: ReviewRequestStatsUseCase;
+    } | null;
+    /** Always wired; the `UI_MOCK=1` branch swaps in the in-memory batch. */
+    batchGeneration: BatchGeneration | null;
     /** Real Prisma adapters; the `UI_MOCK=1` branch swaps in the fakes. */
     examData: {
       getExamEditor: GetExamEditorUseCase;
@@ -273,7 +300,7 @@ const globalForContainer = globalThis as unknown as {
  * Bump when the container's shape changes: the cache lives on `globalThis`
  * across HMR, so adding keys stays invisible to an already-running dev server.
  */
-const CONTAINER_VERSION = 18;
+const CONTAINER_VERSION = 21;
 
 function build(): Container {
   const documentRepository = new PrismaDocumentRepository();
@@ -387,15 +414,25 @@ function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container[
     schedule,
     goals,
   );
-  const mock =
-    env.UI_MOCK && env.NODE_ENV !== "production"
-      ? buildExamData(users, {
-          getStudentStudyPlan,
-          listHomework,
-          getNutritionOverview,
-          getDayBudget,
-        })
-      : null;
+  const mocked = env.UI_MOCK && env.NODE_ENV !== "production";
+  const review = mocked
+    ? buildReviewMock()
+    : buildReviewReal({
+        users,
+        examEntries,
+        examBudgets,
+        catalogs,
+        freeTime: getDayBudget,
+        plans: studyPlans,
+      });
+  const mock = mocked
+    ? buildExamData(users, {
+        getStudentStudyPlan,
+        listHomework,
+        getNutritionOverview,
+        getDayBudget,
+      })
+    : null;
   const getStudentContext =
     mock?.context ??
     new GetStudentContextUseCase(
@@ -495,23 +532,30 @@ function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container[
     deleteSchoolProgramEntry: new DeleteSchoolProgramEntryUseCase(users, schoolProgram),
     getStudentStudyPlan,
     getStudentContext,
-    counselorDashboard:
-      env.UI_MOCK && env.NODE_ENV !== "production"
-        ? buildCounselorDashboardMock()
-        : new GetCounselorDashboardUseCase(users, getStudentContext),
+    counselorDashboard: mocked
+      ? buildCounselorDashboardMock(review)
+      : new GetCounselorDashboardUseCase(
+          users,
+          getStudentContext,
+          review.reviewRequests.stats,
+          review.batchGeneration,
+        ),
     saveStudyPlanHeader: new SaveStudyPlanHeaderUseCase(users, studyPlans),
     addStudyPlanEntry: new AddStudyPlanEntryUseCase(users, studyPlans, chapters),
     deleteStudyPlanEntry: new DeleteStudyPlanEntryUseCase(users, studyPlans),
     listChapters: () => chapters.listAll(),
+    reviewRequests: review.reviewRequests,
+    generateStudentPlan: review.generateStudentPlan,
+    batchGeneration: review.batchGeneration,
     examData,
     admin: {
-      dashboard:
-        env.UI_MOCK && env.NODE_ENV !== "production"
-          ? buildAdminDashboardMock()
-          : new GetAdminDashboardUseCase(
-              new PrismaAdminMetricsRepository(),
-              ragStats,
-            ),
+      dashboard: mocked
+        ? buildAdminDashboardMock(review.reviewRequests.stats)
+        : new GetAdminDashboardUseCase(
+            new PrismaAdminMetricsRepository(),
+            ragStats,
+            review.reviewRequests.stats,
+          ),
       terms,
       listUsers: new ListUsersUseCase(adminUsers),
       listCounselors: new ListCounselorsUseCase(adminUsers),
@@ -663,24 +707,121 @@ function buildStudentContext(
 }
 
 /**
+ * Review requests + batch generation against in-memory stores. Dev-only
+ * (`UI_MOCK=1`); the backend stage swaps the two adapters behind the same use
+ * cases, so pages and actions do not change. Stats and the queue share one
+ * store, so triage moves the dashboard counters too.
+ */
+type ReviewWiring = {
+  generateStudentPlan: Pick<GenerateStudentPlanUseCase, "execute">;
+  reviewRequests: NonNullable<Container["advising"]["reviewRequests"]>;
+  batchGeneration: BatchGeneration;
+};
+
+type ReviewMock = ReviewWiring;
+
+type ReviewRealInput = {
+  users: PrismaUserRepository;
+  examEntries: PrismaExamEntryRepository;
+  examBudgets: PrismaExamBudgetRepository;
+  catalogs: PrismaCatalogRepository;
+  freeTime: GetDayBudgetUseCase;
+  plans: PrismaStudyPlanRepository;
+};
+
+/**
+ * Backend wiring: the same use cases the mock exercises, over the real Prisma
+ * adapters and the OpenRouter plan model. No new env key — it reuses the RAG
+ * OpenRouter settings.
+ */
+function buildReviewReal(input: ReviewRealInput): ReviewWiring {
+  const requests = new PrismaReviewRequestRepository();
+  const proposals = new PrismaProposalRepository();
+  const generate = new GenerateStudentPlanUseCase(
+    input.users,
+    input.examEntries,
+    input.examBudgets,
+    input.catalogs,
+    input.freeTime,
+    input.plans,
+    proposals,
+    new OpenRouterPlanModel(),
+  );
+  return {
+    generateStudentPlan: generate,
+    reviewRequests: {
+      create: new CreateReviewRequestUseCase(requests),
+      list: new ListReviewRequestsUseCase(requests),
+      transition: new TransitionReviewRequestUseCase(requests, input.users),
+      stats: new ReviewRequestStatsUseCase(requests),
+    },
+    batchGeneration: new GeneratePlansBatchUseCase(
+      input.users,
+      generate,
+      proposals,
+    ),
+  };
+}
+
+function buildReviewMock(): ReviewMock {
+  const options = {
+    empty: process.env.UI_MOCK_EMPTY === "1",
+    fail: process.env.UI_MOCK_FAIL === "1",
+  };
+  const store = new InMemoryReviewRequests(options);
+  return {
+    generateStudentPlan: {
+      execute: async (input) => {
+        if (options.fail) throw new Error("mock: plan generation failed");
+        return {
+          status: "applied" as const,
+          entries: [
+            { dayOfWeek: 0, subject: "zist", minutes: 90 },
+            { dayOfWeek: 1, subject: "riazi", minutes: 60 },
+          ],
+          proposalId: `mock-${input.studentId}`,
+          missingBlocks: [],
+        };
+      },
+    },
+    reviewRequests: {
+      create: new CreateReviewRequestUseCase(store),
+      list: new ListReviewRequestsUseCase(store),
+      transition: new TransitionReviewRequestUseCase(store, store.lookup),
+      stats: new ReviewRequestStatsUseCase(store),
+    },
+    batchGeneration: new InMemoryBatchGeneration(options),
+  };
+}
+
+/**
  * Counselor dashboard against the in-memory roster/context store. Dev-only
  * (`UI_MOCK=1`); `UI_MOCK_EMPTY=1` demos the empty state and `UI_MOCK_FAIL=1`
  * demos the per-card read-failure state.
  */
-function buildCounselorDashboardMock(): GetCounselorDashboardUseCase {
+function buildCounselorDashboardMock(
+  review: ReviewMock | null,
+): GetCounselorDashboardUseCase {
   const store = new InMemoryCounselorDashboard({
     empty: process.env.UI_MOCK_EMPTY === "1",
     fail: process.env.UI_MOCK_FAIL === "1",
   });
-  return new GetCounselorDashboardUseCase(store, store);
+  return new GetCounselorDashboardUseCase(
+    store,
+    store,
+    review?.reviewRequests.stats,
+    review?.batchGeneration,
+  );
 }
 
 /**
  * Admin dashboard against in-memory metrics. Dev-only (`UI_MOCK=1`);
  * `UI_MOCK_EMPTY=1` demos the honest empty states and `UI_MOCK_FAIL=1` demos a
- * single failed block (ingestion) with the other three still rendering.
+ * single failed block (ingestion) with the other blocks still rendering.
  */
-function buildAdminDashboardMock(): GetAdminDashboardUseCase {
+function buildAdminDashboardMock(
+  reviewStats?: ReviewStatsReader,
+): GetAdminDashboardUseCase {
   const options = {
     empty: process.env.UI_MOCK_EMPTY === "1",
     fail: process.env.UI_MOCK_FAIL === "1",
@@ -688,6 +829,7 @@ function buildAdminDashboardMock(): GetAdminDashboardUseCase {
   return new GetAdminDashboardUseCase(
     new InMemoryAdminMetrics(options),
     new InMemoryRagStats(options),
+    reviewStats,
   );
 }
 

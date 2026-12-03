@@ -343,7 +343,12 @@ describe("GetCounselorDashboardUseCase", () => {
       actor: { id: "admin-1", role: "admin" },
       todayKey: TODAY,
     });
-    expect(view).toEqual({ students: [], unassigned: null });
+    expect(view).toEqual({
+      students: [],
+      unassigned: null,
+      reviewRequests: null,
+      batchRemaining: null,
+    });
   });
 
   it("returns an empty list for a counselor with an empty roster", async () => {

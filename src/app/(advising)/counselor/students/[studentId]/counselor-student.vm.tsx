@@ -6,6 +6,7 @@ import type { Chapter, SubjectRow } from "@/modules/advising/domain/models";
 
 import { CounselorStudentView } from "./counselor-student.view";
 import type { SupervisionSections } from "./_components/supervision-sections.view";
+import type { StudentReviewRequests } from "./_components/review-requests.view";
 
 interface CounselorStudentVMProps {
   studentId: string;
@@ -13,6 +14,7 @@ interface CounselorStudentVMProps {
   canWrite: boolean;
   supervision: SupervisionSections | null;
   snapshot: StudentSnapshotView | null;
+  reviewRequests: StudentReviewRequests | null;
   chapters: Chapter[];
   subjects: SubjectRow[];
   labels: Record<string, string>;
@@ -24,6 +26,7 @@ export function CounselorStudentWrapper({
   canWrite,
   supervision,
   snapshot,
+  reviewRequests,
   chapters,
   subjects,
   labels,
@@ -35,6 +38,7 @@ export function CounselorStudentWrapper({
       canWrite={canWrite}
       supervision={supervision}
       snapshot={snapshot}
+      reviewRequests={reviewRequests}
       chapters={chapters}
       subjects={subjects}
       labels={labels}

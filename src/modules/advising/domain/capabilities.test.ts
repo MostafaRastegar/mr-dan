@@ -76,13 +76,13 @@ describe("role×feature capability matrix", () => {
     expect(holders("supervise:read")).toEqual(["admin"]);
   });
 
-  it("admin keeps the counselor-set writes and admin-only capabilities", () => {
+  it("admin keeps the supervision reads and admin-only capabilities", () => {
     const kept: Capability[] = [
       "profile:read",
       "profile:write",
       "group:manage",
       "student:assign",
-      "plan:write",
+      "supervise:read",
       "rag:manage",
       "user:read",
       "user:support",
@@ -92,6 +92,11 @@ describe("role×feature capability matrix", () => {
     for (const capability of kept) {
       expect(hasCapability("admin", capability)).toBe(true);
     }
+  });
+
+  it("admin is not a counselor: no plan:write, counselor keeps it", () => {
+    expect(hasCapability("admin", "plan:write")).toBe(false);
+    expect(holders("plan:write")).toEqual(["counselor"]);
   });
 
   it("operator cannot write planning rows or supervise", () => {

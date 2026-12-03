@@ -89,3 +89,23 @@ export async function deleteStudyPlanEntryAction(
     return { weeklyMinutes };
   });
 }
+
+/**
+ * «تولید برنامه با هوش مصنوعی» for one student. The same single-generate use
+ * case the batch calls; ownership and `plan:write` live in the use case.
+ */
+export async function generateStudentPlanAction(
+  _previous: ActionState<{ entryCount: number; proposalId: string }> | null,
+  formData: FormData,
+): Promise<ActionState<{ entryCount: number; proposalId: string }>> {
+  const { user } = await requireSessionUser();
+
+  return runAction(async () => {
+    const studentId = String(formData.get("studentId") ?? "");
+    const result = await getContainer().advising.generateStudentPlan.execute({
+      actor: { id: user.id, role: user.role },
+      studentId,
+    });
+    return { entryCount: result.entries.length, proposalId: result.proposalId };
+  });
+}

@@ -11,8 +11,8 @@ without written human approval of gate 1:
 1. **UI gate (mock data).** Build the whole UI — every screen, state (empty/loading/error/success),
    responsive and RTL — against mock data. No database writes, no real Server Action, no migration,
    no `prisma/schema.prisma` change.
-2. **Demo + human approval.** `pnpm dev`, screenshots or a live demo, then an explicit human "yes" on
-   look and flow.
+2. **Demo + human approval.** `pnpm dev`, live demo in the browser (no screenshots — the human
+   opens the app themselves), then an explicit human "yes" on look and flow.
 3. **Backend gate.** Replace the mock with the real use case, port implementation, action and
    migration; then unit/integration/e2e tests and the full gate.
 

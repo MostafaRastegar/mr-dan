@@ -1,0 +1,32 @@
+
+# 2026-12-03 stage-ui (implementer deep)
+# typecheck=0 lint=0 test:unit=0 build=0 architecture=0 | 478 unit tests, 16 arch tests
+
+# 2026-12-03 stage-backend (implementer deep)
+# typecheck=0 lint=0 test:unit=0 test=0 build=0 migrate-status=0 e2e-admin-dashboard=0 mro-doctor=0 secret-audit=0 ac8-no-key=0
+# counts: unit 66 files/478 tests; full 88 files/602 tests; advisor suite 5 files/30 tests; e2e 4 tests
+
+# 2026-12-03 fix-round-1 (implementer deep)
+# typecheck=0 lint=0 test:unit=0 (66 files/478) test=0 (88 files/603) build=0
+# architecture=0 (16) ac2-grep=0 mro-doctor=0
+# H1: requests.server.tsx container read extracted to counselor/review-queue.read.ts
+# M1: student scope + mismatched studentId now throws ForbiddenError (+1 test)
+# M2: behavior doc source_files completed; L: container comments truthed; contract per-item verify added
+
+# 2026-12-03 final-round (implementer deep)
+# typecheck=0 lint=0 test:unit=0 (66 files/479) test=0 (88 files/605) build=0
+# architecture=0 (16) mro-doctor=0
+# admin loses plan:write (+test); pino ai-advisor logging start/succeeded/failed/batch (+test);
+# per-student generate action + button (container.generateStudentPlan, real+UI_MOCK fake);
+# CONTAINER_VERSION=21; README capability claim + 5.11 section updated.
+
+# 2026-12-03 amendment (implementer deep)
+# typecheck=0 lint=0 test:unit=0 (66 files/479) test=0 (88 files/613)
+# build=0 architecture=0 (16) mro-doctor=0
+# AC-8: env -u OPENROUTER_API_KEY vitest advisor files = 0 (5 files/39)
+# golden: prompt-mapper snapshot regenerated once (-u), stable on second run
+# seed: ref-student ready: exam=qalamchi-12tajrobi-1405-azar13 budgets=13 weights=9 karname=9 capacity=7 events=1
+# changed: prompt-template.ts, prompt-mapper.ts, proposal-parse.ts, ai-advisor.ts, domain/ports.ts,
+# openrouter-plan-model.ts, shared/env.ts, scripts/seed-advising.ts, AGENTS.md,
+# mro-project-stack skill, tests (prompt-mapper, proposal-parse, ai-advisor, plan-model-adapter, seed),
+# docs/contracts/ai-advisor.md, docs/behaviors/ai-advisor.md

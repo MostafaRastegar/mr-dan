@@ -21,6 +21,8 @@ const schema = z.object({
   LLM_MODEL: z.string().default("nvidia/nemotron-3-ultra-550b-a55b:free"),
   LLM_TIMEOUT_SECONDS: z.coerce.number().int().positive().default(120),
   LLM_RETRY_ATTEMPTS: z.coerce.number().int().min(0).default(3),
+  /** Explicit completion cap for the advisor; the plan JSON is small. */
+  LLM_MAX_TOKENS: z.coerce.number().int().positive().default(4096),
 
   CHUNK_SIZE: z.coerce.number().int().positive().default(800),
   CHUNK_OVERLAP: z.coerce.number().int().min(0).default(120),

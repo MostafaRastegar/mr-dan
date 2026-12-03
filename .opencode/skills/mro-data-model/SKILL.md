@@ -51,6 +51,12 @@ metadata), relational data in PostgreSQL.
   non-retroactive because `SchoolGrade.term` stores the label.
 - `TestRecord` — student-owned test counts; unique (student, subject, weekKey).
 - `SupplementaryCourse` — student-owned; cascade.
+- `StudyPlanProposal` — append-only AI-advisor audit trail; student-owned cascade;
+  `status` applied|failed; `rawOutput`, `failureReason`, `missingBlocks`,
+  `appliedAt`; index (studentId, createdAt).
+- `PlanReviewRequest` — student-owned review request; cascade; `status`
+  open|in_review|resolved; `message` required; `response`/`handledBy`/`resolvedAt`
+  on resolution; indexes (status, createdAt) and (studentId, status).
 - `Need`, `Exam`, `Chapter` — reference catalogs, seeded; `active` flag = soft
   retirement (filter `active` in listing queries). `Exam` with `examDate != null`
   is an authored occurrence (grade, field, publisher, volume); null date keeps

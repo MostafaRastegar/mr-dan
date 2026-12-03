@@ -54,3 +54,15 @@ function utcDate(year: number, month: number, day: number): Date {
   date.setUTCFullYear(year);
   return date;
 }
+
+/** First instant (Iran midnight, Saturday) of the week containing `instant`. */
+export function startOfIranWeek(instant: Date): Date {
+  const dayKey = iranDayKey(instant);
+  const dayStart = startOfIranDay(instant).getTime();
+  return new Date(dayStart - persianDayOf(dayKey) * MS_PER_DAY);
+}
+
+/** Same Iran week (Saturday..Friday), used by review-request stats. */
+export function isSameIranWeek(a: Date, b: Date): boolean {
+  return startOfIranWeek(a).getTime() === startOfIranWeek(b).getTime();
+}

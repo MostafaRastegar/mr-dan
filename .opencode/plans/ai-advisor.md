@@ -142,26 +142,26 @@ Env: **no new keys** — reuses `OPENROUTER_API_KEY`/`OPENROUTER_BASE_URL`/`LLM_
 
 ## Files
 
-| File | Change |
-|---|---|
-| `prisma/schema.prisma` + migration | the two models above (backend stage) |
-| `src/modules/advising/domain/{models,ports,errors}.ts` | `ProposalStatus`, `ReviewRequestStatus`, records; `PlanModelPort`, `ProposalRepositoryPort`, `ReviewRequestRepositoryPort`; `PlanModelError` |
-| `src/modules/advising/application/prompt-template.ts`, `prompt-mapper.ts`, `proposal-parse.ts` | unchanged from prior plan |
-| `src/modules/advising/application/ai-advisor.ts` | `GenerateStudentPlanUseCase` (generate→parse→apply), `GeneratePlansBatchUseCase` (eligible select, cap 10, chunk 5) |
-| `src/modules/advising/application/review-request.ts` | create/list/transition/stats use cases |
-| `src/modules/advising/application/{counselor,admin}-dashboard.ts` | inject stats use case; `thisWeek` = Iran-week window |
-| `src/modules/advising/infrastructure/openrouter-plan-model.ts`, `prisma-proposal-repository.ts`, `prisma-review-request-repository.ts` | new adapters |
-| `src/modules/advising/infrastructure/prisma-study-plan-repository.ts` | add `replacePlanEntries(studentId, entries)` (transaction) |
-| `src/server/container.ts` | wire ports + fakes behind `UI_MOCK=1`; `CONTAINER_VERSION` bump |
-| `src/app/(advising)/counselor/counselor-dashboard.*` | batch button (vm triad) + review stats card |
-| `src/app/(advising)/counselor/counselor.actions.ts` | `generatePlansBatchAction` (area actions file) |
-| `src/app/(advising)/counselor/requests/{page.tsx,requests.vm.tsx,requests.view.tsx}` + `requests.actions.ts` | queue triad: filters+page URL state, triage start/resolve, admin read-only |
-| `src/app/(advising)/counselor/students/[studentId]/_components/review-requests.{vm,view}.tsx` | per-student section on the student page |
-| `src/app/(advising)/schedule/` | `_components/review-request-form.{vm,view}.tsx` + `_components/my-review-requests.view.tsx` mounted by `schedule-week.vm.tsx`; data assembled in a `schedule.server.tsx` helper (`counselor-dashboard.server.tsx` pattern keeps `page.tsx` ≤40 lines) |
-| `src/app/(advising)/schedule/review-request.actions.ts` | student create action |
-| `test/fakes/{in-memory-proposal-repo,in-memory-review-request-repo,fake-plan-model}.ts` | fakes (fixture output, `throwOnCall`) |
-| `test/advising/{prompt-mapper,proposal-parse,ai-advisor,plan-model-adapter,review-request,review-queue-params}.test.ts` | tests |
-| `src/constants/test-ids.ts` | `ai-advisor-*`, `review-request-*`, `review-queue-*` |
+| File                                                                                                                                   | Change                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prisma/schema.prisma` + migration                                                                                                     | the two models above (backend stage)                                                                                                                                                                                                                  |
+| `src/modules/advising/domain/{models,ports,errors}.ts`                                                                                 | `ProposalStatus`, `ReviewRequestStatus`, records; `PlanModelPort`, `ProposalRepositoryPort`, `ReviewRequestRepositoryPort`; `PlanModelError`                                                                                                          |
+| `src/modules/advising/application/prompt-template.ts`, `prompt-mapper.ts`, `proposal-parse.ts`                                         | unchanged from prior plan                                                                                                                                                                                                                             |
+| `src/modules/advising/application/ai-advisor.ts`                                                                                       | `GenerateStudentPlanUseCase` (generate→parse→apply), `GeneratePlansBatchUseCase` (eligible select, cap 10, chunk 5)                                                                                                                                   |
+| `src/modules/advising/application/review-request.ts`                                                                                   | create/list/transition/stats use cases                                                                                                                                                                                                                |
+| `src/modules/advising/application/{counselor,admin}-dashboard.ts`                                                                      | inject stats use case; `thisWeek` = Iran-week window                                                                                                                                                                                                  |
+| `src/modules/advising/infrastructure/openrouter-plan-model.ts`, `prisma-proposal-repository.ts`, `prisma-review-request-repository.ts` | new adapters                                                                                                                                                                                                                                          |
+| `src/modules/advising/infrastructure/prisma-study-plan-repository.ts`                                                                  | add `replacePlanEntries(studentId, entries)` (transaction)                                                                                                                                                                                            |
+| `src/server/container.ts`                                                                                                              | wire ports + fakes behind `UI_MOCK=1`; `CONTAINER_VERSION` bump                                                                                                                                                                                       |
+| `src/app/(advising)/counselor/counselor-dashboard.*`                                                                                   | batch button (vm triad) + review stats card                                                                                                                                                                                                           |
+| `src/app/(advising)/counselor/counselor.actions.ts`                                                                                    | `generatePlansBatchAction` (area actions file)                                                                                                                                                                                                        |
+| `src/app/(advising)/counselor/requests/{page.tsx,requests.vm.tsx,requests.view.tsx}` + `requests.actions.ts`                           | queue triad: filters+page URL state, triage start/resolve, admin read-only                                                                                                                                                                            |
+| `src/app/(advising)/counselor/students/[studentId]/_components/review-requests.{vm,view}.tsx`                                          | per-student section on the student page                                                                                                                                                                                                               |
+| `src/app/(advising)/schedule/`                                                                                                         | `_components/review-request-form.{vm,view}.tsx` + `_components/my-review-requests.view.tsx` mounted by `schedule-week.vm.tsx`; data assembled in a `schedule.server.tsx` helper (`counselor-dashboard.server.tsx` pattern keeps `page.tsx` ≤40 lines) |
+| `src/app/(advising)/schedule/review-request.actions.ts`                                                                                | student create action                                                                                                                                                                                                                                 |
+| `test/fakes/{in-memory-proposal-repo,in-memory-review-request-repo,fake-plan-model}.ts`                                                | fakes (fixture output, `throwOnCall`)                                                                                                                                                                                                                 |
+| `test/advising/{prompt-mapper,proposal-parse,ai-advisor,plan-model-adapter,review-request,review-queue-query}.test.ts`                 | tests                                                                                                                                                                                                                                                 |
+| `src/constants/test-ids.ts`                                                                                                            | `ai-advisor-*`, `review-request-*`, `review-queue-*`                                                                                                                                                                                                  |
 
 ## Stage UI (mock) — before any backend work
 
@@ -194,10 +194,11 @@ it, flag, don't silently retry).
 
 ### Stage UI (mock)
 
-- [ ] AC-1 [ui]: With `UI_MOCK=1` the five screens above render all states in RTL; the student sees own request statuses; the counselor sees triage controls and the admin view is read-only; batch button shows remaining count. — verify: `manual: pnpm dev with UI_MOCK=1, per-state screenshots; human demo (approvals.ui)`
+- [ ] AC-1 [ui]: With `UI_MOCK=1` the five screens above render all states in RTL; the student sees own request statuses; the counselor sees triage controls and the admin view is read-only; batch button shows remaining count. — verify: `manual: pnpm dev with UI_MOCK=1, per-state live demo; human demo (approvals.ui)`
 - [ ] AC-2 [ui]: No new view/component self-wires a port, fetch, or container. — verify: `grep -rn "getContainer\|new .*Port\|fetch(" "src/app/(advising)/counselor/requests" "src/app/(advising)/schedule/_components/review-request-form.vm.tsx" "src/app/(advising)/counselor/_components" 2>/dev/null | grep -v actions | wc -l` → 0
-- [ ] AC-3 [ui]: Queue URL-state parsing is pure and clamped (bad `page`, unknown `status` → whitelist + page 1). — verify: `pnpm exec vitest run test/advising/review-queue-params.test.ts`
-- [ ] AC-4 [ui]: Mock wiring respects layer boundaries (views never import infrastructure). — verify: `pnpm exec vitest run test/architecture.test.ts` 
+- [ ] AC-3 [ui]: Queue URL-state parsing is pure and clamped (bad `page`, unknown `status` → whitelist + page 1). — verify: `pnpm exec vitest run test/advising/review-queue-query.test.ts`
+- [ ] AC-4 [ui]: Mock wiring respects layer boundaries (views never import infrastructure). — verify: `pnpm exec vitest run test/architecture.test.ts`
+
 ### Stage Backend
 
 - [ ] AC-5 [backend]: Golden: fixed context fixture → byte-stable prompt, ten Persian block labels preserved. — verify: `pnpm exec vitest run test/advising/prompt-mapper.test.ts -t "stable prompt"`
@@ -211,7 +212,7 @@ it, flag, don't silently retry).
 - [ ] AC-13 [backend]: Review lifecycle: student creates own-only with required description; legal transitions `open→in_review→resolved` only, resolve requires a response; resolved immutable; admin transition denied; list is ownership-filtered with status filter + limit/offset. — verify: `pnpm exec vitest run test/advising/review-request.test.ts -t "lifecycle"`
 - [ ] AC-14 [backend]: Stats correct over fakes: open count and this-week (Iran week) count per scope. — verify: `pnpm exec vitest run test/advising/review-request.test.ts -t "stats"`
 - [ ] AC-15 [backend]: Migration applied, DB in sync. — verify: `pnpm exec prisma migrate status`
-- [ ] AC-16 [manual]: Real-backend smoke (scenario below). — verify: `manual: pnpm dev (real DB), run the smoke scenario; record approvals.manual_smoke`  ## Stage Backend (after UI approval) — flow
+- [ ] AC-16 [manual]: Real-backend smoke (scenario below). — verify: `manual: pnpm dev (real DB), run the smoke scenario; record approvals.manual_smoke` ## Stage Backend (after UI approval) — flow
 
 ## Manual Smoke Test Scenario
 
@@ -225,6 +226,7 @@ it, flag, don't silently retry).
    `open`; counselor resolves it with a note on `/counselor/requests`.
 5. Admin opens `/admin/dashboard` → review-request stats visible; admin has no
    triage or batch buttons.
+
 - Expected: `PlanReviewRequest` rows track the lifecycle; each generation appends a
   `StudyPlanProposal` row. — verify: `manual: steps 1–5; label AC-16 [manual]`
 
@@ -250,3 +252,20 @@ it, flag, don't silently retry).
 2. The prompt template is a snapshot of `docs/azmoon/prompt-v2.txt`; blocks [۵][۷][۸]
    stay dropped (no source in 5.8) until the context grows them — same as the prior
    plan, unchanged.
+
+## Amendment (2026-12-03) — langchain prompt, JSON+zod, retry, block [۸], ref-student
+
+- Prompt is composed with `ChatPromptTemplate` (`@langchain/core/prompts`);
+  machine output is JSON validated by zod, with Persian/Arabic digit
+  normalization, catalog-bound subjects and duplicate collapse.
+- Missing blocks [۵][۷] are informational (conservative defaults); the complete
+  machine JSON is always required and ordered before the analysis sections.
+- `LLM_RETRY_ATTEMPTS` re-prompts with an English+Persian validator system
+  message (`plan generation retry` at warn); `LLM_MAX_TOKENS` (default 4096) is
+  sent on every request.
+- Block [۸] renders from the latest karname (answered = total − blank, recorded
+  percent); absent without karname.
+- `scripts/seed-advising.ts` seeds an idempotent `ref-student`:
+  `exam=qalamchi-12tajrobi-1405-azar13 budgets=13 weights=9 karname=9 capacity=7 events=1`.
+- Gate (all exit 0): typecheck, lint, test:unit 66/479, test 88/613, build,
+  architecture 16, mro-doctor, AC-8 env-unset 5/39. AC boxes untouched.

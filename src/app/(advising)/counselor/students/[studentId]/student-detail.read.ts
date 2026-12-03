@@ -3,12 +3,14 @@ import type { Actor } from "@/modules/advising/application/planning-access";
 import type { StudentStudyPlanView } from "@/modules/advising/application/study-plan";
 import type { StudentSnapshotView } from "@/modules/advising/application/student-context";
 import type { SupervisionSections } from "./_components/supervision-sections.view";
+import type { StudentReviewRequests } from "./_components/review-requests.view";
 
 export interface StudentDetailData {
   view: StudentStudyPlanView;
   canWrite: boolean;
   supervision: SupervisionSections | null;
   snapshot: StudentSnapshotView | null;
+  reviewRequests: StudentReviewRequests | null;
 }
 
 /**
@@ -45,5 +47,14 @@ export async function readStudentDetail(
       grades: context.grades,
       weeklyHistory: context.weeklyHistory,
     },
+    reviewRequests: container.advising.reviewRequests
+      ? await container.advising.reviewRequests.list
+          .execute({ actor, studentId, pageSize: 10 })
+          .then((result) => ({
+            requests: result.page.items,
+            readFailed: false,
+          }))
+          .catch(() => ({ requests: [], readFailed: true }))
+      : null,
   };
 }

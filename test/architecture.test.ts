@@ -230,7 +230,7 @@ describe("architecture", () => {
     const withLocalUi = pages.filter((p) =>
       p.imports.some((i) => vmTarget(i, p.path) !== null),
     );
-    expect(withLocalUi).toHaveLength(26);
+    expect(withLocalUi).toHaveLength(27);
     const violations = withLocalUi.flatMap((page) => {
       const targets = page.imports
         .map((i) => vmTarget(i, page.path))
@@ -313,6 +313,7 @@ describe("architecture", () => {
     expect(group?.links.map((link) => link.href)).toEqual([
       "/counselor",
       "/counselor/students",
+      "/counselor/requests",
     ]);
   });
 
@@ -354,6 +355,7 @@ describe("architecture", () => {
       "app/(advising)/counselor/page.tsx": "session",
       "app/(advising)/counselor/students/page.tsx": "capability:group:manage",
       "app/(advising)/counselor/students/[studentId]/page.tsx": "capability:group:manage",
+      "app/(advising)/counselor/requests/page.tsx": "capability:group:manage",
       "app/admin/page.tsx": "capability:user:read",
       "app/admin/users/page.tsx": "capability:user:read",
       "app/admin/dashboard/page.tsx": "capability:user:read",
@@ -418,7 +420,7 @@ describe("architecture", () => {
     const advisingActions = actions.filter((f) =>
       f.path.startsWith("app/(advising)/"),
     );
-    expect(advisingActions).toHaveLength(12);
+    expect(advisingActions).toHaveLength(15);
     for (const file of advisingActions) {
       expect(readFileSync(join(SRC, file.path), "utf8")).toContain(
         "requireSessionUser()",

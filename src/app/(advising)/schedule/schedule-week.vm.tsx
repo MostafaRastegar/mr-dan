@@ -9,6 +9,7 @@ import { shiftDayKey } from "@/modules/advising/domain/day-key";
 import type { SchoolProgramEntry } from "./_components/school-program-form.view";
 import { ScheduleWeekView, type ScheduleRow } from "./schedule-week.view";
 import { setStudyMinutesAction, setSubjectTestsAction } from "./study-log.actions";
+import type { ScheduleReviewsData } from "./_components/my-review-requests.view";
 
 interface ScheduleWeekVMProps {
   program: StudentStudyPlanView;
@@ -19,6 +20,7 @@ interface ScheduleWeekVMProps {
   fieldOfStudy: string | null;
   subjects: SubjectRow[];
   labels: Record<string, string>;
+  reviews: ScheduleReviewsData;
 }
 
 export function ScheduleWeekWrapper(props: ScheduleWeekVMProps) {

@@ -109,6 +109,7 @@ Skills loaded: `mro-project-stack`, `mro-data-model`, `mr-dan-architecture`, `mr
 - `src/constants/test-ids.ts` — `COUNSELOR_DASHBOARD_*` entries.
 
 **Pattern & accessibility (numbers-heavy dashboard):**
+
 - **Overview report cards** sit above the table: students, students with any alert, students
   without a study plan, and the per-signal totals. Plain numbers + labels, every card states its
   own scope («همهٔ دانش‌آموزان من»). No chart, no sparkline, no new dependency; the cards are the
@@ -158,6 +159,7 @@ Skills loaded: `mro-project-stack`, `mro-data-model`, `mr-dan-architecture`, `mr
   headers are real `<th>`s.
 
 **Persian copy intent (exact, no lorem):**
+
 - no students: «هنوز دانش‌آموزی به گروه شما اضافه نشده است» + link to `/counselor/students`.
 - student with no plan: the S5 cell shows its count, `aria-label` «پلن مطالعه ندارد: ۱».
 - failed block on a row: «خواندن اطلاعات عقب‌ماندگی این دانش‌آموز ناموفق بود» — the row stays,
@@ -167,7 +169,7 @@ Skills loaded: `mro-project-stack`, `mro-data-model`, `mr-dan-architecture`, `mr
 **Human demo checkpoint (blocking):** `UI_MOCK=1 pnpm dev` (and `UI_MOCK_EMPTY=1`) → open
 `/counselor` as counselor: populated table, empty, and per-row-failure states visible; filters,
 search, sort and pagination exercised; RTL and mobile
-screenshot; **written human approval** before Stage Backend. No DB write, no migration, no
+live demo; **written human approval** before Stage Backend. No DB write, no migration, no
 `prisma/schema.prisma` touch in this stage.
 
 ## Stage Backend — files

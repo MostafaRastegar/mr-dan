@@ -21,6 +21,8 @@ import type {
   GetStudentContextUseCase,
   StudentContextView,
 } from "@/modules/advising/application/student-context";
+import type { BatchGeneration } from "@/modules/advising/application/ai-advisor";
+import type { ReviewStatsBlock, ReviewStatsReader } from "@/modules/advising/application/review-request";
 
 /** Roster page size: the rest stays on `/counselor/students`. */
 export const DASHBOARD_LIMIT = 50;
@@ -47,6 +49,10 @@ export type CounselorDashboardView = {
   students: StudentAlertRow[];
   /** Assignment stays on the roster; the dashboard never lists unassigned students. */
   unassigned: null;
+  /** Null when the reader is not wired (backend stage adds it). */
+  reviewRequests: ReviewStatsBlock | null;
+  /** Remaining eligible students for the batch button; null = not wired. */
+  batchRemaining: number | null;
 };
 
 export const STUDENT_ALERT_LABELS: Record<StudentAlertSignal, string> = {
@@ -116,6 +122,8 @@ export class GetCounselorDashboardUseCase {
   constructor(
     private readonly users: Pick<UserRepositoryPort, "listStudentsPaged">,
     private readonly context: Pick<GetStudentContextUseCase, "execute">,
+    private readonly reviewStats?: ReviewStatsReader,
+    private readonly batch?: Pick<BatchGeneration, "remaining">,
   ) {}
 
   async execute(input: {
@@ -127,7 +135,12 @@ export class GetCounselorDashboardUseCase {
     // Admin does hold `group:manage`, but owns no students; the ownership
     // filter below keeps them from ever seeing another counselor's rows.
     if (!hasCapability(input.actor.role, "group:manage")) {
-      return { students: [], unassigned: null };
+      return {
+        students: [],
+        unassigned: null,
+        reviewRequests: null,
+        batchRemaining: null,
+      };
     }
 
     const todayKey = input.todayKey ?? iranDayKey(new Date());
@@ -151,7 +164,17 @@ export class GetCounselorDashboardUseCase {
       );
     }
 
-    return { students, unassigned: null };
+    const reviewRequests: ReviewStatsBlock | null = this.reviewStats
+      ? await this.reviewStats
+          .execute({ actor: input.actor })
+          .then((data) => ({ status: "ok" as const, data }))
+          .catch(() => ({ status: "failed" as const }))
+      : null;
+    const batchRemaining = this.batch
+      ? await this.batch.remaining({ actor: input.actor }).catch(() => null)
+      : null;
+
+    return { students, unassigned: null, reviewRequests, batchRemaining };
   }
 
   private async readRow(

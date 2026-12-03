@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Empty, Progress, Skeleton, Tag } from "antd";
 import type { TableProps } from "antd";
+import Link from "next/link";
 
 import { ResponsiveTable } from "@/app/_components/responsive-table";
 import { TEST_IDS } from "@/constants/test-ids";
@@ -9,7 +10,7 @@ import type {
   GetAdminDashboardOutput,
   SupervisionFilters,
 } from "@/modules/advising/application/admin-dashboard";
-import type { Role } from "@/modules/advising/domain/models";
+import type { ReviewRequestStats, Role } from "@/modules/advising/domain/models";
 
 import { SupervisionTable } from "./_components/supervision-table.vm";
 
@@ -21,6 +22,7 @@ export type AdminDashboardStates = {
   ingestion: BlockState;
   rag: BlockState;
   supervision: BlockState;
+  reviewRequests: BlockState;
 };
 
 const ROLE_LABELS: Record<Role, string> = {
@@ -355,6 +357,43 @@ function SupervisionSection({
   );
 }
 
+function ReviewRequestsSection({
+  block,
+  state,
+}: {
+  block: AdminMetricsBlock<ReviewRequestStats> | null;
+  state: BlockState;
+}): ReactNode {
+  if (!block) return null;
+  return (
+    <Section
+      title="درخواست‌های بازبینی"
+      testId={TEST_IDS.ADMIN.DASHBOARD_REVIEW_REQUESTS}
+    >
+      <BlockBody
+        block="review-requests"
+        state={state}
+        emptyText="درخواست بازبینی ثبت نشده است"
+      >
+        {block.status === "ok" ? (
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <Metric label="باز" value={block.data.open} />
+              <Metric label="این هفته" value={block.data.thisWeek} />
+            </div>
+            <Link
+              href="/counselor/requests"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-700 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            >
+              مشاهدهٔ صف — فقط خواندنی
+            </Link>
+          </div>
+        ) : null}
+      </BlockBody>
+    </Section>
+  );
+}
+
 export function AdminDashboardView({
   dashboard,
   states,
@@ -377,6 +416,10 @@ export function AdminDashboardView({
       <CoverageSection block={dashboard.coverage} state={states.coverage} />
       <IngestionSection block={dashboard.ingestion} state={states.ingestion} />
       <RagSection block={dashboard.rag} state={states.rag} />
+      <ReviewRequestsSection
+        block={dashboard.reviewRequests}
+        state={states.reviewRequests}
+      />
       <SupervisionSection
         block={dashboard.supervision}
         state={states.supervision}

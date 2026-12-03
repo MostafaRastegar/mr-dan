@@ -18,6 +18,8 @@ description: "Project tech stack and conventions. Load before designing or imple
   cookie; guards in `src/server/advising-guards.ts`; roles `student` |
   `counselor` | `admin` | `operator`
 - Package manager: pnpm (`pnpm-lock.yaml`)
+- `@langchain/core` (installed, 1.5.0) is used only inside `src/modules/rag` and
+  `src/modules/advising`.
 
 ## Conventions
 

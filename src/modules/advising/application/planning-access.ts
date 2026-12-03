@@ -13,7 +13,7 @@
 
 import { ForbiddenError } from "@/modules/advising/domain/errors";
 import { hasCapability } from "@/modules/advising/domain/capabilities";
-import type { Role, UserAccount } from "@/modules/advising/domain/models";
+import type { Role } from "@/modules/advising/domain/models";
 import type { UserRepositoryPort } from "@/modules/advising/domain/ports";
 
 export type Actor = { id: string; role: Role };
@@ -58,12 +58,19 @@ export async function assertPlanRead(
   throw new ForbiddenError();
 }
 
+/** The narrow lookup ownership checks need; the real user port satisfies it. */
+export type StudentLookup = {
+  findById(
+    id: string,
+  ): Promise<{ id: string; role: Role; counselorId: string | null } | null>;
+};
+
 /** A counselor may only touch their own students' plans. */
 export async function assertCounselorOfStudent(
-  users: UserRepositoryPort,
+  users: StudentLookup,
   actor: Actor,
   studentId: string,
-): Promise<UserAccount> {
+): Promise<{ id: string; role: Role; counselorId: string | null }> {
   if (!hasCapability(actor.role, "plan:write")) {
     throw new ForbiddenError();
   }

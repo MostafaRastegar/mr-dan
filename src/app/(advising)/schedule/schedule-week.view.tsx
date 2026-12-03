@@ -13,6 +13,11 @@ import {
 
 import { SchoolProgramForm } from "./_components/school-program-form.vm";
 import type { SchoolProgramEntry } from "./_components/school-program-form.view";
+import { ReviewRequestForm } from "./_components/review-request-form.vm";
+import {
+  MyReviewRequestsView,
+  type ScheduleReviewsData,
+} from "./_components/my-review-requests.view";
 import { TEST_IDS } from "@/constants/test-ids";
 
 export interface ScheduleRow {
@@ -117,6 +122,7 @@ interface ScheduleWeekViewProps {
   canWriteProgram: boolean;
   fieldOfStudy: string | null;
   subjects: SubjectRow[];
+  reviews: ScheduleReviewsData;
   error: string | null;
   onSaveMinutes: (row: ScheduleRow, minutes: number) => void;
   onSaveTests: (subject: string, count: number) => void;
@@ -139,6 +145,7 @@ export function ScheduleWeekView(props: ScheduleWeekViewProps): ReactNode {
     canWriteProgram,
     fieldOfStudy,
     subjects,
+    reviews,
     error,
     onSaveMinutes,
     onSaveTests,
@@ -243,6 +250,13 @@ export function ScheduleWeekView(props: ScheduleWeekViewProps): ReactNode {
         <p className="text-sm text-red-600" role="alert">
           {error}
         </p>
+      ) : null}
+
+      {reviews.wired ? (
+        <>
+          <ReviewRequestForm />
+          <MyReviewRequestsView data={reviews} />
+        </>
       ) : null}
 
       {rows.length === 0 ? (

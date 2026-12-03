@@ -168,3 +168,15 @@ export class LastAdminError extends AppError {
     super("last_admin", 409, "آخرین مدیر را نمی‌توان تنزل داد", cause);
   }
 }
+
+/** ۵.۱۱: the model call failed. Provider internals stay in `cause`, never the message. */
+export class PlanModelError extends AppError {
+  constructor(cause?: unknown) {
+    super(
+      "plan_model_error",
+      502,
+      "تولید برنامه با مدل ممکن نشد؛ چند لحظه بعد دوباره تلاش کنید",
+      cause,
+    );
+  }
+}

@@ -44,48 +44,48 @@ Read-only system metrics page for admins at `/admin/dashboard`, behind the exist
 
 ## Decisions
 
-| # | Decision | Why cheap/answerable |
-|---|---|---|
-| 1 | Gate = existing `requireCapability("user:read")`, no new capability | Same gate as `/admin/users`; zero domain change; operator visibility left as open question |
-| 2 | Metrics via new `AdminMetricsPort` (advising domain) + `PrismaAdminMetricsRepository` (3 methods, all `groupBy`/`count`) | One indexed `groupBy` per call, no N+1, no scan |
-| 3 | RAG/documents/cache section reuses existing `container.adminStats` (`Pick<AdminStatsUseCase, "execute">` structural dependency, same pattern counselor-dashboard uses for `GetStudentContextUseCase`) | No new rag use case; no cross-module import — structural type only |
-| 4 | One read use case `GetAdminDashboardUseCase`, four independent blocks, `Promise.all`, per-block failure state | Mirrors 5.9 `UI_MOCK_FAIL` demo; a failing block never blanks the page |
-| 5 | No Server Action file at all — read-only page | Roadmap: read-only کامل; makes AC-3 trivially greppable |
-| 6 | No auto-refresh in v1 | Roadmap does not demand it; adding a timer + TTFB concern is out of scope |
-| 7 | Supervision (amendment) = one new `AdminMetricsPort.readSupervisionSnapshot()` read → 5th use-case block; per-counselor counts from `User.groupBy` / `StudyPlan` relation filters — **never** re-runs `GetStudentContextUseCase` per student (5.9 cost finding MEDIUM-3) | All aggregates over the `User` (role-filtered), `StudyPlan` and `Homework` tables; result bounded by counselors + distinct counselor ids, zero per-student fan-out |
+| #   | Decision                                                                                                                                                                                                                                                                 | Why cheap/answerable                                                                                                                                               |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Gate = existing `requireCapability("user:read")`, no new capability                                                                                                                                                                                                      | Same gate as `/admin/users`; zero domain change; operator visibility left as open question                                                                         |
+| 2   | Metrics via new `AdminMetricsPort` (advising domain) + `PrismaAdminMetricsRepository` (3 methods, all `groupBy`/`count`)                                                                                                                                                 | One indexed `groupBy` per call, no N+1, no scan                                                                                                                    |
+| 3   | RAG/documents/cache section reuses existing `container.adminStats` (`Pick<AdminStatsUseCase, "execute">` structural dependency, same pattern counselor-dashboard uses for `GetStudentContextUseCase`)                                                                    | No new rag use case; no cross-module import — structural type only                                                                                                 |
+| 4   | One read use case `GetAdminDashboardUseCase`, four independent blocks, `Promise.all`, per-block failure state                                                                                                                                                            | Mirrors 5.9 `UI_MOCK_FAIL` demo; a failing block never blanks the page                                                                                             |
+| 5   | No Server Action file at all — read-only page                                                                                                                                                                                                                            | Roadmap: read-only کامل; makes AC-3 trivially greppable                                                                                                            |
+| 6   | No auto-refresh in v1                                                                                                                                                                                                                                                    | Roadmap does not demand it; adding a timer + TTFB concern is out of scope                                                                                          |
+| 7   | Supervision (amendment) = one new `AdminMetricsPort.readSupervisionSnapshot()` read → 5th use-case block; per-counselor counts from `User.groupBy` / `StudyPlan` relation filters — **never** re-runs `GetStudentContextUseCase` per student (5.9 cost finding MEDIUM-3) | All aggregates over the `User` (role-filtered), `StudyPlan` and `Homework` tables; result bounded by counselors + distinct counselor ids, zero per-student fan-out |
 
 **Metric list:** users-per-role · student coverage (with ≥1 exam result / ≥1 school grade / ≥1 test record) · documents · chunks · conversations · failed ingestion runs (count + recent 5: `status, error, startedAt, documentId`) · cache exact/semantic sizes · upstream probe statuses (chroma, …) · **[amendment]** students without counselor · students with counselor but no plan · counselors with zero assigned students · per-counselor row (name, own-student count, students without plan, any-overdue-homework flag).
 
 ## Files
 
-| Path | Action |
-|---|---|
-| `src/modules/advising/domain/ports.ts` | add `AdminMetricsPort` (3 methods) |
-| `src/modules/advising/infrastructure/prisma-admin-metrics.ts` | new adapter, explicit `select`, row → domain mapping |
-| `src/modules/advising/application/admin-dashboard.ts` | new `GetAdminDashboardUseCase` + output types |
-| `src/modules/advising/application/admin-dashboard.test.ts` | unit tests (fakes) |
-| `src/server/container.ts` | register use case; `CONTAINER_VERSION` 17→18; `UI_MOCK` fake branch |
-| `test/fakes/admin-dashboard.ts` | fake `AdminMetricsPort` + fake rag stats (demo/empty/fail flags, 5.9 pattern) |
-| `src/app/admin/dashboard/page.tsx` | guard + use-case calls + serialized props, ≤40 lines |
-| `src/app/admin/dashboard/admin-dashboard.server.tsx`, `admin-dashboard.vm.tsx`, `admin-dashboard.view.tsx` | 5.9 triad, `/_components/` only if needed |
-| `src/constants/test-ids.ts` | `TEST_IDS.ADMIN.NAV_DASHBOARD` + section testids |
-| `src/app/admin/layout.tsx` | one `ADMIN_LINKS` entry (`/admin/dashboard`, `user:read`) |
-| `tests/e2e/access-control.spec.ts` | new `test.describe("admin dashboard")` group |
-| `docs/behaviors/admin-dashboard.md`, `README.md`, `docs/plan/phases.md` | docs (below) |
+| Path                                                                                                       | Action                                                                        |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `src/modules/advising/domain/ports.ts`                                                                     | add `AdminMetricsPort` (3 methods)                                            |
+| `src/modules/advising/infrastructure/prisma-admin-metrics.ts`                                              | new adapter, explicit `select`, row → domain mapping                          |
+| `src/modules/advising/application/admin-dashboard.ts`                                                      | new `GetAdminDashboardUseCase` + output types                                 |
+| `src/modules/advising/application/admin-dashboard.test.ts`                                                 | unit tests (fakes)                                                            |
+| `src/server/container.ts`                                                                                  | register use case; `CONTAINER_VERSION` 17→18; `UI_MOCK` fake branch           |
+| `test/fakes/admin-dashboard.ts`                                                                            | fake `AdminMetricsPort` + fake rag stats (demo/empty/fail flags, 5.9 pattern) |
+| `src/app/admin/dashboard/page.tsx`                                                                         | guard + use-case calls + serialized props, ≤40 lines                          |
+| `src/app/admin/dashboard/admin-dashboard.server.tsx`, `admin-dashboard.vm.tsx`, `admin-dashboard.view.tsx` | 5.9 triad, `/_components/` only if needed                                     |
+| `src/constants/test-ids.ts`                                                                                | `TEST_IDS.ADMIN.NAV_DASHBOARD` + section testids                              |
+| `src/app/admin/layout.tsx`                                                                                 | one `ADMIN_LINKS` entry (`/admin/dashboard`, `user:read`)                     |
+| `tests/e2e/access-control.spec.ts`                                                                         | new `test.describe("admin dashboard")` group                                  |
+| `docs/behaviors/admin-dashboard.md`, `README.md`, `docs/plan/phases.md`                                    | docs (below)                                                                  |
 
 **[amendment] rows:**
 
-| Path | Action |
-|---|---|
-| `src/modules/advising/domain/ports.ts` | extend `AdminMetricsPort` with `readSupervisionSnapshot()` (4th method) |
-| `src/modules/advising/infrastructure/prisma-admin-metrics.ts` | extend adapter with the supervision aggregates (4 bounded reads) |
-| `src/modules/advising/application/admin-dashboard.ts` | add `supervision` block type + 5th `Promise.all` arm |
-| `src/modules/advising/application/admin-dashboard.test.ts` | unit tests for the supervision block |
-| `test/fakes/admin-dashboard.ts` | fake `readSupervisionSnapshot` (demo/empty/fail flags) |
-| `src/app/admin/dashboard/{admin-dashboard.server.tsx,admin-dashboard.vm.tsx,admin-dashboard.view.tsx}` | fifth section: gap stat cards + `ResponsiveTable` counselor table |
-| `src/constants/test-ids.ts` | supervision section testids |
-| `test/advising/admin-metrics-integration.test.ts` | **new** real-Postgres integration test (graceful skip, pattern of `test/advising/student-context-integration.test.ts`) — no metrics integration test exists yet; covers round-1 aggregates and the supervision reads |
-| `tests/e2e/access-control.spec.ts` | one assertion in the existing `admin dashboard` group: section renders for admin |
+| Path                                                                                                   | Action                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/modules/advising/domain/ports.ts`                                                                 | extend `AdminMetricsPort` with `readSupervisionSnapshot()` (4th method)                                                                                                                                              |
+| `src/modules/advising/infrastructure/prisma-admin-metrics.ts`                                          | extend adapter with the supervision aggregates (4 bounded reads)                                                                                                                                                     |
+| `src/modules/advising/application/admin-dashboard.ts`                                                  | add `supervision` block type + 5th `Promise.all` arm                                                                                                                                                                 |
+| `src/modules/advising/application/admin-dashboard.test.ts`                                             | unit tests for the supervision block                                                                                                                                                                                 |
+| `test/fakes/admin-dashboard.ts`                                                                        | fake `readSupervisionSnapshot` (demo/empty/fail flags)                                                                                                                                                               |
+| `src/app/admin/dashboard/{admin-dashboard.server.tsx,admin-dashboard.vm.tsx,admin-dashboard.view.tsx}` | fifth section: gap stat cards + `ResponsiveTable` counselor table                                                                                                                                                    |
+| `src/constants/test-ids.ts`                                                                            | supervision section testids                                                                                                                                                                                          |
+| `test/advising/admin-metrics-integration.test.ts`                                                      | **new** real-Postgres integration test (graceful skip, pattern of `test/advising/student-context-integration.test.ts`) — no metrics integration test exists yet; covers round-1 aggregates and the supervision reads |
+| `tests/e2e/access-control.spec.ts`                                                                     | one assertion in the existing `admin dashboard` group: section renders for admin                                                                                                                                     |
 
 Reference implementations (extend, do not reinvent): triad `src/app/(advising)/counselor/{page.tsx,counselor-dashboard.server.tsx,counselor-dashboard.vm.tsx,counselor-dashboard.view.tsx}` (stat cards, per-block failed/empty states, vm/view split); admin table/gate pattern `src/app/admin/users/page.tsx` + `src/app/admin/_components/users-table.view.tsx`; shared `src/app/_components/responsive-table.*`.
 
@@ -136,7 +136,7 @@ Use case joins the maps into rows and sorts: `studentsWithoutPlan desc, studentC
 
 ## Acceptance Criteria
 
-- [ ] AC-1 [ui]: With `UI_MOCK=1`, an admin sees all four sections (users per role, coverage bars, ingestion, RAG/cache) rendered from fakes; empty (`UI_MOCK_EMPTY=1`) and failed (`UI_MOCK_FAIL=1`) states render honestly. — verify: `manual: pnpm dev with the three mock flags, screenshot each state for human approval`
+- [ ] AC-1 [ui]: With `UI_MOCK=1`, an admin sees all four sections (users per role, coverage bars, ingestion, RAG/cache) rendered from fakes; empty (`UI_MOCK_EMPTY=1`) and failed (`UI_MOCK_FAIL=1`) states render honestly. — verify: `manual: pnpm dev with the three mock flags, live each state for human approval`
 - [ ] AC-2: A student or counselor session visiting `/admin/dashboard` is redirected to `/profile`; an admin session sees the page. — verify: `pnpm exec playwright test tests/e2e/access-control.spec.ts -g "admin dashboard"`
 - [ ] AC-3: No mutation path exists for the dashboard. — verify: `bash -c 'ls src/app/admin/dashboard/*.actions.ts 2>/dev/null; grep -rn "use server" src/app/admin/dashboard/ 2>/dev/null; test $? -eq 1'`
 - [ ] AC-4: The use case computes users-per-role and student coverage from the port, and passes `rag` stats through untouched. — verify: `pnpm exec vitest run src/modules/advising/application/admin-dashboard.test.ts -t "role and coverage"`
@@ -172,4 +172,4 @@ Use case joins the maps into rows and sorts: `studentsWithoutPlan desc, studentC
 1. ~~Operator visibility~~ — **resolved by the smoke-gate reply (amendment)**: the supervision section is deliberately visible to admin **and** operator via the existing `user:read` gate; no new capability.
 2. Chart: still none, per open decision (a) — no `echarts` approval exists. If the human later wants a chart, it is an add-on to this page, nothing here depends on it.
 3. Auto-refresh (5.9-style timer): deferred; confirm if wanted for v1.
-4. From the same human reply: the dashboard only *surfaces* the gaps («تا فکری به حالشان کنم») — any reassignment/remediation action stays out of scope (roadmap: no admin mutations). Confirm the human accepts counter-only for now.
+4. From the same human reply: the dashboard only _surfaces_ the gaps («تا فکری به حالشان کنم») — any reassignment/remediation action stays out of scope (roadmap: no admin mutations). Confirm the human accepts counter-only for now.

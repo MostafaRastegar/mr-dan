@@ -30,6 +30,7 @@ export default async function CounselorPage({
         filters={readFilters(sp)}
         page={Math.max(1, Math.floor(Number(sp.page)) || 1)}
         canManageStudents={hasCapability(user.role, "group:manage")}
+        canGenerate={user.role === "counselor"}
       />
     </Suspense>
   );

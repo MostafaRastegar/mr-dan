@@ -152,3 +152,7 @@ driven by `state?.ok`; never `router.push` inside a submit handler.
 - `container.ts` that constructs everything eagerly.
 - Taking `Request` inside a use case.
 - Repeating the same try/catch in every route.
+
+## Pitfalls
+
+- A `.server.tsx` data component that calls `getContainer()` — `src/app/(advising)/counselor/requests/requests.server.tsx:3,19` self-wired the container, returning 2 on the AC-2 grep instead of 0 — data reads belong in a plain `*.read.ts` helper (the `student-detail.read.ts` idiom) so only the page/server entry owns the container.

@@ -45,4 +45,4 @@ list, and the counselor cannot take that student over.
 - `pnpm lint` — exit 0.
 - `pnpm test` — 65 files / 442 tests, exit 0.
 - `pnpm build` — exit 0.
-- Manual screenshot of the two sections on `/counselor/students` is still pending human approval.
+- Manual live demo of the two sections on `/counselor/students` is still pending human approval.

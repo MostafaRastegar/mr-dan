@@ -39,11 +39,13 @@ export function CounselorDashboardWrapper({
   filters,
   page,
   canManageStudents,
+  canGenerate,
 }: {
   dashboard: CounselorDashboardView;
   filters: TableFilters;
   page: number;
   canManageStudents: boolean;
+  canGenerate: boolean;
 }) {
   const router = useRouter();
   const [filterValues, setFilterValues] = useState<TableFilters>(filters);
@@ -148,6 +150,9 @@ export function CounselorDashboardWrapper({
       onAlertFiltersChange={setAlertFilters}
       onRefresh={() => startRefresh(() => router.refresh())}
       canManageStudents={canManageStudents}
+      reviewRequests={dashboard.reviewRequests}
+      batchRemaining={dashboard.batchRemaining}
+      canGenerate={canGenerate}
     />
   );
 }

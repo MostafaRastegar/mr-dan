@@ -1,4 +1,5 @@
 import type { SupervisionFilters } from "@/modules/advising/application/admin-dashboard";
+import type { Actor } from "@/modules/advising/application/planning-access";
 import { AppError } from "@/modules/advising/domain/errors";
 import { getContainer } from "@/server/container";
 
@@ -13,12 +14,14 @@ import {
  */
 export async function AdminDashboard({
   filters,
+  actor,
 }: {
   filters: SupervisionFilters;
+  actor: Actor;
 }) {
   try {
     const dashboard =
-      await getContainer().advising.admin.dashboard.execute(filters);
+      await getContainer().advising.admin.dashboard.execute(filters, actor);
     return <AdminDashboardWrapper dashboard={dashboard} filters={filters} />;
   } catch (error) {
     if (error instanceof AppError) return <AdminDashboardError />;

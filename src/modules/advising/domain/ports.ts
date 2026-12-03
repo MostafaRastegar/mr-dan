@@ -40,8 +40,13 @@ import type {
   Page,
   PhysicalProfile,
   PhysicalProfilePatch,
+  NewStudyPlanProposal,
+  PlanReviewRequest,
   ProfilePatch,
   ProfileView,
+  ReviewRequestStats,
+  ReviewRequestStatus,
+  StudyPlanProposal,
   Role,
   SchoolGradeRow,
   SchoolProgramEntry,
@@ -370,6 +375,8 @@ export interface StudyPlanRepositoryPort {
   upsertHeader(input: { studentId: string; counselorId: string; testsTarget: number }): Promise<StudyPlan>;
   upsertEntry(input: NewStudyPlanEntry): Promise<StudyPlanEntry>;
   deleteEntry(input: { studentId: string; entryId: string }): Promise<void>;
+  /** Apply step only: upsert header, delete+create entries, one transaction. */
+  replacePlanEntries(input: ReplacePlanInput): Promise<void>;
 }
 
 export interface StudentExamResultRepositoryPort {
@@ -507,6 +514,36 @@ export interface AdminMetricsPort {
   readSupervisionSnapshot(query: SupervisionQuery): Promise<SupervisionSnapshot>;
 }
 
+/** Who the review-request rows are scoped to; admin is read-only and global. */
+export type ReviewRequestScope =
+  | { kind: "student"; studentId: string }
+  | { kind: "counselor"; counselorId: string }
+  | { kind: "admin" };
+
+export interface ReviewRequestQuery {
+  scope: ReviewRequestScope;
+  status: ReviewRequestStatus | "all";
+  /** Optional per-student section on the counselor student page. */
+  studentId?: string;
+  page: number;
+  pageSize: number;
+}
+
+export interface ReviewRequestRepositoryPort {
+  create(input: { studentId: string; message: string }): Promise<PlanReviewRequest>;
+  findById(id: string): Promise<PlanReviewRequest | null>;
+  list(query: ReviewRequestQuery): Promise<Page<PlanReviewRequest>>;
+  /** `from` guards immutability: a concurrent move loses with ConflictError. */
+  transition(input: {
+    id: string;
+    from: ReviewRequestStatus;
+    to: ReviewRequestStatus;
+    response: string | null;
+    handledBy: string;
+  }): Promise<PlanReviewRequest>;
+  stats(scope: ReviewRequestScope): Promise<ReviewRequestStats>;
+}
+
 /** ترمیم grades: the student's goal type decides whether entry is offered. */
 export interface SchoolGradeRepositoryPort {
   getForStudent(
@@ -519,4 +556,29 @@ export interface SchoolGradeRepositoryPort {
     score: number;
     maxScore: number;
   }): Promise<SchoolGradeRow>;
+}
+
+/** ۵.۱۱: the model only ever completes one prompt; no tool use, no streaming. */
+export interface PlanModelPort {
+  /** `retryFeedback` is the system message appended after a parse rejection. */
+  complete(
+    prompt: string,
+    options?: { retryFeedback?: string },
+  ): Promise<string>;
+}
+
+export interface ProposalRepositoryPort {
+  create(input: NewStudyPlanProposal): Promise<StudyPlanProposal>;
+  listForStudent(studentId: string, take: number): Promise<StudyPlanProposal[]>;
+}
+
+/** The replace-in-one-transaction payload; tests assert it is the only writer. */
+export interface ReplacePlanInput {
+  studentId: string;
+  counselorId: string;
+  entries: readonly {
+    dayOfWeek: number;
+    subject: string;
+    minutes: number;
+  }[];
 }

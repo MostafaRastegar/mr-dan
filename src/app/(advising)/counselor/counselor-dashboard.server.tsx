@@ -13,11 +13,13 @@ export async function CounselorDashboard({
   filters,
   page,
   canManageStudents,
+  canGenerate,
 }: {
   actor: Actor;
   filters: TableFilters;
   page: number;
   canManageStudents: boolean;
+  canGenerate: boolean;
 }) {
   try {
     const dashboard = await getContainer().advising.counselorDashboard.execute({
@@ -29,6 +31,7 @@ export async function CounselorDashboard({
         filters={filters}
         page={page}
         canManageStudents={canManageStudents}
+        canGenerate={canGenerate}
       />
     );
   } catch (error) {

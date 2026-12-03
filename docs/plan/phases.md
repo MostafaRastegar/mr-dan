@@ -271,6 +271,18 @@ cd mr-rag && python -m scripts.eval_retrieval --mode dense
 
 **پلن:** [`.opencode/plans/admin-monitoring-dashboard.md`](../../.opencode/plans/admin-monitoring-dashboard.md)
 
+### فاز ۵.۱۱ — مشاور هوشمند و درخواست بازبینی
+
+- تولید دسته‌ای برنامهٔ هفتگی برای دانش‌آموزان واجد شرایط از داشبورد مشاور (`/counselor`): `generate → prompt → model → parse → apply` در یک تراکنش، سقف ۱۰ دانش‌آموز در هر کلیک و بسته‌های ۵تایی، جداسازی خطای هر دانش‌آموز و `{generated, failed, remaining}`؛ بدون scheduler و بدون job پس‌زمینه. دانش‌آموز دارای proposal `applied` دوباره انتخاب نمی‌شود.
+- پرامپت از اسنپ‌شات `docs/azmoon/prompt-v2.txt` با ده برچسب فارسی؛ داده‌های غایب «داده در دسترس نیست» می‌شوند و در `missingBlocks` فهرست می‌شوند؛ نبود آزمون هدف/بودجه با `ValidationError` فارسی رد می‌شود. پارسر فقط برچسب‌های کاتالوگ را می‌پذیرد.
+- `StudyPlanProposal` (applied/failed، خروجی خام، دلیل، `appliedAt`) به‌عنوان ردپای حسابرسی فقط‌افزودنی؛ تنها نویسندهٔ `StudyPlan*` مسیر apply است و خطای مدل/پارس هیچ سطر برنامه‌ای نمی‌نویسد.
+- درخواست بازبینی: ثبت توسط دانش‌آموز در `/schedule`، صف و رسیدگی مشاور در `/counselor/requests` با `open → in_review → resolved` (پاسخ الزامی، resolved تغییرناپذیر)، فقط‌خواندنی برای ادمین، و آمار باز/این‌هفتهٔ هفتهٔ ایران در هر دو داشبورد.
+- Migration افزودنی `StudyPlanProposal` + `PlanReviewRequest`؛ بدون کلید محیطی جدید (همان کلیدهای OpenRouter).
+
+**دروازه:** `pnpm typecheck && pnpm lint && pnpm test && pnpm build` سبز؛ تست‌های `test/advising/{prompt-mapper,proposal-parse,plan-model-adapter,ai-advisor,review-request}.test.ts` بدون شبکه/کلید سبز؛ `prisma migrate status` در sync؛ e2e «admin dashboard» سبز؛ `mro-doctor` و `secret-audit` سبز.
+
+**پلن:** [`.opencode/plans/ai-advisor.md`](../../.opencode/plans/ai-advisor.md)
+
 ### خارج از فاز ۵ (ثبت‌شده)
 
 - Telegram (bot/reminder/link code) — حذف کامل

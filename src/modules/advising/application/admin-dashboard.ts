@@ -14,6 +14,10 @@ import type {
   SupervisionSnapshot,
   SupervisionStatusFilter,
 } from "@/modules/advising/domain/ports";
+import type { ReviewRequestStats } from "@/modules/advising/domain/models";
+import { hasCapability } from "@/modules/advising/domain/capabilities";
+import type { Actor } from "@/modules/advising/application/planning-access";
+import type { ReviewStatsReader } from "@/modules/advising/application/review-request";
 
 export const FAILED_INGESTION_LIMIT = 5;
 
@@ -67,6 +71,8 @@ export type GetAdminDashboardOutput = {
   >;
   rag: AdminMetricsBlock<RagStatsOutput>;
   supervision: AdminMetricsBlock<SupervisionTableData>;
+  /** Null when unwired (backend stage injects the real stats reader). */
+  reviewRequests: AdminMetricsBlock<ReviewRequestStats> | null;
 };
 
 async function block<T>(read: () => Promise<T>): Promise<AdminMetricsBlock<T>> {
@@ -108,12 +114,14 @@ export class GetAdminDashboardUseCase {
   constructor(
     private readonly metrics: AdminMetricsPort,
     private readonly ragStats: RagStatsReader,
+    private readonly reviewStats?: ReviewStatsReader,
   ) {}
 
   async execute(
     filters: SupervisionFilters = DEFAULT_SUPERVISION_FILTERS,
+    actor?: Actor,
   ): Promise<GetAdminDashboardOutput> {
-    const [usersByRole, coverage, ingestion, rag, supervision] =
+    const [usersByRole, coverage, ingestion, rag, supervision, reviewRequests] =
       await Promise.all([
         block(() => this.metrics.countUsersByRole()),
         block(() => this.metrics.countStudentCoverage()),
@@ -139,7 +147,12 @@ export class GetAdminDashboardUseCase {
             counselors: sorted.slice(start, start + SUPERVISION_PAGE_SIZE),
           };
         }),
+        this.reviewStats &&
+        actor &&
+        hasCapability(actor.role, "supervise:read")
+          ? block(() => this.reviewStats!.execute({ actor }))
+          : null,
       ]);
-    return { usersByRole, coverage, ingestion, rag, supervision };
+    return { usersByRole, coverage, ingestion, rag, supervision, reviewRequests };
   }
 }
