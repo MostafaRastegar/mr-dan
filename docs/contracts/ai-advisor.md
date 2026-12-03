@@ -20,13 +20,20 @@ keeps the same ports and types.
   `ValidationError` (`no_target_exam`) before any model call.
   — verify: `pnpm exec vitest run test/advising/prompt-mapper.test.ts`
 - `parseProposedPlan(raw, subjects) → ProposedEntry[]` — pure JSON parser with a
-  zod schema: `{"sessions":[{"day","subject","minutes"}]}`. Subject must match a
-  catalog label or slug (normalized), day a Persian weekday, minutes an integer
-  in `[15, 600]`; Persian/Arabic-Indic digits are normalized before
-  `JSON.parse`. Duplicate `(day, subject)` collapses to the last, invalid rows
-  are dropped, and zero usable rows → `ValidationError`. Applied entries carry
-  `chapterIds: []` and `testsTarget: 0`; the plan-level `testsTarget` is
-  preserved.
+  zod schema:
+  `{"sessions":[{"day","subject","minutes","tests","topic?","pagesFrom?","pagesTo?","kind?"}],"dayTotals":[{"day","minutes","tests"}]}`.
+  Subject must match a catalog label or slug (normalized), day a Persian
+  weekday, minutes an integer in `[15, 600]`, `tests` a non-negative integer;
+  Persian/Arabic-Indic digits are normalized before `JSON.parse`. Duplicate
+  `(day, subject)` collapses to the last; invalid rows are dropped. The parser
+  then requires all seven Iran-week days (`برنامهٔ تولیدشده همهٔ روزهای هفته…`)
+  and exact per-day M9 sums against `dayTotals` (minutes and tests, with the
+  per-day Persian message); either failure is a `ValidationError` so the retry
+  loop re-prompts and no rows are written. `note` is composed as
+  `[kind — ]topic[, ص from–to]` with Persian digits; no parts → `null`. Applied
+  entries carry `testsTarget` from `tests`, that `note`, and `chapterIds: []`.
+  Unknown session fields are tolerated and stripped by zod; a numeric field that
+  is an empty/whitespace string is malformed, not `0`.
   — verify: `pnpm exec vitest run test/advising/proposal-parse.test.ts`
 - Retry: a `ValidationError` from the parser re-calls the model with an
   English+Persian validator message (system role), up to
@@ -40,13 +47,19 @@ keeps the same ports and types.
 `GenerateStudentPlanUseCase` runs `assertCounselorOfStudent` first (`plan:write`
 plus `counselorId === actor.id`), then generate → parse → apply.
 
-- Success: `replacePlanEntries` upserts the `StudyPlan` header and replaces every
-  `StudyPlanEntry` in one transaction; then an audit row `StudyPlanProposal`
-  with `status="applied"` and `appliedAt`.
-- Failure (model or parse): an audit row `status="failed"` with `rawOutput`,
-  `failureReason`, `missingBlocks`; zero `StudyPlan*` writes.
+- Success: `replacePlanEntries` upserts the `StudyPlan` header with
+  `testsTarget = Σ entry.testsTarget` (the weekly totals line reads the header)
+  and replaces every `StudyPlanEntry` in one transaction; each row carries the
+  parsed `testsTarget`, the composed Persian `note` and `chapterIds: []`; then an
+  audit row `StudyPlanProposal` with `status="applied"` and `appliedAt`.
+- Failure (model or parse, including an incomplete week or a dayTotals
+  mismatch): an audit row `status="failed"` with `rawOutput`, `failureReason`,
+  `missingBlocks`; zero `StudyPlan*` writes.
 - Regeneration appends a new audit row; existing rows are never mutated.
 - No other code path writes `StudyPlan`/`StudyPlanEntry`.
+- M7 (70–200 daily tests) is deliberately **not** enforced at apply time: block
+  [۹] school events can legitimately push a day under 70, so a hard bound would
+  reject valid plans; M7 stays in the prompt's self-check list.
 
 — verify: `pnpm exec vitest run test/advising/ai-advisor.test.ts -t "apply"` and `-t "no write"`
 

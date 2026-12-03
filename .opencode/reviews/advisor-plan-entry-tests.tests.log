@@ -1,0 +1,8 @@
+# 2026-12-03 implementer (deep) — ۵.۱۲ plan entry tests/topics
+# typecheck=0 lint=0 (pre-existing warnings only) test=0 (88 files/623 tests) build=0
+# prisma migrate status=0 (11 migrations, unchanged) architecture=0 (16)
+# focused: proposal-parse=15, ai-advisor=15, prompt-mapper=6
+# snapshot: regenerated once (-u), stable on plain rerun
+# writes: grep studyPlanEntry.create|update outside prisma-study-plan-repository = clean
+# 2026-12-03 fix round 1 (deep): HIGH-1 header testsTarget = entry sum; MEDIUM-1 source_files; LOW-1 README note phrasing; LOW-2 empty numeric strings; LOW-3 contract strip note; LOW-4 missing dayTotals -> MALFORMED
+# typecheck=0; focused 3 files/38 tests=0 (proposal-parse 17, ai-advisor 15, prompt-mapper 6); test=0 (88 files/625 tests); build=0

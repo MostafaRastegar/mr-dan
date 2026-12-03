@@ -580,5 +580,7 @@ export interface ReplacePlanInput {
     dayOfWeek: number;
     subject: string;
     minutes: number;
+    testsTarget: number;
+    note: string | null;
   }[];
 }

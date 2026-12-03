@@ -115,6 +115,10 @@ describe("prompt mapper", () => {
     expect(prompt).toContain("همیشه باید شامل یک شیء JSON کامل");
     expect(prompt).toContain('"sessions"');
     expect(prompt).toContain('"dayTotals"');
+    for (const field of ['"tests"', '"topic"', '"pagesFrom"', '"pagesTo"', '"kind"']) {
+      expect(prompt).toContain(field);
+    }
+    expect(prompt).toContain("هر یک از هفت روز شنبه تا جمعه دست‌کم یک جلسه");
   });
 
   it("block [۸] renders from the karname and is missing without it", async () => {

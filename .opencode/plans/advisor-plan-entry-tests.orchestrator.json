@@ -1,0 +1,111 @@
+{
+  "feature": "advisor-plan-entry-tests",
+  "phase": "done",
+  "effort": "full",
+  "plan": ".opencode/plans/advisor-plan-entry-tests.md",
+  "plan_sha256": "7baf18ebbd044abe9568f7a0f53ff75715c0bf11",
+  "review": ".opencode/reviews/advisor-plan-entry-tests.md",
+  "test_log": ".opencode/reviews/advisor-plan-entry-tests.tests.log",
+  "readme": {
+    "path": "README.md",
+    "state": "updated"
+  },
+  "changelog": {
+    "path": "CHANGELOG.md",
+    "state": "written"
+  },
+  "skills": [
+    "mr-dan-feature-workflow",
+    "mr-dan-architecture",
+    "mro-data-model",
+    "mr-dan-rag",
+    "mr-dan-persistence",
+    "mr-dan-testing-parity"
+  ],
+  "sessions": {
+    "architect": "ses_dc8d11f12ffejkAXc9IlZO6ras",
+    "implementer": "ses_dc53cce79ffejQuYZYaQiEUywU"
+  },
+  "acceptance": {
+    "total": 10,
+    "confirmed": 10,
+    "pending": 0,
+    "deferred": 0
+  },
+  "changed_files": [
+    "src/modules/advising/domain/models.ts",
+    "src/modules/advising/domain/ports.ts",
+    "src/modules/advising/application/proposal-parse.ts",
+    "src/modules/advising/application/prompt-template.ts",
+    "src/modules/advising/application/ai-advisor.ts",
+    "src/modules/advising/infrastructure/prisma-study-plan-repository.ts",
+    "src/server/container.ts",
+    "test/advising/proposal-parse.test.ts",
+    "test/advising/ai-advisor.test.ts",
+    "test/advising/prompt-mapper.test.ts",
+    "test/advising/__snapshots__/prompt-mapper.test.ts.snap",
+    "test/fakes/advisor-program.ts",
+    "docs/contracts/ai-advisor.md",
+    "docs/behaviors/ai-advisor.md",
+    "README.md"
+  ],
+  "test_exit_codes": [
+    {
+      "command": "pnpm typecheck",
+      "exit": 0
+    },
+    {
+      "command": "pnpm lint",
+      "exit": 0
+    },
+    {
+      "command": "pnpm test",
+      "exit": 0
+    },
+    {
+      "command": "pnpm build",
+      "exit": 0
+    },
+    {
+      "command": "prisma migrate status",
+      "exit": 0
+    },
+    {
+      "command": "architecture.test",
+      "exit": 0
+    },
+    {
+      "command": "mro-doctor",
+      "exit": 0
+    }
+  ],
+  "review_round": 2,
+  "severity_history": [
+    {
+      "round": 1,
+      "critical": 0,
+      "high": 1,
+      "medium": 1,
+      "low": 4
+    },
+    {
+      "round": 2,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    }
+  ],
+  "approvals": {
+    "plan": "2026-12-03T18:30:00Z",
+    "ui": null,
+    "manual_smoke": "2026-12-03T20:20:00Z",
+    "final": "2026-12-03T20:30:00Z"
+  },
+  "budget": {
+    "turns_per_phase": 20,
+    "review_rounds": 2
+  },
+  "log": ".opencode/plans/advisor-plan-entry-tests.log.jsonl",
+  "blockers": "none — feature complete: review signed off round 2 (C0/H0/M0/L0), 10/10 ACs incl. live demo, changelog written+verified, bootstrap refresh: zero stale facts, 1 lesson appended to mro-data-model Pitfalls; deferred: chapterIds binding, M7 advisory, topic display decision now moot (table already renders note)"
+}

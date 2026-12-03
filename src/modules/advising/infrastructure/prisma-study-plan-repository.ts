@@ -203,18 +203,24 @@ export class PrismaStudyPlanRepository implements StudyPlanRepositoryPort {
   }
 
   /**
-   * Apply step only (۵.۱۱). One transaction: ensure the header exists, keep its
-   * current `testsTarget`, then replace every entry with the parsed set.
+   * Apply step only (۵.۱۱/۵.۱۲). One transaction: ensure the header exists with
+   * `testsTarget` = the generation's entry sum (the weekly totals line reads the
+   * header), then replace every entry with the parsed set.
    */
   async replacePlanEntries(input: ReplacePlanInput): Promise<void> {
+    const testsTarget = input.entries.reduce(
+      (sum, entry) => sum + entry.testsTarget,
+      0,
+    );
     await this.client.$transaction(async (tx) => {
       await tx.studyPlan.upsert({
         where: { studentId: input.studentId },
         create: {
           studentId: input.studentId,
           counselorId: input.counselorId,
+          testsTarget,
         },
-        update: { counselorId: input.counselorId },
+        update: { counselorId: input.counselorId, testsTarget },
         select: { id: true },
       });
       await tx.studyPlanEntry.deleteMany({
@@ -227,9 +233,9 @@ export class PrismaStudyPlanRepository implements StudyPlanRepositoryPort {
             dayOfWeek: entry.dayOfWeek,
             subject: entry.subject,
             minutes: entry.minutes,
-            testsTarget: 0,
+            testsTarget: entry.testsTarget,
             chapterIds: [],
-            note: null,
+            note: entry.note,
           })),
         });
       }

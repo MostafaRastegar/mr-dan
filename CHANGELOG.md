@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-03 — advisor-plan-entry-tests (phase 5.11 amendment)
+
+### Added
+- AI-generated weekly plans now fill the per-row «هدف تست» column and store the topic/pages/kind note in the DB (`StudyPlanEntry.note`); the plan header carries the generation's test total, so the weekly totals line «هدف تست هفته» sums the rows correctly. `chapterIds` stays `[]` (deferred chapter binding).
+- Machine JSON contract extended: each session carries `tests` plus optional `topic`/`pagesFrom`/`pagesTo`/`kind`, and per-day `dayTotals` (minutes and tests) is mandatory. The parser composes the Persian `note` deterministically (`[kind — ]topic، ص from–to`) and normalizes Persian/Arabic digits.
+
+### Changed
+- Goal-aware hard rule M10 and the budget-block «نوع» column (بودجه | پایه) shipped the same day in commit `1555aa6`: termim takes foundation rows first, konkur follows M1 as-is, both splits dedicated sessions between foundation rows on weak karname chapters and budget rows.
+
+### Fixed
+- Apply-time validation rejects plans that do not cover all seven Iran week days, or whose per-day session sums disagree with `dayTotals` (minutes or tests). The model is re-prompted up to `LLM_RETRY_ATTEMPTS`; a final failure records a `failed` proposal with the exact Persian message and writes zero plan rows. This closes the live bug where a 1-day plan replaced a correct full week.
+
+### Evidence
+- Gate green: `pnpm typecheck` 0 · `pnpm lint` 0 · `pnpm test` 0 (88 files / 625 tests) · `pnpm build` 0 · `prisma migrate status` unchanged (11 migrations).
+- AC-10 live demo: real model generation returned 31 rows across 7 days, header sum 550 = Σ row tests, UI totals line «هدف تست هفته: ۵۵۰».
+- Review `.opencode/reviews/advisor-plan-entry-tests.md`: round 1 C0/H1/M1/L4 all fixed, round 2 sign-off 0/0/0/0.
+- Paths: plan `.opencode/plans/advisor-plan-entry-tests.md`, review `.opencode/reviews/advisor-plan-entry-tests.md`, test log `.opencode/reviews/advisor-plan-entry-tests.tests.log`, behavior doc `docs/behaviors/ai-advisor.md`, contract `docs/contracts/ai-advisor.md`.
+
 ## 2026-12-03 — ai-advisor (phase 5.11)
 
 ### Added

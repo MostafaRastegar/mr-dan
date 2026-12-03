@@ -87,3 +87,7 @@ metadata), relational data in PostgreSQL.
 - Schema changes: add a migration; never edit an applied one. Do not touch
   `prisma/schema.prisma` before the UI gate is approved.
 - Unknown behavior is a question for the human, not a guess.
+
+## Pitfalls
+
+- A header total that is the sum of child rows (`StudyPlan.testsTarget` = Σ `StudyPlanEntry.testsTarget`) must be written in the same transaction as the rows — `replacePlanEntries` (`prisma-study-plan-repository.ts:210`) originally upserted only `studentId`/`counselorId` while readers showed the stale header — a stored derivative is written by its writer at write time, never left for a reader to recompute.

@@ -98,8 +98,8 @@ function retryFeedbackFor(error: unknown): string {
   return [
     "Your previous reply was rejected by the plan validator; do not repeat it.",
     `Validator error: ${detail}`,
-    'Reply with the complete machine plan JSON only: {"sessions":[{"day":"شنبه","subject":"<catalog label>","minutes":90}]}. Days are Persian weekdays, minutes 15..600.',
-    "پاسخ قبلی معتبر نبود؛ فقط JSON کامل «برنامه ماشینی» را با برچسب دقیق درس از بلوک [۳] و دقیقهٔ ۱۵ تا ۶۰۰ دوباره تولید کن.",
+    'Reply with the complete machine plan JSON only: {"sessions":[{"day":"شنبه","subject":"<catalog label>","minutes":90,"tests":30,"topic":"<topic>","kind":"بودجه"}],"dayTotals":[{"day":"شنبه","minutes":90,"tests":30}]}. All seven days Saturday..Friday, one session or more per day, minutes 15..600; dayTotals must equal the per-day sums of the sessions (minutes and tests) exactly.',
+    "پاسخ قبلی معتبر نبود؛ فقط JSON کامل «برنامه ماشینی» را با برچسب دقیق درس از بلوک [۳]، دقیقهٔ ۱۵ تا ۶۰۰، تعداد تست هر جلسه و جمع دقیقه/تست هر روز (dayTotals) دوباره تولید کن؛ هر هفت روز شنبه تا جمعه باید جلسه داشته باشد.",
   ].join("\n");
 }
 

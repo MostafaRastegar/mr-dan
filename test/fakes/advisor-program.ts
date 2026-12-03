@@ -267,7 +267,10 @@ export class FakeStudyPlanRepository implements StudyPlanRepositoryPort {
     const plan = await this.upsertHeader({
       studentId: input.studentId,
       counselorId: input.counselorId,
-      testsTarget: this.plans.get(input.studentId)?.testsTarget ?? 300,
+      testsTarget: input.entries.reduce(
+        (sum, entry) => sum + entry.testsTarget,
+        0,
+      ),
     });
     plan.entries = input.entries.map((entry) => {
       this.sequence += 1;
@@ -277,9 +280,9 @@ export class FakeStudyPlanRepository implements StudyPlanRepositoryPort {
         dayOfWeek: entry.dayOfWeek,
         subject: entry.subject,
         minutes: entry.minutes,
-        testsTarget: 0,
+        testsTarget: entry.testsTarget,
         chapterIds: [],
-        note: null,
+        note: entry.note,
         createdAt: now(),
         updatedAt: now(),
       };

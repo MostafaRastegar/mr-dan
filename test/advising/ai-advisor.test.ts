@@ -15,6 +15,10 @@ import {
   GeneratePlansBatchUseCase,
   GenerateStudentPlanUseCase,
 } from "@/modules/advising/application/ai-advisor";
+import {
+  INCOMPLETE_WEEK_MESSAGE,
+  testsMismatchMessage,
+} from "@/modules/advising/application/proposal-parse";
 import { TransitionReviewRequestUseCase } from "@/modules/advising/application/review-request";
 import type { DayBudget } from "@/modules/advising/application/free-time";
 import type { Actor } from "@/modules/advising/application/planning-access";
@@ -68,13 +72,57 @@ const SUBJECTS: SubjectRow[] = [
   },
 ];
 
-const OUTPUT = JSON.stringify({
-  sessions: [
-    { day: "شنبه", subject: "زیست‌شناسی", minutes: 90 },
-    { day: "یکشنبه", subject: "ریاضی", minutes: 60 },
-  ],
-  dayTotals: [],
-});
+interface SessionRow {
+  day: string;
+  subject: string;
+  minutes: number;
+  tests: number;
+  topic?: string;
+  pagesFrom?: number;
+  pagesTo?: number;
+  kind?: "بودجه" | "پایه";
+}
+
+const WEEK_DAYS = [
+  "شنبه",
+  "یکشنبه",
+  "دوشنبه",
+  "سه‌شنبه",
+  "چهارشنبه",
+  "پنجشنبه",
+  "جمعه",
+] as const;
+
+/** One session per Iran-week day; the model's day totals are honest sums. */
+const WEEK: SessionRow[] = WEEK_DAYS.map((day, index) => ({
+  day,
+  subject: index % 2 === 0 ? "زیست‌شناسی" : "ریاضی",
+  minutes: index % 2 === 0 ? 90 : 60,
+  tests: index % 2 === 0 ? 30 : 20,
+  topic: index === 0 ? "مشتق" : undefined,
+  pagesFrom: index === 0 ? 105 : undefined,
+  pagesTo: index === 0 ? 112 : undefined,
+  kind: index === 0 ? ("بودجه" as const) : undefined,
+}));
+
+function totalsFor(sessions: readonly SessionRow[]) {
+  return WEEK_DAYS.map((day) => ({
+    day,
+    minutes: sessions
+      .filter((session) => session.day === day)
+      .reduce((sum, session) => sum + session.minutes, 0),
+    tests: sessions
+      .filter((session) => session.day === day)
+      .reduce((sum, session) => sum + session.tests, 0),
+  }));
+}
+
+function weekOutput(sessions: readonly SessionRow[] = WEEK): string {
+  return JSON.stringify({ sessions, dayTotals: totalsFor(sessions) });
+}
+
+const OUTPUT = weekOutput();
+const EMPTY_PLAN = JSON.stringify({ sessions: [], dayTotals: [] });
 
 const EXAM_CONTEXT: ExamContext = {
   examId: "exam-1",
@@ -212,7 +260,7 @@ describe("advisor apply path", () => {
 
     expect(replace).toHaveBeenCalledTimes(1);
     expect(result.status).toBe("applied");
-    expect(result.entries).toHaveLength(2);
+    expect(result.entries).toHaveLength(7);
 
     const plan = await h.plans.findForStudent("s1");
     expect(
@@ -220,13 +268,22 @@ describe("advisor apply path", () => {
         dayOfWeek: entry.dayOfWeek,
         subject: entry.subject,
         minutes: entry.minutes,
+        testsTarget: entry.testsTarget,
+        note: entry.note,
       })),
     ).toEqual(result.entries);
     expect(
       plan?.entries.every(
-        (entry) => entry.testsTarget === 0 && entry.chapterIds.length === 0,
+        (entry) => entry.testsTarget > 0 && entry.chapterIds.length === 0,
       ),
     ).toBe(true);
+    expect(plan?.entries[0].note).toBe("بودجه — مشتق، ص ۱۰۵–۱۱۲");
+    const entryTests = result.entries.reduce(
+      (sum, entry) => sum + entry.testsTarget,
+      0,
+    );
+    expect(entryTests).toBeGreaterThan(0);
+    expect(plan?.testsTarget).toBe(entryTests);
 
     expect(h.proposals.rows).toHaveLength(1);
     expect(h.proposals.rows[0]).toMatchObject({
@@ -240,7 +297,10 @@ describe("advisor apply path", () => {
 
   it("apply: regeneration appends a new audit row and leaves the old one intact", async () => {
     const h = await setup();
-    const outputs = [OUTPUT, OUTPUT.replace('"minutes":90', '"minutes":100')];
+    const changed = WEEK.map((row, index) =>
+      index === 0 ? { ...row, minutes: 100 } : row,
+    );
+    const outputs = [OUTPUT, weekOutput(changed)];
     const model: PlanModelPort = {
       complete: async () => outputs.shift() ?? "",
     };
@@ -293,9 +353,7 @@ describe("advisor failure path", () => {
   it("no write: an unparseable completion records failed and writes zero plan rows", async () => {
     const h = await setup();
     const replace = vi.spyOn(h.plans, "replacePlanEntries");
-    const generate = h.makeGenerate(
-      new FakePlanModel({ output: '{"sessions": []}' }),
-    );
+    const generate = h.makeGenerate(new FakePlanModel({ output: EMPTY_PLAN }));
 
     await expect(
       generate.execute({ actor: counselor, studentId: "s1" }),
@@ -307,12 +365,77 @@ describe("advisor failure path", () => {
     expect(h.proposals.rows[0].failureReason).toContain("جلسهٔ معتبر");
   });
 
+  it("no write: an incomplete week fails and leaves plan rows untouched", async () => {
+    const h = await setup();
+    await h.plans.upsertHeader({
+      studentId: "s1",
+      counselorId: "c1",
+      testsTarget: 300,
+    });
+    const before = await h.plans.findForStudent("s1");
+    const replace = vi.spyOn(h.plans, "replacePlanEntries");
+    const sixDays = WEEK.filter((row) => row.day !== "جمعه");
+    const generate = h.makeGenerate(
+      new FakePlanModel({ output: weekOutput(sixDays) }),
+    );
+
+    await expect(
+      generate.execute({ actor: counselor, studentId: "s1" }),
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    expect(replace).not.toHaveBeenCalled();
+    expect((await h.plans.findForStudent("s1"))?.entries).toEqual(
+      before?.entries,
+    );
+    expect(h.proposals.rows).toHaveLength(1);
+    expect(h.proposals.rows[0]).toMatchObject({
+      status: "failed",
+      appliedAt: null,
+    });
+    expect(h.proposals.rows[0].failureReason).toBe(INCOMPLETE_WEEK_MESSAGE);
+  });
+
+  it("no write: a dayTotals mismatch exhausts retries and writes zero plan rows", async () => {
+    const h = await setup();
+    const attempts = Math.max(1, env.LLM_RETRY_ATTEMPTS);
+    const replace = vi.spyOn(h.plans, "replacePlanEntries");
+    const mismatch = JSON.stringify({
+      sessions: WEEK,
+      dayTotals: totalsFor(WEEK).map((total) =>
+        total.day === "دوشنبه" ? { ...total, tests: total.tests + 5 } : total,
+      ),
+    });
+    let calls = 0;
+    const model: PlanModelPort = {
+      complete: async () => {
+        calls += 1;
+        return mismatch;
+      },
+    };
+
+    await expect(
+      h.makeGenerate(model).execute({ actor: counselor, studentId: "s1" }),
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    expect(calls).toBe(attempts);
+    expect(replace).not.toHaveBeenCalled();
+    expect(await h.plans.findForStudent("s1")).toBeNull();
+    expect(h.proposals.rows).toHaveLength(1);
+    expect(h.proposals.rows[0]).toMatchObject({
+      status: "failed",
+      appliedAt: null,
+    });
+    expect(h.proposals.rows[0].failureReason).toBe(
+      testsMismatchMessage("دوشنبه"),
+    );
+  });
+
   it("retry: a validation rejection is re-prompted with feedback and can succeed", async () => {
     const h = await setup();
     const warn = vi.spyOn(logger, "warn");
     const warnCalls = () =>
       warn.mock.calls as unknown as Array<[Record<string, unknown>, string]>;
-    const outputs = ['{"sessions": []}', OUTPUT];
+    const outputs = [EMPTY_PLAN, OUTPUT];
     const feedbacks: Array<string | undefined> = [];
     const model: PlanModelPort = {
       complete: async (_prompt, options) => {
@@ -325,11 +448,13 @@ describe("advisor failure path", () => {
       .makeGenerate(model)
       .execute({ actor: counselor, studentId: "s1" });
 
-    expect(result.entries).toHaveLength(2);
+    expect(result.entries).toHaveLength(7);
     expect(feedbacks).toHaveLength(2);
     expect(feedbacks[0]).toBeUndefined();
     expect(feedbacks[1]).toContain("Validator error");
     expect(feedbacks[1]).toContain("JSON");
+    expect(feedbacks[1]).toContain("tests");
+    expect(feedbacks[1]).toContain("dayTotals");
 
     const retry = warnCalls().find(
       ([, msg]) => msg === "plan generation retry",
@@ -350,7 +475,7 @@ describe("advisor failure path", () => {
     const model: PlanModelPort = {
       complete: async (_prompt, options) => {
         calls.push(options?.retryFeedback);
-        return '{"sessions": []}';
+        return EMPTY_PLAN;
       },
     };
 
@@ -546,7 +671,7 @@ describe("advisor observability", () => {
       counselorId: "c1",
       durationMs: expect.any(Number),
       proposalId: expect.any(String),
-      entryCount: 2,
+      entryCount: 7,
     });
 
     await expect(

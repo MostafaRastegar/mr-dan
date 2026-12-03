@@ -776,8 +776,20 @@ function buildReviewMock(): ReviewMock {
         return {
           status: "applied" as const,
           entries: [
-            { dayOfWeek: 0, subject: "zist", minutes: 90 },
-            { dayOfWeek: 1, subject: "riazi", minutes: 60 },
+            {
+              dayOfWeek: 0,
+              subject: "zist",
+              minutes: 90,
+              testsTarget: 30,
+              note: "بودجه — فصل ۳، ص ۴۰–۵۵",
+            },
+            {
+              dayOfWeek: 1,
+              subject: "riazi",
+              minutes: 60,
+              testsTarget: 20,
+              note: "پایه — مشتق، ص ۱۰۵–۱۱۲",
+            },
           ],
           proposalId: `mock-${input.studentId}`,
           missingBlocks: [],

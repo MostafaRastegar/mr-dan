@@ -686,4 +686,8 @@ export interface ProposedEntry {
   /** Catalog slug, never a free-form label. */
   subject: string;
   minutes: number;
+  /** Per-session test target the model planned; 0 when it planned none. */
+  testsTarget: number;
+  /** Persian topic note (`kind — topic، ص صفحات`); null when nothing recorded. */
+  note: string | null;
 }
