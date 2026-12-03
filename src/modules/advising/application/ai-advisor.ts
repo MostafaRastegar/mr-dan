@@ -326,6 +326,7 @@ export class GenerateStudentPlanUseCase {
         grade: owner.grade,
         fieldOfStudy: owner.fieldOfStudy,
         schoolName: owner.schoolName,
+        goalType: owner.goalType,
         lastTaraz: latest?.taraz ?? null,
       },
       targetExam: exam,

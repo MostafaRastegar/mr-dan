@@ -8,9 +8,10 @@
  */
 
 import { ValidationError } from "@/modules/advising/domain/errors";
-import type {
-  ExamBudgetKind,
-  ExamBudgetStatus,
+import {
+  goalLabel,
+  type ExamBudgetKind,
+  type ExamBudgetStatus,
 } from "@/modules/advising/domain/models";
 import { ChatPromptTemplate } from "@langchain/core/prompts";
 
@@ -38,6 +39,7 @@ export interface AdvisorContext {
     grade: string | null;
     fieldOfStudy: string | null;
     schoolName: string | null;
+    goalType: string | null;
     lastTaraz: number | null;
   };
   targetExam: {
@@ -114,6 +116,7 @@ function profileBlock(ctx: AdvisorContext): string {
   return [
     `- پایه: ${grade}`,
     `- رشته: ${field}`,
+    `- هدف: ${goalLabel(p.goalType)}`,
     `- مدرسه: ${p.schoolName ?? MISSING_BLOCK_TEXT}`,
     `- تراز آخرین آزمون: ${p.lastTaraz === null ? MISSING_BLOCK_TEXT : fa(p.lastTaraz)}`,
   ].join("\n");
@@ -127,14 +130,19 @@ function examBlock(exam: NonNullable<AdvisorContext["targetExam"]>): string {
   ].join("\n");
 }
 
+const KIND_LABELS: Record<string, string | undefined> = {
+  budget: "بودجه",
+  foundation: "پایه",
+};
+
 function budgetBlock(lines: readonly AdvisorBudgetLine[]): string {
-  const head = "| درس | مبحث | صفحات | جلد | وضعیت |";
-  const rule = "|---|---|---|---|---|";
+  const head = "| درس | مبحث | صفحات | جلد | نوع | وضعیت |";
+  const rule = "|---|---|---|---|---|---|";
   const rows = lines.map((line) => {
     const status = line.status === "confirmed" ? "تأییدشده" : "نیازمند بازبینی";
     return `| ${line.subjectLabel} | ${line.topic ?? "—"} | ${pagesLabel(line)} | ${
       line.volume === null ? "—" : fa(line.volume)
-    } | ${status} |`;
+    } | ${KIND_LABELS[line.kind] ?? "—"} | ${status} |`;
   });
   return [head, rule, ...rows].join("\n");
 }

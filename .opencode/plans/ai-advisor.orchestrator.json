@@ -1,6 +1,6 @@
 {
   "feature": "ai-advisor",
-  "phase": "done-pending-approval",
+  "phase": "done",
   "effort": "full",
   "plan": ".opencode/plans/ai-advisor.md",
   "plan_sha256": "cc4e32fedf0eb4f10e030a157bf90601ba2ee93d",
@@ -12,7 +12,7 @@
   },
   "changelog": {
     "path": "CHANGELOG.md",
-    "state": "pending"
+    "state": "written"
   },
   "skills": [
     "mr-dan-architecture",
@@ -54,14 +54,14 @@
     "plan": "2026-12-03T08:00:00Z",
     "ui": "2026-12-03T10:30:00Z",
     "manual_smoke": null,
-    "final": null
+    "final": "2026-12-03T17:30:00Z"
   },
   "budget": {
     "turns_per_phase": 20,
     "review_rounds": 2
   },
   "log": ".opencode/plans/ai-advisor.log.jsonl",
-  "blockers": "AC-16 real smoke EXECUTED post-DNS-fix: ref-student generation -> proposal 12ddd014 status applied (rawOutput 1578 chars JSON), 25 plan entries written in one transaction, minutes/day 150 school days + 300 Thu/Fri (within 170/320/400 caps), missing blocks honest [۵][۷]; failed audit rows from the 403 window intact; root cause of 403s = DNS (human fixed) not content/size; optional hardening: transport-retry amplification (4x3=12 calls/click worst case)",
+  "blockers": "none — committed 2bf757a on feat/change-structure (97 files, not pushed); changelog written+verified; bootstrap refresh: zero stale facts; lessons: 1 rule in mr-dan-architecture Pitfalls (server.tsx container self-wiring -> *.read.ts idiom); deferred: transport-retry amplification hardening (human did not pick it), 15 pre-existing stale behavior docs (debt), blocks 5/7 data sources (future features)",
   "decisions": {
     "provider": "OpenRouter via src/shared/env.ts pattern, key in .env (never committed)",
     "model": "nvidia/nemotron-3-ultra-550b-a55b:free (same as chat)",

@@ -33,6 +33,10 @@ the adapter's own retry.
 
 Block [۸] «سرعت تست‌زنی» is derived from the latest karname (answered = total −
 blank, plus the recorded percent) and renders only when karname rows exist.
+The budget block [۳] carries a «نوع» column (بودجه | پایه) and hard rule M10
+makes the profile goal operative: ترمیم takes foundation rows first, کنکور uses
+M1 as-is, and «هر دو» splits dedicated sessions between foundation rows on weak
+karname chapters [۴] and budget rows.
 Blocks [۵] and [۷] stay declared-missing. `scripts/seed-advising.ts` seeds a
 `ref-student` with a target exam (13 budget rows, 9 weights), a 9-subject
 karname, a full free-time week and a target exam inside the week, so every

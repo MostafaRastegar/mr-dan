@@ -94,6 +94,10 @@ export class OpenRouterPlanModel implements PlanModelPort {
             messages,
             temperature: 0,
             max_tokens: this.maxTokens,
+            // Reasoning models would burn the whole completion budget on hidden
+            // reasoning and return empty content; the prompt already asks for
+            // the JSON plan directly. Non-reasoning models ignore this flag.
+            reasoning: { enabled: false },
             stream: false,
           }),
           signal: controller.signal,

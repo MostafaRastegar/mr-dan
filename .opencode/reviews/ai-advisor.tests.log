@@ -30,3 +30,6 @@
 # openrouter-plan-model.ts, shared/env.ts, scripts/seed-advising.ts, AGENTS.md,
 # mro-project-stack skill, tests (prompt-mapper, proposal-parse, ai-advisor, plan-model-adapter, seed),
 # docs/contracts/ai-advisor.md, docs/behaviors/ai-advisor.md
+# 2026-12-03 reasoning fix (deepseek-v4.1-flash): body now sends reasoning={"enabled":false} — reasoning models no longer spend max_tokens on hidden reasoning; typecheck=0, plan-model-adapter=0 (6 tests)
+# 2026-12-03 goal line: profile block now renders "- هدف: <goalLabel(goalType)>" (AdvisorContext.profile.goalType threaded from UserAccount.goalType); snapshot regenerated once, stable on rerun; typecheck=0, prompt-mapper=0 (6 tests)
+# 2026-12-03 goal rule: budget block [۳] gains «نوع» column (بودجه|پایه) and template gains hard rule M10 (termim=foundation-first, konkur=M1, both=split vs weak karname [۴]); snapshot regenerated once and stable; typecheck=0, prompt-mapper=0 (6), test:unit=0 (66 files/479)

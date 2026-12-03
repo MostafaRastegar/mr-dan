@@ -22,6 +22,7 @@ const CONTEXT: AdvisorContext = {
     grade: "دوازدهم",
     fieldOfStudy: "علوم تجربی",
     schoolName: "دبیرستان البرز",
+    goalType: "konkur",
     lastTaraz: 6280,
   },
   targetExam: {

@@ -56,6 +56,7 @@ describe("plan model adapter", () => {
 
     expect(captured).toMatchObject({
       max_tokens: env.LLM_MAX_TOKENS,
+      reasoning: { enabled: false },
       messages: [
         { role: "system", content: "validator says no" },
         { role: "user", content: "prompt" },
