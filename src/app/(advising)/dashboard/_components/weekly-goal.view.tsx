@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Button, InputNumber, Progress } from "antd";
+import { Button, Card, Empty, InputNumber, Progress } from "antd";
 import { IconTargetArrow } from "@tabler/icons-react";
 import type { DashboardGoal } from "@/modules/advising/application/dashboard";
 import { labelOf } from "@/modules/advising/domain/catalog";
@@ -35,7 +35,7 @@ function SubjectTestsRow({
 }): ReactNode {
   const [value, setValue] = useState<number | null>(count);
   return (
-    <li className="flex items-center justify-between gap-2 rounded border border-slate-200 p-2">
+    <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline p-2">
       <span className="min-w-0 text-sm">
         {label}
         <span className="mr-1 text-xs text-slate-500">
@@ -73,25 +73,22 @@ export function WeeklyGoalView(props: WeeklyGoalViewProps): ReactNode {
   const testsPercent = goal ? percentOf(testsDone, goal.testsTarget) : 0;
 
   return (
-    <section
-      className="rounded-xl border border-slate-200 bg-white p-5"
-      data-testid={TEST_IDS.DASHBOARD.CARD("goal")}
-    >
-      <div className="mb-3 flex items-center gap-2">
-        <span className="flex size-8 items-center justify-center rounded-lg bg-teal-50 text-teal-700" aria-hidden="true">
+    <Card data-testid={TEST_IDS.DASHBOARD.CARD("goal")}>
+      <div className="mb-4 flex items-center gap-2">
+        <span className="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700" aria-hidden="true">
           <IconTargetArrow size={18} stroke={1.8} />
         </span>
-        <h2 className="text-lg font-semibold">هدف هفته</h2>
+        <h2 className="text-lg font-semibold text-ink">هدف هفته</h2>
       </div>
 
       {!goal ? (
-        <p className="mb-4 text-sm text-slate-500">{needLabel}</p>
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={needLabel} />
       ) : (
         <>
           <div className="mb-4">
-            <div className="flex justify-between text-sm mb-1">
+            <div className="mb-1 flex justify-between text-sm">
               <span className="text-slate-500">ساعت مطالعه</span>
-              <span className="text-slate-900">
+              <span className="text-ink">
                 {formatNumber(studiedMinutes)} / {formatNumber(goal.studyMinutesTarget)} دقیقه
               </span>
             </div>
@@ -102,9 +99,9 @@ export function WeeklyGoalView(props: WeeklyGoalViewProps): ReactNode {
           </div>
 
           <div className="mb-4">
-            <div className="flex justify-between text-sm mb-1">
+            <div className="mb-1 flex justify-between text-sm">
               <span className="text-slate-500">تست‌ها</span>
-              <span className="text-slate-900">
+              <span className="text-ink">
                 {formatNumber(testsDone)} / {formatNumber(goal.testsTarget)}
               </span>
             </div>
@@ -132,6 +129,6 @@ export function WeeklyGoalView(props: WeeklyGoalViewProps): ReactNode {
           </ul>
         </>
       )}
-    </section>
+    </Card>
   );
 }

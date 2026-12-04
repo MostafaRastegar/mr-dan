@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Collapse, Tag } from "antd";
+import { Card, Collapse, Tag } from "antd";
+import Title from "antd/es/typography/Title";
 
 import type { SubjectRow } from "@/modules/advising/domain/models";
 import { labelOf, subjectOptions } from "@/modules/advising/domain/catalog";
@@ -49,12 +50,12 @@ export function CounselorStudentView(props: CounselorStudentViewProps): ReactNod
 
   return (
     <div className="flex flex-col gap-6" data-testid={TEST_IDS.COUNSELOR_PLAN.PAGE}>
-      <section
-        className="rounded-xl border border-slate-200 bg-white p-6"
-        data-testid={TEST_IDS.COUNSELOR_PLAN.HEADER}
-      >
+      <div data-testid={TEST_IDS.COUNSELOR_PLAN.HEADER}>
+      <Card className="rounded-2xl">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold">{view.student.fullName}</h1>
+          <Title level={3} className="!mb-0">
+            {view.student.fullName}
+          </Title>
           <div className="flex flex-wrap items-center gap-2">
             {snapshot ? (
               <Tag data-testid={TEST_IDS.SNAPSHOT.GOAL}>
@@ -71,14 +72,15 @@ export function CounselorStudentView(props: CounselorStudentViewProps): ReactNod
         <p className="text-sm text-slate-500" dir="ltr">
           دانش‌آموز · برنامهٔ مطالعه
         </p>
-      </section>
+      </Card>
+      </div>
 
       {supervision ? (
         <SupervisionSectionsView supervision={supervision} labels={labels} />
       ) : null}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="mb-3 text-lg font-semibold">برنامهٔ مدرسه</h2>
+      <Card className="rounded-2xl">
+        <h2 className="mb-3 text-lg font-semibold text-ink">برنامهٔ مدرسه</h2>
         <SchoolProgramAccordionView
           entries={view.schoolProgram.map((entry) => ({
             id: entry.id,
@@ -87,7 +89,7 @@ export function CounselorStudentView(props: CounselorStudentViewProps): ReactNod
             minutes: entry.minutes,
           }))}
         />
-      </section>
+      </Card>
 
       <SubjectProgressView
         entries={view.rows.map((row) => ({
@@ -102,11 +104,9 @@ export function CounselorStudentView(props: CounselorStudentViewProps): ReactNod
         testsDone={view.totals.testsDone}
       />
 
-      <section
-        className="rounded-xl border border-slate-200 bg-white p-5"
-        data-testid={TEST_IDS.COUNSELOR_PLAN.PLAN_EDITOR}
-      >
-        <h2 className="mb-3 text-lg font-semibold">برنامهٔ مطالعهٔ دانش‌آموز</h2>
+      <div data-testid={TEST_IDS.COUNSELOR_PLAN.PLAN_EDITOR}>
+      <Card className="rounded-2xl">
+        <h2 className="mb-3 text-lg font-semibold text-ink">برنامهٔ مطالعهٔ دانش‌آموز</h2>
 
         {canWrite ? (
           <>
@@ -139,11 +139,13 @@ export function CounselorStudentView(props: CounselorStudentViewProps): ReactNod
           labels={labels}
           canWrite={canWrite}
         />
-      </section>
+      </Card>
+      </div>
 
       <StudentReviewRequestsView data={reviewRequests} />
 
       {snapshot ? (
+        <Card className="rounded-2xl">
         <Collapse
           defaultActiveKey={["weekly", "exams", "grades"]}
           items={[
@@ -174,6 +176,7 @@ export function CounselorStudentView(props: CounselorStudentViewProps): ReactNod
             },
           ]}
         />
+        </Card>
       ) : null}
     </div>
   );

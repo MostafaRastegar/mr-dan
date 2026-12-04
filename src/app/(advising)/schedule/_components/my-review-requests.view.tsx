@@ -1,4 +1,4 @@
-import { Empty, Tag } from "antd";
+import { Alert, Empty, Tag } from "antd";
 import type { ReactNode } from "react";
 
 import {
@@ -38,17 +38,17 @@ export function MyReviewRequestsView({
     <section
       aria-label="درخواست‌های بازبینی من"
       data-testid={TEST_IDS.REVIEW_REQUESTS.SECTION}
-      className="rounded-xl border border-slate-200 bg-white p-5"
+      className="rounded-2xl border border-hairline bg-white p-5"
     >
       <h2 className="m-0 mb-3 text-lg font-semibold">درخواست‌های بازبینی من</h2>
       {data.readFailed ? (
-        <p
-          role="alert"
-          data-testid={TEST_IDS.REVIEW_REQUESTS.ERROR}
-          className="m-0 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900"
-        >
-          خواندن درخواست‌ها ناموفق بود. صفحه را دوباره باز کنید.
-        </p>
+        <div data-testid={TEST_IDS.REVIEW_REQUESTS.ERROR}>
+          <Alert
+            type="error"
+            showIcon
+            message="خواندن درخواست‌ها ناموفق بود. صفحه را دوباره باز کنید."
+          />
+        </div>
       ) : data.requests.length === 0 ? (
         <div data-testid={TEST_IDS.REVIEW_REQUESTS.EMPTY}>
           <Empty description="هنوز درخواست بازبینی نفرستاده‌اید" />
@@ -62,7 +62,7 @@ export function MyReviewRequestsView({
             <li
               key={request.id}
               data-testid={TEST_IDS.REVIEW_REQUESTS.ROW(request.id)}
-              className="rounded-lg border border-slate-100 bg-slate-50 p-3"
+              className="rounded-2xl border border-hairline bg-cream p-3"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <Tag

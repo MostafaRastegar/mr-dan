@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button } from "antd";
+import { Button, Card } from "antd";
 import { IconApple } from "@tabler/icons-react";
 import Link from "next/link";
 import type { MealPlanRecord } from "@/modules/advising/domain/models";
@@ -24,27 +24,24 @@ export function NutritionWidgetView(props: NutritionWidgetViewProps): ReactNode 
 
   if (!hasPhysicalProfile || !targetCalories) {
     return (
-      <section
-        className="rounded-xl border border-slate-200 bg-white p-5"
-        data-testid={TEST_IDS.DASHBOARD.CARD("calorie")}
-      >
-        <div className="mb-3 flex items-center gap-2">
-        <span className="flex size-8 items-center justify-center rounded-lg bg-teal-50 text-teal-700" aria-hidden="true">
-          <IconApple size={18} stroke={1.8} />
-        </span>
-        <h2 className="text-lg font-semibold">کالوری امروز</h2>
-      </div>
+      <Card data-testid={TEST_IDS.DASHBOARD.CARD("calorie")}>
+        <div className="mb-4 flex items-center gap-2">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700" aria-hidden="true">
+            <IconApple size={18} stroke={1.8} />
+          </span>
+          <h2 className="text-lg font-semibold text-ink">کالوری امروز</h2>
+        </div>
         <p className="mb-3 text-sm text-slate-500">
           اطلاعات فیزیکی را در تنظیمات تغذیه کامل کنید
         </p>
         <Link
           href="/nutrition"
-          className="inline-flex items-center gap-1 text-teal-600 hover:underline"
+          className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline"
           data-testid={TEST_IDS.DASHBOARD.CALORIE_SETTINGS_LINK}
         >
           تکمیل پروفایل تغذیه
         </Link>
-      </section>
+      </Card>
     );
   }
 
@@ -55,45 +52,42 @@ export function NutritionWidgetView(props: NutritionWidgetViewProps): ReactNode 
   const percent = Math.min(100, Math.round((eatenCalories / targetCalories) * 100));
 
   return (
-    <section
-      className="rounded-xl border border-slate-200 bg-white p-5"
-      data-testid={TEST_IDS.DASHBOARD.CARD("calorie")}
-    >
-      <div className="mb-3 flex items-center gap-2">
-        <span className="flex size-8 items-center justify-center rounded-lg bg-teal-50 text-teal-700" aria-hidden="true">
+    <Card data-testid={TEST_IDS.DASHBOARD.CARD("calorie")}>
+      <div className="mb-4 flex items-center gap-2">
+        <span className="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700" aria-hidden="true">
           <IconApple size={18} stroke={1.8} />
         </span>
-        <h2 className="text-lg font-semibold">کالوری امروز</h2>
+        <h2 className="text-lg font-semibold text-ink">کالوری امروز</h2>
       </div>
       <div className="mb-3 flex items-baseline gap-1">
-        <span className="text-lg font-bold text-slate-900">
+        <span className="text-lg font-bold text-ink">
           {formatNumber(eatenCalories)}
         </span>
         <span className="text-xs text-slate-500">
           /{formatNumber(targetCalories)} کالوری
         </span>
       </div>
-      <ul className="flex flex-col gap-2 mb-4">
+      <ul className="mb-4 flex flex-col gap-2">
         {mealDistribution(targetCalories).map((item) => {
           const eaten = mealEaten(item.slot, eatenSlots);
           return (
             <li
               key={item.slot}
-              className="flex items-center justify-between gap-2 rounded border border-slate-200 p-2"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline p-2"
             >
               <span className="text-sm">
                 {item.label} — {formatNumber(item.calories)} کالوری
               </span>
               <Button
                 size="small"
+                type={eaten ? "primary" : "default"}
                 onClick={() => onToggleMeal(item.slot)}
-                className={eaten ? "bg-teal-600 text-white" : "bg-white text-slate-700 border border-slate-300"}
                 data-testid={TEST_IDS.DASHBOARD.MEAL_TOGGLE(item.slot)}
               >
                 {eaten ? "بسته شد" : "بخورم"}
               </Button>
               <span
-                className={`text-xs font-medium ${eaten ? "text-teal-700" : "text-slate-400"}`}
+                className={`text-xs font-medium ${eaten ? "text-brand-700" : "text-slate-400"}`}
                 data-testid={TEST_IDS.DASHBOARD.MEAL_EATEN(item.slot)}
               >
                 {eaten ? "خورده" : " "}
@@ -105,6 +99,6 @@ export function NutritionWidgetView(props: NutritionWidgetViewProps): ReactNode 
       <div className="text-xs text-slate-500">
         مصرف شده: {formatNumber(percent)}٪
       </div>
-    </section>
+    </Card>
   );
 }

@@ -1,24 +1,17 @@
 import { SampleDayCard } from "./_components/sample-day-card";
+import { HomeHero } from "./_components/home-hero";
 import { HomeActions } from "./_components/home-actions";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-6 py-12">
-      <p className="text-lg font-bold" translate="no">
-        mr-dan<span className="text-teal-600">.</span>
-      </p>
-
-      <h1 className="mt-6 text-3xl font-bold text-balance">
-        برنامهٔ امروزت، همین‌جا.
-      </h1>
-      <p className="mt-3 text-sm leading-6 text-slate-600">
-        تکلیف‌ها، برنامهٔ مطالعه، وقت آزاد و تغذیه — بدون دفتر و
-        یادداشت‌های پراکنده.
-      </p>
-
-      <SampleDayCard />
-
-      <HomeActions />
+    <main className="min-h-dvh bg-cream">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 md:gap-8 md:py-12">
+        <div className="grid gap-6 lg:grid-cols-[1.05fr_1fr] lg:items-stretch">
+          <HomeHero />
+          <SampleDayCard />
+        </div>
+        <HomeActions />
+      </div>
     </main>
   );
 }

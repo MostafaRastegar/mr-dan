@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Empty } from "antd";
+import { Card, Empty } from "antd";
 
 import { ResponsiveTable } from "@/app/_components/responsive-table";
 import { TEST_IDS } from "@/constants/test-ids";
@@ -23,11 +23,8 @@ export function ExamResultsTable(props: {
   results: readonly ExamResultSummary[];
 }): ReactNode {
   return (
-    <section
-      className="rounded-xl border border-slate-200 bg-white p-5"
-      data-testid={TEST_IDS.EXAMS.RESULTS}
-    >
-      <h2 className="mb-3 text-lg font-semibold">کارنامه‌های ثبت‌شده</h2>
+    <Card data-testid={TEST_IDS.EXAMS.RESULTS} className="rounded-2xl">
+      <h2 className="mb-3 text-lg font-semibold text-ink">کارنامه‌های ثبت‌شده</h2>
 
       {props.results.length === 0 ? (
         <div data-testid={TEST_IDS.EXAMS.RESULTS_EMPTY}>
@@ -76,7 +73,7 @@ export function ExamResultsTable(props: {
               render: (_: unknown, row: ExamResultSummary) => (
                 <span data-testid={TEST_IDS.EXAMS.RESULT_ROW(row.examId)}>
                   <Link
-                    className="inline-flex min-h-[44px] items-center text-sm text-teal-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                    className="inline-flex min-h-[44px] items-center text-sm text-brand-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                     href={`/exams?exam=${row.examId}&edit=1`}
                     data-testid={TEST_IDS.EXAMS.RESULT_EDIT(row.examId)}
                   >
@@ -88,6 +85,6 @@ export function ExamResultsTable(props: {
           ]}
         />
       )}
-    </section>
+    </Card>
   );
 }

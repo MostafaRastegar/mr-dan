@@ -1,5 +1,14 @@
 import type { RefObject } from "react";
-import { Button, Card, Input, List, Space } from "antd";
+import {
+  Alert,
+  Button,
+  Card,
+  Input,
+  List,
+  Skeleton,
+  Space,
+} from "antd";
+import Title from "antd/es/typography/Title";
 import type { ColumnType } from "antd/es/table";
 import { ResponsiveTable } from "@/app/_components/responsive-table";
 import type { DocumentRow, Stats, SearchResultItem } from "./knowledge-page.vm";
@@ -11,6 +20,7 @@ interface KnowledgePageViewProps {
   setSearchQuery: (value: string) => void;
   searchResults: SearchResultItem[];
   loading: boolean;
+  loadFailed: boolean;
   fileInputRef: RefObject<HTMLInputElement | null>;
   onUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onIngest: (filePath: string, originalFilename: string, fileType: string) => void;
@@ -28,6 +38,7 @@ export function KnowledgePageView(props: KnowledgePageViewProps): React.ReactNod
     setSearchQuery,
     searchResults,
     loading,
+    loadFailed,
     fileInputRef,
     onUpload,
     onIngest,
@@ -38,15 +49,32 @@ export function KnowledgePageView(props: KnowledgePageViewProps): React.ReactNod
   } = props;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-4">
-      <Card title="مدیریت دانش" extra={<span>آپلود، لیست، جستجو و پاک کردن کش</span>}>
+    <div className="space-y-6">
+      <header className="space-y-1">
+        <Title level={3} className="!mb-0">
+          مدیریت دانش
+        </Title>
+        <p className="m-0 text-sm text-slate-600">
+          آپلود، فهرست، جستجو و پاک‌سازی کش
+        </p>
+      </header>
+
+      {loadFailed ? (
+        <Alert
+          type="error"
+          showIcon
+          message="دریافت داده‌های دانش ناموفق بود. یک‌بار دیگر تلاش کنید."
+        />
+      ) : null}
+
+      <Card title="آپلود و ingestion">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Input
               placeholder="فایل را انتخاب کنید…"
               readOnly
               value={fileInputRef.current?.files?.[0]?.name ?? ""}
-              className="w-48"
+              className="w-40 sm:w-48"
             />
             <input
               type="file"
@@ -68,7 +96,7 @@ export function KnowledgePageView(props: KnowledgePageViewProps): React.ReactNod
               placeholder="مسیر فایل برای ingestion"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-56"
+              className="w-40 sm:w-56"
             />
             <Button
               onClick={() =>
@@ -98,25 +126,27 @@ export function KnowledgePageView(props: KnowledgePageViewProps): React.ReactNod
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div>
               <dt className="text-xs text-slate-500">اسناد</dt>
-              <dd className="text-2xl font-bold">{stats.documents}</dd>
+              <dd className="m-0 text-2xl font-bold text-ink">{stats.documents}</dd>
             </div>
             <div>
               <dt className="text-xs text-slate-500">چانک‌ها</dt>
-              <dd className="text-2xl font-bold">{stats.chunks}</dd>
+              <dd className="m-0 text-2xl font-bold text-ink">{stats.chunks}</dd>
             </div>
             <div>
               <dt className="text-xs text-slate-500">مکالمه‌ها</dt>
-              <dd className="text-2xl font-bold">{stats.conversations}</dd>
+              <dd className="m-0 text-2xl font-bold text-ink">
+                {stats.conversations}
+              </dd>
             </div>
             <div>
               <dt className="text-xs text-slate-500">کیش (دقیق/ماهیتی)</dt>
-              <dd className="text-2xl font-bold">
+              <dd className="m-0 text-2xl font-bold text-ink">
                 {stats.cache.exact}/{stats.cache.semantic}
               </dd>
             </div>
           </dl>
         ) : (
-          <div className="text-sm text-slate-400">در حال بارگذاری آمار…</div>
+          <Skeleton active title={false} paragraph={{ rows: 2 }} />
         )}
       </Card>
 

@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Card } from "antd";
+import { IconClockHour4 } from "@tabler/icons-react";
 
 import { TEST_IDS } from "@/constants/test-ids";
 
@@ -27,25 +29,25 @@ export function FreeTimeCardView(props: FreeTimeCardViewProps): ReactNode {
   const { freeMinutes, breakdown } = props;
 
   return (
-    <section
-      className="rounded-xl border border-slate-200 bg-white p-5"
-      data-testid={TEST_IDS.DASHBOARD.CARD("free-time")}
-    >
-      <div className="flex items-center justify-between">
-        <span className="text-sm text-slate-500">وقت آزاد امروز</span>
-        <span
-          className="text-xl font-bold text-slate-900"
-          data-testid={TEST_IDS.DASHBOARD.FREE_MINUTES}
-        >
-          {formatDuration(freeMinutes)}
+    <Card data-testid={TEST_IDS.DASHBOARD.CARD("free-time")}>
+      <div className="mb-4 flex items-center gap-2">
+        <span className="flex size-8 items-center justify-center rounded-lg bg-accent-500/15 text-accent-500" aria-hidden="true">
+          <IconClockHour4 size={18} stroke={1.8} />
         </span>
+        <h2 className="text-lg font-semibold text-ink">وقت آزاد امروز</h2>
       </div>
-      <p className="mt-1 text-xs text-slate-500" dir="ltr">
+      <span
+        className="block text-2xl font-bold text-ink"
+        data-testid={TEST_IDS.DASHBOARD.FREE_MINUTES}
+      >
+        {formatDuration(freeMinutes)}
+      </span>
+      <p className="mt-2 text-xs text-slate-500">
         بیداری {formatDuration(breakdown.wakingMinutes)} −
         مدرسه {formatDuration(breakdown.schoolMinutes)} (از برنامهٔ مدرسه) −
         اشغال {formatDuration(breakdown.otherOccupiedMinutes)} −
         تکلیف {formatDuration(breakdown.homeworkAverageMinutes)}
       </p>
-    </section>
+    </Card>
   );
 }

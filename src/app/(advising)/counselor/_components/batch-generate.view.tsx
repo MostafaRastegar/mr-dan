@@ -1,4 +1,4 @@
-import { Button } from "antd";
+import { Alert, Button, Card } from "antd";
 import type { ReactNode } from "react";
 
 import type { BatchGenerationSummary } from "@/modules/advising/application/ai-advisor";
@@ -17,11 +17,8 @@ export function BatchGeneratePanelView(
 ): ReactNode {
   const { remaining, pending, summary, error, onRun } = props;
   return (
-    <section
-      aria-label="تولید خودکار برنامه"
-      className="rounded-xl border border-slate-200 bg-white p-5"
-    >
-      <h2 className="m-0 text-lg font-semibold">تولید برنامهٔ خودکار</h2>
+    <Card className="rounded-2xl" role="region" aria-label="تولید خودکار برنامه">
+      <h2 className="m-0 text-lg font-semibold text-ink">تولید برنامهٔ خودکار</h2>
       <p className="m-0 mt-1 text-sm text-slate-600">
         برای دانش‌آموزان واجد شرایط، برنامه ساخته و جایگزین می‌شود.
       </p>
@@ -42,18 +39,14 @@ export function BatchGeneratePanelView(
         تولید برنامه برای همهٔ واجد شرایط‌ها
       </Button>
       {error ? (
-        <p
-          role="alert"
-          data-testid={TEST_IDS.COUNSELOR_DASHBOARD.BATCH_ERROR}
-          className="m-0 mt-3 text-sm text-red-600"
-        >
-          {error}
-        </p>
+        <div data-testid={TEST_IDS.COUNSELOR_DASHBOARD.BATCH_ERROR} className="mt-3">
+          <Alert type="error" showIcon message={error} />
+        </div>
       ) : null}
       {summary ? (
         <div
           data-testid={TEST_IDS.COUNSELOR_DASHBOARD.BATCH_RESULT}
-          className="mt-3 rounded-lg border border-slate-100 bg-slate-50 p-3 text-sm"
+          className="mt-3 rounded-lg border border-hairline bg-cream p-3 text-sm"
         >
           <p className="m-0">
             {summary.generated.toLocaleString("fa-IR")} برنامه تولید شد.
@@ -73,6 +66,6 @@ export function BatchGeneratePanelView(
           ) : null}
         </div>
       ) : null}
-    </section>
+    </Card>
   );
 }

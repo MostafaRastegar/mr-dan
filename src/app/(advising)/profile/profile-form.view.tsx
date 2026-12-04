@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Button, Form, Input, Select, type FormInstance } from "antd";
+import { Alert, Button, Card, Form, Input, Select, type FormInstance } from "antd";
+import Title from "antd/es/typography/Title";
 import type { ActionState } from "@/utils/app-error";
 import type { FormValues } from "@/utils/use-form-action";
 import {
@@ -53,28 +54,33 @@ export function ProfileFormView(props: ProfileFormViewProps): ReactNode {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold">پروفایل</h1>
-        <p className="text-sm text-slate-600" dir="ltr">
+        <Title level={3} className="!mb-1">
+          پروفایل
+        </Title>
+        <p className="text-sm text-slate-600">مشخصات حساب، تحصیلی و کلاس‌های تکمیلی.</p>
+        <p className="text-sm text-slate-500" dir="ltr">
           {profile.username}
         </p>
       </div>
 
       {profile.role === "student" ? (
-        <dl className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-slate-500">گروه</dt>
-            <dd>{profile.groupName ?? "بدون گروه"}</dd>
-          </div>
-          <div>
-            <dt className="text-slate-500">مشاور</dt>
-            <dd>{profile.counselorName ?? "تعیین نشده"}</dd>
-          </div>
-        </dl>
+        <Card className="rounded-2xl">
+          <dl className="grid gap-2 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-slate-500">گروه</dt>
+              <dd className="text-ink">{profile.groupName ?? "بدون گروه"}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">مشاور</dt>
+              <dd className="text-ink">{profile.counselorName ?? "تعیین نشده"}</dd>
+            </div>
+          </dl>
+        </Card>
       ) : (
         <p className="text-sm text-slate-600">نقش شما: مشاور</p>
       )}
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5">
+      <Card className="rounded-2xl">
         <Form
           form={form}
           layout="vertical"
@@ -170,7 +176,7 @@ export function ProfileFormView(props: ProfileFormViewProps): ReactNode {
             </>
           </div>
 
-          <fieldset className="mb-4 flex flex-col gap-3 rounded-lg border border-slate-200 p-4">
+          <fieldset className="mb-4 flex flex-col gap-3 rounded-xl border border-hairline p-4">
             <legend className="px-1 text-sm text-slate-700">
               تغییر رمز عبور (اختیاری)
             </legend>
@@ -193,15 +199,13 @@ export function ProfileFormView(props: ProfileFormViewProps): ReactNode {
           </fieldset>
 
           {(state?.ok) ? (
-            <p className="mb-4 text-sm text-teal-700" role="status" data-testid={TEST_IDS.PROFILE.SAVED}>
+            <p className="mb-4 text-sm text-brand-700" role="status" data-testid={TEST_IDS.PROFILE.SAVED}>
               ذخیره شد.
             </p>
           ) : null}
 
           {formError ? (
-            <p className="mb-4 text-sm text-red-600" role="alert">
-              {formError}
-            </p>
+            <Alert type="error" showIcon className="mb-4" message={formError} />
           ) : null}
 
           <Form.Item className="mb-0">
@@ -215,7 +219,7 @@ export function ProfileFormView(props: ProfileFormViewProps): ReactNode {
             </Button>
           </Form.Item>
         </Form>
-      </div>
+      </Card>
 
       {isStudent ? <StudyProfileForm data={studyProfile} /> : null}
     </div>

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button } from "antd";
+import { Alert, Button } from "antd";
 
 import { DAYS_OF_WEEK } from "@/modules/advising/domain/models";
 import type { Chapter, StudyPlanEntry } from "@/modules/advising/domain/models";
@@ -57,11 +57,7 @@ export function StudyPlanTableView(props: StudyPlanTableViewProps): ReactNode {
         </span>
       </div>
 
-      {formError ? (
-        <p className="text-sm text-red-600" role="alert">
-          {formError}
-        </p>
-      ) : null}
+      {formError ? <Alert type="error" showIcon message={formError} /> : null}
 
       <div className="hidden overflow-x-auto md:block">
         <table
@@ -69,35 +65,35 @@ export function StudyPlanTableView(props: StudyPlanTableViewProps): ReactNode {
           data-testid={TEST_IDS.COUNSELOR_PLAN.PLAN_TABLE}
         >
           <thead>
-            <tr className="bg-slate-50">
-              <th className="text-left p-2 border-b border-slate-200">روز</th>
-              <th className="text-left p-2 border-b border-slate-200">درس</th>
-              <th className="text-left p-2 border-b border-slate-200 dir-ltr">
+            <tr className="bg-cream">
+              <th className="text-left p-2 border-b border-hairline">روز</th>
+              <th className="text-left p-2 border-b border-hairline">درس</th>
+              <th className="text-left p-2 border-b border-hairline dir-ltr">
                 ساعت
               </th>
-              <th className="text-left p-2 border-b border-slate-200 dir-ltr">
+              <th className="text-left p-2 border-b border-hairline dir-ltr">
                 هدف تست
               </th>
               <th
-                className="text-left p-2 border-b border-slate-200"
+                className="text-left p-2 border-b border-hairline"
                 data-testid={TEST_IDS.COUNSELOR_PLAN.CHAPTER_COLUMN}
               >
                 فصل‌ها
               </th>
               <th
-                className="text-left p-2 border-b border-slate-200"
+                className="text-left p-2 border-b border-hairline"
                 data-testid={TEST_IDS.COUNSELOR_PLAN.NOTE_COLUMN}
               >
                 یادداشت
               </th>
-              <th className="text-right p-2 border-b border-slate-200">
+              <th className="text-right p-2 border-b border-hairline">
                 {canWrite ? "عملیات" : "وضعیت"}
               </th>
             </tr>
           </thead>
           <tbody>
             {entries.map((entry) => (
-              <tr key={entry.id} className="border-b border-slate-100">
+              <tr key={entry.id} className="border-b border-hairline">
                 <td className="p-2">{dayLabel(entry.dayOfWeek)}</td>
                 <td className="p-2">{labelOf(labels, entry.subject)}</td>
                 <td className="p-2 dir-ltr">{formatDuration(entry.minutes)}</td>
@@ -127,7 +123,7 @@ export function StudyPlanTableView(props: StudyPlanTableViewProps): ReactNode {
               <tr>
                 <td
                   colSpan={6}
-                  className="p-2 text-center text-slate-400 text-sm"
+                  className="p-2 text-center text-slate-500 text-sm"
                 >
                   هنوز ردیفی ثبت نشده است
                 </td>
@@ -139,17 +135,17 @@ export function StudyPlanTableView(props: StudyPlanTableViewProps): ReactNode {
 
       <ul className="grid gap-3 md:hidden" data-testid={`${TEST_IDS.COUNSELOR_PLAN.PLAN_TABLE}-card`}>
         {entries.length === 0 ? (
-          <li className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+          <li className="rounded-2xl border border-hairline bg-white p-6 text-center text-sm text-slate-500">
             هنوز ردیفی ثبت نشده است
           </li>
         ) : null}
         {entries.map((entry) => (
           <li
             key={entry.id}
-            className="rounded-xl border border-slate-200 bg-white p-4"
+            className="rounded-2xl border border-hairline bg-white p-4"
           >
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[15px] font-semibold text-slate-900">
+              <span className="text-[15px] font-semibold text-ink">
                 {dayLabel(entry.dayOfWeek)} · {labelOf(labels, entry.subject)}
               </span>
               <span className="dir-ltr text-sm text-slate-700">
@@ -171,7 +167,7 @@ export function StudyPlanTableView(props: StudyPlanTableViewProps): ReactNode {
               </div>
             </dl>
             {canWrite ? (
-              <div className="mt-3 border-t border-slate-200/70 pt-2 text-left">
+              <div className="mt-3 border-t border-hairline/70 pt-2 text-left">
                 <Button
                   size="small"
                   danger
@@ -189,9 +185,9 @@ export function StudyPlanTableView(props: StudyPlanTableViewProps): ReactNode {
 
       <div className="grid gap-2 sm:grid-cols-3">
         {Object.entries(subjectTotals).map(([subject, totalMinutes]) => (
-          <div key={subject} className="border border-slate-100 rounded p-2 text-sm">
+          <div key={subject} className="border border-hairline rounded-lg p-2 text-sm">
             <span className="text-slate-500">{labelOf(labels, subject)}</span>
-            <span className="text-slate-900 dir-ltr float-left">
+            <span className="text-ink dir-ltr float-left">
               {formatDuration(totalMinutes)}
             </span>
           </div>

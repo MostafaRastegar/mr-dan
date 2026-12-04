@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
-import { useState } from "react";
+import {
+  useState } from "react";
 import Link from "next/link";
 import { IconFilter } from "@tabler/icons-react";
 import {
+  Alert,
   Button,
   Form,
   Input,
@@ -12,6 +14,7 @@ import {
   Tag,
   type FormInstance,
 } from "antd";
+import Title from "antd/es/typography/Title";
 import type { ColumnType } from "antd/es/table";
 
 import { FormSheet } from "@/app/_components/form-sheet";
@@ -173,7 +176,7 @@ export function UsersTableView(props: UsersTableViewProps): ReactNode {
           <Link
             href={`${basePath}?counselor=${row.counselorId}&page=${currentPage}&pageSize=${pageSize}`}
             dir="ltr"
-            className="whitespace-nowrap text-teal-700 underline"
+            className="whitespace-nowrap text-brand-700 underline"
             data-testid={TEST_IDS.ADMIN.COUNSELOR_FILTER(row.counselorId)}
           >
             {row.counselorUsername}
@@ -191,7 +194,7 @@ export function UsersTableView(props: UsersTableViewProps): ReactNode {
               row.role === "student" ? (
                 <Link
                   href={`/counselor/students/${row.id}`}
-                  className="whitespace-nowrap text-teal-700 underline"
+                  className="whitespace-nowrap text-brand-700 underline"
                   data-testid={TEST_IDS.ADMIN.SUPERVISION_LINK(row.id)}
                 >
                   مشاهده
@@ -248,12 +251,17 @@ export function UsersTableView(props: UsersTableViewProps): ReactNode {
 
   return (
     <section className="space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold">کاربران</h1>
+      <header className="space-y-1">
+        <Title level={3} className="!mb-0">
+          کاربران
+        </Title>
+        <p className="m-0 text-sm text-slate-600">
+          مدیریت نقش، اطلاعات تماس و اعتبار کاربران
+        </p>
       </header>
 
       <div
-        className="space-y-3 rounded-lg border border-slate-200 bg-white p-4"
+        className="space-y-3 rounded-2xl border border-hairline bg-white p-4"
         data-testid={TEST_IDS.ADMIN.FILTER_FORM}
       >
         <div className="flex items-center justify-between gap-2 md:hidden">
@@ -282,9 +290,12 @@ export function UsersTableView(props: UsersTableViewProps): ReactNode {
             />
           </div>
           {counselorOptionsFailed ? (
-            <p role="alert" className="self-end pb-2 text-sm text-red-600">
-              فهرست مشاوران بارگذاری نشد.
-            </p>
+            <Alert
+              className="self-end"
+              type="error"
+              showIcon
+              message="فهرست مشاوران بارگذاری نشد."
+            />
           ) : (
             <div className="space-y-1.5">
               <label htmlFor="admin-filter-counselor" className="text-sm">
@@ -363,9 +374,11 @@ export function UsersTableView(props: UsersTableViewProps): ReactNode {
               />
             </div>
             {counselorOptionsFailed ? (
-              <p role="alert" className="text-sm text-red-600">
-                فهرست مشاوران بارگذاری نشد.
-              </p>
+              <Alert
+                type="error"
+                showIcon
+                message="فهرست مشاوران بارگذاری نشد."
+              />
             ) : (
               <div className="space-y-1.5">
                 <label htmlFor="admin-filter-counselor-m" className="text-sm">
@@ -420,28 +433,29 @@ export function UsersTableView(props: UsersTableViewProps): ReactNode {
       </div>
 
       {successMessage ? (
-        <p role="status" className="text-sm text-teal-700">
+        <p role="status" className="text-sm text-brand-700">
           {successMessage}
         </p>
       ) : null}
       {temporaryPassword ? (
-        <p role="status" className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">
+        <p
+          role="status"
+          className="rounded-xl border border-accent-400 bg-white p-3 text-sm"
+        >
           گذرواژهٔ موقت (فقط همین یک بار نمایش داده می‌شود):{" "}
           <code dir="ltr" className="font-mono">
             {temporaryPassword}
           </code>
         </p>
       ) : null}
-      {errorMessage ? (
-        <p role="alert" className="text-sm text-red-600">
-          {errorMessage}
-        </p>
-      ) : null}
+      {errorMessage ? <Alert type="error" showIcon message={errorMessage} /> : null}
 
       {readFailed ? (
-        <p role="alert" className="rounded border border-red-300 bg-red-50 p-4 text-red-700">
-          خطا در دریافت فهرست کاربران. دوباره تلاش کنید.
-        </p>
+        <Alert
+          type="error"
+          showIcon
+          message="خطا در دریافت فهرست کاربران. دوباره تلاش کنید."
+        />
       ) : (
         <ResponsiveTable<AdminUserRow>
           testId={TEST_IDS.ADMIN.USERS_TABLE}
@@ -503,9 +517,7 @@ export function UsersTableView(props: UsersTableViewProps): ReactNode {
             <Input dir="ltr" data-testid={TEST_IDS.FORM.INPUT("email")} />
           </Form.Item>
           {supportError ? (
-            <p role="alert" className="mt-1 text-sm text-red-600">
-              {supportError}
-            </p>
+            <Alert type="error" showIcon message={supportError} />
           ) : null}
           <Button
             type="primary"

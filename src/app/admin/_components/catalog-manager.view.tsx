@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import {
+  Alert,
   Button,
   Form,
   Input,
@@ -9,6 +10,7 @@ import {
   Tag,
   type FormInstance,
 } from "antd";
+import Title from "antd/es/typography/Title";
 import { IconPlus } from "@tabler/icons-react";
 
 import { FormSheet } from "@/app/_components/form-sheet";
@@ -131,8 +133,15 @@ export function CatalogManagerView<T extends CatalogRow>(
 
   return (
     <section className="space-y-6">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{config.title}</h1>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
+          <Title level={3} className="!mb-0">
+            {config.title}
+          </Title>
+          <p className="m-0 text-sm text-slate-600">
+            افزودن، ویرایش و بازنشستگی
+          </p>
+        </div>
         <Button
           icon={<IconPlus size={16} stroke={2} aria-hidden="true" />}
           onClick={onOpenCreate}
@@ -143,12 +152,12 @@ export function CatalogManagerView<T extends CatalogRow>(
       </header>
 
       {readFailed ? (
-        <p
+        <Alert
+          type="error"
+          showIcon
           role="alert"
-          className="rounded border border-red-300 bg-red-50 p-4 text-red-700"
-        >
-          خطا در دریافت داده‌ها. دوباره تلاش کنید.
-        </p>
+          message="خطا در دریافت داده‌ها. دوباره تلاش کنید."
+        />
       ) : (
         <>
           <FormSheet
@@ -186,19 +195,27 @@ export function CatalogManagerView<T extends CatalogRow>(
             </div>
 
             {formError ? (
-              <p role="alert" className="mt-4 text-sm text-red-600">
-                {formError}
-              </p>
+              <Alert
+                className="mt-4"
+                type="error"
+                showIcon
+                role="alert"
+                message={formError}
+              />
             ) : null}
             {saved ? (
-              <p role="status" className="mt-4 text-sm text-teal-700">
+              <p role="status" className="mt-4 text-sm text-brand-700">
                 ذخیره شد.
               </p>
             ) : null}
             {mutationError ? (
-              <p role="alert" className="mt-4 text-sm text-red-600">
-                {mutationError}
-              </p>
+              <Alert
+                className="mt-4"
+                type="error"
+                showIcon
+                role="alert"
+                message={mutationError}
+              />
             ) : null}
 
             <div className="mt-4 flex flex-wrap items-center gap-2">

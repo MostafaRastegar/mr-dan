@@ -15,7 +15,10 @@
       },
       "models": {
         "deep": {
-          "name": "deep"
+          "name": "deep",
+          "settings": {
+            "reasoningEffort": "low"
+          }
         },
         "nemo": {
           "name": "nemo"
@@ -24,7 +27,10 @@
           "name": "glm"
         },
         "mimo": {
-          "name": "mimo"
+          "name": "mimo",
+          "settings": {
+            "reasoningEffort": "none"
+          }
         }
       }
     }

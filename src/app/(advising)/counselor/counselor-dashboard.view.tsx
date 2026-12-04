@@ -1,5 +1,16 @@
 import Link from "next/link";
-import { Button, Empty, Input, Select, Skeleton, Tag } from "antd";
+import {
+  Alert,
+  Button,
+  Card,
+  Empty,
+  Input,
+  Select,
+  Skeleton,
+  Tag,
+  Typography,
+} from "antd";
+import Title from "antd/es/typography/Title";
 import type { TableProps } from "antd";
 import { IconFilter, IconRefresh } from "@tabler/icons-react";
 
@@ -39,7 +50,7 @@ const BASE_PATH = "/counselor";
 const SCOPE = "همهٔ دانش‌آموزان من";
 
 const LINK_CLASS =
-  "inline-flex min-h-11 items-center text-sm font-semibold text-teal-700 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700";
+  "inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700";
 
 /** Column headers use the product wording, not the alert body label. */
 const ALERT_TITLES: Record<StudentAlertSignal, string> = {
@@ -70,11 +81,11 @@ function AlertCell({
   const { count, unknown } = cellState(row, signal);
   if (count === 0) {
     return unknown ? (
-      <span className="text-slate-400" aria-label="نامشخص — خواندن ناموفق">
+      <span className="text-slate-500" aria-label="نامشخص — خواندن ناموفق">
         نامشخص
       </span>
     ) : (
-      <span className="text-slate-400" aria-label="ندارد">
+      <span className="text-slate-500" aria-label="ندارد">
         —
       </span>
     );
@@ -124,8 +135,8 @@ function alertColumns(applied: TableFilters): NonNullable<
       <button
         type="button"
         aria-label={`فیلتر ${ALERT_TITLES[signal]}`}
-        className={`inline-flex h-6 w-6 items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${
-          filtered ? "text-teal-700" : "text-slate-400"
+        className={`inline-flex h-6 w-6 items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${
+          filtered ? "text-brand-700" : "text-slate-500"
         }`}
       >
         <IconFilter size={14} aria-hidden />
@@ -160,9 +171,11 @@ function buildColumns(
           {row.blockFailed ? (
             <span
               data-testid={TEST_IDS.COUNSELOR_DASHBOARD.BLOCK_FAILED(row.student.id)}
-              className="mt-1 text-xs text-rose-800"
+              className="mt-1 text-xs"
             >
-              خواندن اطلاعات عقب‌ماندگی این دانش‌آموز ناموفق بود
+              <Typography.Text type="danger">
+                خواندن اطلاعات عقب‌ماندگی این دانش‌آموز ناموفق بود
+              </Typography.Text>
             </span>
           ) : null}
         </div>
@@ -175,7 +188,7 @@ function buildColumns(
       render: (_, row) => (
         <Link
           href={`${BASE_PATH}/students/${row.student.id}`}
-          className="inline-flex min-h-11 items-center whitespace-nowrap text-sm text-teal-700 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+          className="inline-flex min-h-11 items-center whitespace-nowrap text-sm text-brand-700 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           data-testid={TEST_IDS.COUNSELOR_DASHBOARD.ACTION(row.student.id)}
         >
           مشاهده
@@ -273,13 +286,13 @@ function StatCard({
         onClick={onNavigate}
         aria-label={`نمایش ${label}`}
         data-testid={TEST_IDS.COUNSELOR_DASHBOARD.OVERVIEW_LINK(card)}
-        className="block min-h-11 rounded-xl border border-slate-200 bg-white p-4 text-inherit no-underline hover:border-teal-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+        className="block min-h-11 rounded-2xl border border-hairline bg-white p-4 text-inherit no-underline hover:border-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
       >
         <p className="m-0 text-xs text-slate-500">{label}</p>
-        <p className="m-0 mt-1 text-2xl font-bold tabular-nums text-slate-900">
+        <p className="m-0 mt-1 text-2xl font-bold tabular-nums text-ink">
           {value.toLocaleString("fa-IR")}
         </p>
-        <p className="m-0 mt-1 text-xs text-slate-400">{scope}</p>
+        <p className="m-0 mt-1 text-xs text-slate-500">{scope}</p>
       </Link>
     </div>
   );
@@ -292,25 +305,25 @@ function ReviewStatsCard({
 }): ReactNode {
   if (!block) return null;
   return (
-    <section
-      aria-label="درخواست‌های بازبینی"
-      data-testid={TEST_IDS.COUNSELOR_DASHBOARD.REVIEW_STATS}
-      className="rounded-xl border border-slate-200 bg-white p-5"
-    >
+    <Card className="rounded-2xl">
+      <div
+        role="region"
+        aria-label="درخواست‌های بازبینی"
+        data-testid={TEST_IDS.COUNSELOR_DASHBOARD.REVIEW_STATS}
+      >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-lg font-semibold">درخواست‌های بازبینی</h2>
+        <h2 className="m-0 text-lg font-semibold text-ink">درخواست‌های بازبینی</h2>
         <Link href="/counselor/requests" className={LINK_CLASS}>
           مشاهدهٔ صف
         </Link>
       </div>
       {block.status === "failed" ? (
-        <p
-          role="alert"
+        <div
           data-testid={TEST_IDS.COUNSELOR_DASHBOARD.REVIEW_STATS_FAILED}
-          className="m-0 mt-3 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900"
+          className="mt-3"
         >
-          خواندن آمار درخواست‌ها ناموفق بود.
-        </p>
+          <Alert type="error" showIcon message="خواندن آمار درخواست‌ها ناموفق بود." />
+        </div>
       ) : block.data.open === 0 && block.data.thisWeek === 0 ? (
         <div
           data-testid={TEST_IDS.COUNSELOR_DASHBOARD.REVIEW_STATS_EMPTY}
@@ -323,21 +336,22 @@ function ReviewStatsCard({
         </div>
       ) : (
         <dl className="m-0 mt-3 grid grid-cols-2 gap-3 text-sm">
-          <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+          <div className="rounded-lg border border-hairline bg-cream p-3">
             <dt className="m-0 text-xs text-slate-500">باز</dt>
-            <dd className="m-0 mt-1 text-2xl font-bold tabular-nums text-slate-900">
+            <dd className="m-0 mt-1 text-2xl font-bold tabular-nums text-ink">
               {block.data.open.toLocaleString("fa-IR")}
             </dd>
           </div>
-          <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+          <div className="rounded-lg border border-hairline bg-cream p-3">
             <dt className="m-0 text-xs text-slate-500">این هفته</dt>
-            <dd className="m-0 mt-1 text-2xl font-bold tabular-nums text-slate-900">
+            <dd className="m-0 mt-1 text-2xl font-bold tabular-nums text-ink">
               {block.data.thisWeek.toLocaleString("fa-IR")}
             </dd>
           </div>
         </dl>
       )}
-    </section>
+      </div>
+    </Card>
   );
 }
 
@@ -404,7 +418,7 @@ export function CounselorDashboardView({
     return (
       <div
         data-testid={TEST_IDS.COUNSELOR_DASHBOARD.EMPTY}
-        className="flex flex-col items-center gap-4 rounded-xl border border-slate-200 bg-white p-6 text-center"
+        className="flex flex-col items-center gap-4 rounded-2xl border border-hairline bg-white p-6 text-center"
       >
         <Empty description="هنوز دانش‌آموزی به گروه شما اضافه نشده است" />
         {canManageStudents ? (
@@ -427,7 +441,9 @@ export function CounselorDashboardView({
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="m-0 text-2xl font-bold">داشبورد مشاور</h1>
+          <Title level={3} className="!mb-0">
+            داشبورد مشاور
+          </Title>
           <p className="m-0 text-sm text-slate-600">{scope}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -491,7 +507,7 @@ export function CounselorDashboardView({
         />
         <div
           data-testid={TEST_IDS.COUNSELOR_DASHBOARD.OVERVIEW("signals")}
-          className="rounded-xl border border-slate-200 bg-white p-4"
+          className="rounded-2xl border border-hairline bg-white p-4"
         >
           <p className="m-0 text-xs text-slate-500">هشدارها به تفکیک سیگنال</p>
           <dl className="m-0 mt-1 grid gap-0.5 text-sm">
@@ -507,27 +523,25 @@ export function CounselorDashboardView({
                     }
                     onClick={onOverviewNavigate}
                     data-testid={TEST_IDS.COUNSELOR_DASHBOARD.OVERVIEW_LINK(entry)}
-                    className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                    className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                   >
                     {STUDENT_ALERT_LABELS[entry]}
                   </Link>
                 </dt>
-                <dd className="m-0 font-semibold tabular-nums text-slate-900">
+                <dd className="m-0 font-semibold tabular-nums text-ink">
                   {summary.bySignal[entry].toLocaleString("fa-IR")}
                 </dd>
               </div>
             ))}
           </dl>
-          <p className="m-0 mt-1 text-xs text-slate-400">{scope}</p>
+          <p className="m-0 mt-1 text-xs text-slate-500">{scope}</p>
         </div>
       </section>
 
-      <section
-        className="rounded-xl border border-slate-200 bg-white p-5"
-        data-testid={TEST_IDS.COUNSELOR_DASHBOARD.FILTER_FORM}
-      >
+      <div data-testid={TEST_IDS.COUNSELOR_DASHBOARD.FILTER_FORM}>
+        <Card className="rounded-2xl">
         <div className="mb-4 flex items-center justify-between gap-2 md:hidden">
-          <h2 className="text-lg font-semibold">فیلتر دانش‌آموزان</h2>
+          <h2 className="text-lg font-semibold text-ink">فیلتر دانش‌آموزان</h2>
           <Button
             icon={<IconFilter size={16} stroke={2} aria-hidden="true" />}
             onClick={() => onFilterOpenChange(true)}
@@ -602,11 +616,12 @@ export function CounselorDashboardView({
             </Button>
           </div>
         </FormSheet>
-      </section>
+        </Card>
+      </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
+      <Card className="rounded-2xl">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="m-0 text-lg font-semibold">وضعیت دانش‌آموزان</h2>
+          <h2 className="m-0 text-lg font-semibold text-ink">وضعیت دانش‌آموزان</h2>
           <p className="m-0 text-sm text-slate-600" aria-live="polite">
             {rows.length.toLocaleString("fa-IR")} از{" "}
             {summary.students.toLocaleString("fa-IR")} دانش‌آموز
@@ -650,7 +665,7 @@ export function CounselorDashboardView({
             onChange: onPageChange,
           }}
         />
-      </section>
+      </Card>
     </div>
   );
 }
@@ -663,9 +678,9 @@ export function CounselorDashboardSkeleton(): ReactNode {
       className="flex flex-col gap-4"
     >
       {[0, 1, 2].map((key) => (
-        <div key={key} className="rounded-xl border border-slate-200 bg-white p-4">
+        <Card key={key} className="rounded-2xl">
           <Skeleton active title paragraph={{ rows: 2 }} />
-        </div>
+        </Card>
       ))}
     </div>
   );
@@ -673,12 +688,12 @@ export function CounselorDashboardSkeleton(): ReactNode {
 
 export function CounselorDashboardError(): ReactNode {
   return (
-    <p
-      role="alert"
-      data-testid={TEST_IDS.COUNSELOR_DASHBOARD.ERROR}
-      className="rounded-lg border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900"
-    >
-      خواندن داشبورد مشاور ناموفق بود. صفحه را دوباره باز کنید.
-    </p>
+    <div role="alert" data-testid={TEST_IDS.COUNSELOR_DASHBOARD.ERROR}>
+      <Alert
+        type="error"
+        showIcon
+        message="خواندن داشبورد مشاور ناموفق بود. صفحه را دوباره باز کنید."
+      />
+    </div>
   );
 }

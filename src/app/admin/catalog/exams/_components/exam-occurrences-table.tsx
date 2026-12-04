@@ -44,7 +44,7 @@ export function ExamOccurrencesTable(props: {
           render: (_: unknown, exam: ExamOccurrence) => (
             <Link
               href={`/admin/catalog/exams/${exam.id}`}
-              className="inline-flex min-h-[44px] items-center text-teal-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="inline-flex min-h-[44px] items-center text-brand-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
               data-testid={TEST_IDS.EXAM_ADMIN.OCCURRENCE_EDIT(exam.id)}
             >
               ویرایش بودجه و ضریب

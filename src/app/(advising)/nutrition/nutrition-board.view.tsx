@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Title from "antd/es/typography/Title";
 
 import type { NutritionOverview } from "@/modules/advising/application/nutrition";
 import type { ActionState } from "@/utils/app-error";
@@ -20,7 +21,12 @@ export function NutritionBoardView(props: NutritionBoardViewProps): ReactNode {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold">تغذیه و کالری</h1>
+        <Title level={3} className="!mb-1">
+          تغذیه و کالری
+        </Title>
+        <p className="text-sm text-slate-600">
+          برنامهٔ غذا و کالری روزانه بر پایهٔ اطلاعات فیزیکی شما.
+        </p>
       </div>
 
       {canWrite ? <PhysicalForm profile={overview.profile} /> : null}

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Empty } from "antd";
+import { Card, Empty } from "antd";
+import Title from "antd/es/typography/Title";
 import { ResponsiveTable } from "@/app/_components/responsive-table";
 import type { TableProps } from "antd";
 import { IconUser, IconUsers } from "@tabler/icons-react";
@@ -74,10 +75,12 @@ export function CounselorRosterView({
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="text-2xl font-bold">پنل مشاور</h1>
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
+      <Title level={3} className="!mb-0">
+        پنل مشاور
+      </Title>
+      <Card className="rounded-2xl">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-ink">
             <IconUsers size={20} stroke={1.8} />
             گروه‌های من
           </h2>
@@ -93,7 +96,7 @@ export function CounselorRosterView({
             {groups.map((group) => (
               <li
                 key={group.id}
-                className="flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1 text-sm"
+                className="flex items-center gap-2 rounded-full border border-hairline px-3 py-1 text-sm"
               >
                 <span
                   aria-hidden
@@ -106,10 +109,10 @@ export function CounselorRosterView({
             ))}
           </ul>
         )}
-      </section>
+      </Card>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="mb-4 text-lg font-semibold">دانش‌آموزان من</h2>
+      <Card className="rounded-2xl">
+        <h2 className="mb-4 text-lg font-semibold text-ink">دانش‌آموزان من</h2>
         <ResponsiveTable<StudentSummary>
           testId={TEST_IDS.ROSTER.TABLE}
           rowKey="id"
@@ -119,10 +122,10 @@ export function CounselorRosterView({
           emptyText="هنوز دانش‌آموزی ندارید"
           pagination={rosterPager(myStudents.page, myStudents.total, onPageMy)}
         />
-      </section>
+      </Card>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">
+      <Card className="rounded-2xl">
+        <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-ink">
           <IconUser size={20} stroke={1.8} />
           تخصیص دانش‌آموز به گروه
         </h2>
@@ -133,13 +136,11 @@ export function CounselorRosterView({
         ) : (
           <AssignStudentFormWrapper groups={groups} students={assignable} />
         )}
-      </section>
+      </Card>
 
-      <section
-        className="rounded-xl border border-slate-200 bg-white p-5"
-        data-testid={TEST_IDS.ROSTER.UNASSIGNED_SECTION}
-      >
-        <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">
+      <div data-testid={TEST_IDS.ROSTER.UNASSIGNED_SECTION}>
+      <Card className="rounded-2xl">
+        <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-ink">
           <IconUser size={20} stroke={1.8} />
           بدون گروه
         </h2>
@@ -154,7 +155,8 @@ export function CounselorRosterView({
           emptyText="دانش‌آموز بدون گروهی وجود ندارد"
           pagination={rosterPager(unassigned.page, unassigned.total, onPageUnassigned)}
         />
-      </section>
+      </Card>
+      </div>
     </div>
   );
 }

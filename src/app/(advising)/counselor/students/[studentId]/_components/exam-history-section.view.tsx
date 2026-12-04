@@ -73,7 +73,7 @@ export function ExamHistorySectionView(props: Props): ReactNode {
             children: (
               <div data-testid={TEST_IDS.SNAPSHOT.EXAM_ITEM(exam.examId)}>
                 {exam.note ? (
-                  <p className="mb-3 rounded border border-slate-100 bg-slate-50 p-2 text-sm text-slate-600">
+                  <p className="mb-3 rounded-lg border border-hairline bg-cream p-2 text-sm text-slate-600">
                     {exam.note}
                   </p>
                 ) : null}
@@ -144,7 +144,7 @@ export function ExamHistorySectionView(props: Props): ReactNode {
                         key: "weak",
                         render: (_: unknown, row: SnapshotExamRow) =>
                           row.weakChapters.length === 0 ? (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-slate-500">—</span>
                           ) : (
                             <span className="flex flex-wrap gap-1">
                               {row.weakChapters.map((chapter) => (

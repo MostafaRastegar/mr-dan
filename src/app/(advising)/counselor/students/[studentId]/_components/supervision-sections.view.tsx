@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Empty, Tag } from "antd";
+import { Card, Empty, Tag } from "antd";
 
 import type { HomeworkItem } from "@/modules/advising/domain/models";
 import type { NutritionOverview } from "@/modules/advising/application/nutrition";
@@ -70,11 +70,9 @@ export function SupervisionSectionsView(
 
   return (
     <>
-      <section
-        className="rounded-xl border border-slate-200 bg-white p-5"
-        data-testid={TEST_IDS.SUPERVISION.HOMEWORK}
-      >
-        <h2 className="mb-3 text-lg font-semibold">تکالیف دانش‌آموز</h2>
+      <div data-testid={TEST_IDS.SUPERVISION.HOMEWORK}>
+      <Card className="rounded-2xl">
+        <h2 className="mb-3 text-lg font-semibold text-ink">تکالیف دانش‌آموز</h2>
         {homework === null ? (
           <ReadFailed
             testId={TEST_IDS.SUPERVISION.HOMEWORK_READ_FAILED}
@@ -83,7 +81,7 @@ export function SupervisionSectionsView(
         ) : homework.length === 0 ? (
           <Empty description="تکلیفی ثبت نشده است" />
         ) : (
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-hairline text-sm">
             {homework.map((item) => {
               const status = homeworkStatus(item, todayKey);
               return (
@@ -109,13 +107,12 @@ export function SupervisionSectionsView(
             })}
           </ul>
         )}
-      </section>
+      </Card>
+      </div>
 
-      <section
-        className="rounded-xl border border-slate-200 bg-white p-5"
-        data-testid={TEST_IDS.SUPERVISION.NUTRITION}
-      >
-        <h2 className="mb-3 text-lg font-semibold">تغذیه</h2>
+      <div data-testid={TEST_IDS.SUPERVISION.NUTRITION}>
+      <Card className="rounded-2xl">
+        <h2 className="mb-3 text-lg font-semibold text-ink">تغذیه</h2>
         {nutrition === null ? (
           <ReadFailed
             testId={TEST_IDS.SUPERVISION.NUTRITION_READ_FAILED}
@@ -129,19 +126,19 @@ export function SupervisionSectionsView(
               </p>
             ) : (
           <div className="mb-4 grid gap-2 sm:grid-cols-3">
-            <div className="rounded border border-slate-100 p-2 text-sm">
+            <div className="rounded-lg border border-hairline p-2 text-sm">
               <span className="block text-slate-500">سوخت‌وساز پایه</span>
               <span className="dir-ltr font-semibold">
                 {formatNumber(energy.bmr)} کالری
               </span>
             </div>
-            <div className="rounded border border-slate-100 p-2 text-sm">
+            <div className="rounded-lg border border-hairline p-2 text-sm">
               <span className="block text-slate-500">انرژی روزانه</span>
               <span className="dir-ltr font-semibold">
                 {formatNumber(energy.tdee)} کالری
               </span>
             </div>
-            <div className="rounded border border-slate-100 p-2 text-sm">
+            <div className="rounded-lg border border-hairline p-2 text-sm">
               <span className="block text-slate-500">هدف کالری</span>
               <span className="dir-ltr font-semibold">
                 {formatNumber(energy.targetCalories)} کالری
@@ -152,7 +149,7 @@ export function SupervisionSectionsView(
         {meals.length === 0 ? (
           <p className="text-sm text-slate-500">برنامهٔ غذایی برای امروز ثبت نشده است.</p>
         ) : (
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-hairline text-sm">
             {meals.map((meal) => {
               const eaten = eatenSlots.includes(meal.slot);
               return (
@@ -174,13 +171,12 @@ export function SupervisionSectionsView(
         )}
           </>
         )}
-      </section>
+      </Card>
+      </div>
 
-      <section
-        className="rounded-xl border border-slate-200 bg-white p-5"
-        data-testid={TEST_IDS.SUPERVISION.BUDGET}
-      >
-        <h2 className="mb-3 text-lg font-semibold">وقت آزاد</h2>
+      <div data-testid={TEST_IDS.SUPERVISION.BUDGET}>
+      <Card className="rounded-2xl">
+        <h2 className="mb-3 text-lg font-semibold text-ink">وقت آزاد</h2>
         {budget === null ? (
           <ReadFailed
             testId={TEST_IDS.SUPERVISION.BUDGET_READ_FAILED}
@@ -195,7 +191,7 @@ export function SupervisionSectionsView(
             { label: "برنامه‌ریزی‌شده", value: budget.usedMinutes },
             { label: "باقی‌مانده", value: budget.remainingMinutes },
           ].map((cell) => (
-            <div key={cell.label} className="rounded border border-slate-100 p-2 text-sm">
+            <div key={cell.label} className="rounded-lg border border-hairline p-2 text-sm">
               <span className="block text-slate-500">{cell.label}</span>
               <span className="dir-ltr font-semibold">
                 {cell.value === null ? "—" : `${formatNumber(cell.value)} دقیقه`}
@@ -208,7 +204,7 @@ export function SupervisionSectionsView(
             برای امروز برنامهٔ مطالعه‌ای ثبت نشده است.
           </p>
         ) : (
-          <ul className="mt-3 divide-y divide-slate-100 text-sm">
+          <ul className="mt-3 divide-y divide-hairline text-sm">
             {budget.plans.map((plan) => (
               <li
                 key={plan.id}
@@ -224,7 +220,8 @@ export function SupervisionSectionsView(
         )}
           </>
         )}
-      </section>
+      </Card>
+      </div>
     </>
   );
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Button, Form, Input, type FormInstance } from "antd";
+import { Alert, Button, Card, Form, Input, type FormInstance } from "antd";
+import Title from "antd/es/typography/Title";
 import { FormSheet } from "@/app/_components/form-sheet";
 
 import type { FormValues } from "@/utils/use-form-action";
@@ -34,9 +35,11 @@ export function FreeTimeFormView(props: FreeTimeFormViewProps): ReactNode {
   } = props;
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5">
+    <Card className="rounded-2xl">
       <div className="mb-1 flex items-start justify-between gap-2">
-        <h2 className="text-lg font-semibold">وقت آزاد این روز</h2>
+        <Title level={5} className="!mb-0">
+          وقت آزاد این روز
+        </Title>
         <Button
           onClick={onOpen}
           data-testid={TEST_IDS.BUDGET.OPEN_FORM}
@@ -79,9 +82,7 @@ export function FreeTimeFormView(props: FreeTimeFormViewProps): ReactNode {
           </p>
 
           {formError ? (
-            <p className="mb-4 text-sm text-red-600" role="alert">
-              {formError}
-            </p>
+            <Alert type="error" showIcon className="mb-4" message={formError} />
           ) : null}
 
           <Button
@@ -95,6 +96,6 @@ export function FreeTimeFormView(props: FreeTimeFormViewProps): ReactNode {
           </Button>
         </Form>
       </FormSheet>
-    </section>
+    </Card>
   );
 }

@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Card, Typography } from "antd";
+import Title from "antd/es/typography/Title";
 
 import type { DayBudget } from "@/modules/advising/application/free-time";
 import { durationMessage } from "@/modules/advising/domain/free-time";
@@ -30,47 +32,63 @@ export function BudgetDayView(props: BudgetDayViewProps): ReactNode {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">وقت آزاد</h1>
+        <div>
+          <Title level={3} className="!mb-1">
+            وقت آزاد
+          </Title>
+          <p className="text-sm text-slate-600">
+            ظرفیت روزانه و برنامه‌ریزی زمان تکالیف.
+          </p>
+        </div>
         <div className="flex items-center gap-2">
           {datePicker}
           <span className="text-sm text-slate-600">{dayTitle}</span>
         </div>
       </div>
 
-      <section
-        className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-5"
-        data-testid={TEST_IDS.BUDGET.DAY}
-      >
-        <h2 className="text-lg font-semibold">ظرفیت این روز</h2>
+      <div data-testid={TEST_IDS.BUDGET.DAY}>
+        <Card className="rounded-2xl">
+          <Title level={5} className="!mb-3">
+            ظرفیت این روز
+          </Title>
 
-        <p className="text-sm text-slate-700">
-          وقت آزاد:{" "}
-          {day.freeMinutes === null ? "ثبت نشده" : formatClock(day.freeMinutes)}
-        </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-hairline bg-cream/60 p-3">
+              <p className="text-sm text-slate-500">وقت آزاد</p>
+              <p className="text-lg font-bold text-ink">
+                {day.freeMinutes === null ? "ثبت نشده" : formatClock(day.freeMinutes)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-hairline bg-cream/60 p-3">
+              <p className="text-sm text-slate-500">مصرف‌شده</p>
+              <p className="text-lg font-bold text-ink" data-testid={TEST_IDS.BUDGET.USED}>
+                {durationMessage(day.usedMinutes, capacity)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-hairline bg-cream/60 p-3">
+              <p className="text-sm text-slate-500">باقی‌مانده</p>
+              <p className="text-lg font-bold text-ink">{formatClock(day.remainingMinutes)}</p>
+            </div>
+          </div>
 
-        <p className="text-sm text-slate-700" data-testid={TEST_IDS.BUDGET.USED}>
-          مصرف‌شده: {durationMessage(day.usedMinutes, capacity)}
-        </p>
-
-        <p className="text-sm text-slate-700">
-          باقی‌مانده: {formatClock(day.remainingMinutes)}
-        </p>
-
-        {day.freeMinutes === null ? (
-          <p className="text-sm text-slate-600">
-            پیشنهاد این روز: {formatClock(day.suggestedMinutes)}
-          </p>
-        ) : null}
-      </section>
+          {day.freeMinutes === null ? (
+            <p className="mt-3 text-sm text-slate-600">
+              پیشنهاد این روز: {formatClock(day.suggestedMinutes)}
+            </p>
+          ) : null}
+        </Card>
+      </div>
 
       {freeTimeForm}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {planForm}
-        <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="text-lg font-semibold">برنامهٔ این روز</h2>
+        <Card
+          className="rounded-2xl"
+          title={<Typography.Text strong>برنامهٔ این روز</Typography.Text>}
+        >
           {planList}
-        </section>
+        </Card>
       </div>
     </div>
   );

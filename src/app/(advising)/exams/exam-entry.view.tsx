@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import {
+  Alert,
   Button,
   Empty,
   Form,
@@ -9,6 +10,9 @@ import {
   Select,
   type FormInstance,
 } from "antd";
+import Title from "antd/es/typography/Title";
+
+const pageSubtitle = "کارنامهٔ آزمون‌های آزمایشی و درصد دروس.";
 import Link from "next/link";
 
 import { FormSheet } from "@/app/_components/form-sheet";
@@ -63,10 +67,21 @@ function chaptersFor(
   );
 }
 
+function PageHeading(): ReactNode {
+  return (
+    <div className="mb-4">
+      <Title level={3} className="!mb-1">
+        آزمون‌ها و کارنامه
+      </Title>
+      <p className="m-0 text-sm text-slate-600">{pageSubtitle}</p>
+    </div>
+  );
+}
+
 function EmptyState(props: { description: string; testId: string }): ReactNode {
   return (
     <div data-testid={props.testId}>
-      <h1 className="mb-4 text-2xl font-bold">آزمون‌ها و کارنامه</h1>
+      <PageHeading />
       <Empty description={props.description} />
     </div>
   );
@@ -111,9 +126,9 @@ export function ExamEntryView(props: {
   if (view.profileIncomplete) {
     return (
       <div data-testid={TEST_IDS.EXAMS.PROFILE_INCOMPLETE}>
-        <h1 className="mb-4 text-2xl font-bold">آزمون‌ها و کارنامه</h1>
+        <PageHeading />
         <Empty description="برای دیدن آزمون‌ها ابتدا پایه و رشتهٔ تحصیلی خود را در پروفایل کامل کنید.">
-          <Link href="/profile" className="text-sm text-teal-700 underline">
+          <Link href="/profile" className="text-sm text-brand-700 underline">
             رفتن به پروفایل
           </Link>
         </Empty>
@@ -124,9 +139,9 @@ export function ExamEntryView(props: {
   if (view.exams.length === 0) {
     return (
       <div data-testid={TEST_IDS.EXAMS.EMPTY}>
-        <h1 className="mb-4 text-2xl font-bold">آزمون‌ها و کارنامه</h1>
+        <PageHeading />
         <Empty description="هنوز آزمونی برای پایه و رشتهٔ شما ثبت نشده است. اگر پایه یا رشته‌ات در پروفایل درست نیست، از آنجا اصلاحش کن.">
-          <Link href="/profile" className="text-sm text-teal-700 underline">
+          <Link href="/profile" className="text-sm text-brand-700 underline">
             رفتن به پروفایل
           </Link>
         </Empty>
@@ -212,7 +227,7 @@ export function ExamEntryView(props: {
                   return (
                     <fieldset
                       key={key}
-                      className="rounded-lg border border-slate-200 bg-white p-4"
+                      className="rounded-2xl border border-hairline bg-white p-4"
                     >
                       <legend className="px-1 text-sm font-medium">
                         {labelOf(view.subjectLabels, row.subject)}
@@ -318,9 +333,7 @@ export function ExamEntryView(props: {
             </div>
 
             {props.formError ? (
-              <p className="mb-4 text-sm text-red-600" role="alert">
-                {props.formError}
-              </p>
+              <Alert className="mb-4" type="error" showIcon message={props.formError} />
             ) : null}
 
             <Button
@@ -339,7 +352,12 @@ export function ExamEntryView(props: {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">آزمون‌ها و کارنامه</h1>
+        <div>
+          <Title level={3} className="!mb-1">
+            آزمون‌ها و کارنامه
+          </Title>
+          <p className="m-0 text-sm text-slate-600">{pageSubtitle}</p>
+        </div>
         {props.mode === "closed" ? (
           <Button onClick={props.onAdd} data-testid={TEST_IDS.EXAMS.ADD}>
             افزودن کارنامه
@@ -356,7 +374,7 @@ export function ExamEntryView(props: {
 
       {props.saved ? (
         <p
-          className="text-sm text-teal-700"
+          className="text-sm text-brand-700"
           role="status"
           data-testid={TEST_IDS.EXAMS.SAVED}
         >

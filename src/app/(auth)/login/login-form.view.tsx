@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Button, Form, Input, type FormInstance } from "antd";
+import { Alert, Button, Form, Input, type FormInstance } from "antd";
+import Title from "antd/es/typography/Title";
 import Link from "next/link";
 
 import { TEST_IDS } from "@/constants/test-ids";
@@ -15,8 +16,14 @@ export function LoginFormView(props: LoginFormViewProps): ReactNode {
   const { form, submit, pending, formError } = props;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-6">
-      <h1 className="text-2xl font-bold">ورود به mr-dan</h1>
+    <>
+      <Title level={3} className="!mb-1">
+        ورود به mr-dan
+      </Title>
+      <p className="mb-6 text-sm text-slate-600">
+        حساب خودت را وارد کن و برنامهٔ امروزت را ببین.
+      </p>
+
       <Form
         form={form}
         layout="vertical"
@@ -50,9 +57,13 @@ export function LoginFormView(props: LoginFormViewProps): ReactNode {
         </Form.Item>
 
         {formError ? (
-          <p className="mb-4 text-sm text-red-600" role="alert">
-            {formError}
-          </p>
+          <Alert
+            type="error"
+            showIcon
+            role="alert"
+            title={formError}
+            className="mb-4"
+          />
         ) : null}
 
         <Form.Item className="mb-2">
@@ -71,16 +82,20 @@ export function LoginFormView(props: LoginFormViewProps): ReactNode {
           حساب ندارید؟{" "}
           <Link
             href="/register"
-            className="text-teal-700 underline"
+            className="font-medium text-brand-700 underline decoration-brand-200 underline-offset-4 hover:text-brand-800"
             data-testid={TEST_IDS.AUTH.REGISTER_LINK}
           >
             ثبت‌نام
           </Link>
         </p>
       </Form>
-      <Link href="/" className="text-center text-sm text-slate-600 underline">
+
+      <Link
+        href="/"
+        className="mt-4 block text-center text-sm text-slate-600 underline-offset-4 hover:text-brand-700 hover:underline"
+      >
         بازگشت به صفحهٔ اصلی
       </Link>
-    </main>
+    </>
   );
 }

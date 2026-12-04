@@ -103,3 +103,96 @@ export class FakeAdminUsersRepository implements AdminUsersRepositoryPort {
     return this.rows.get(userId) ?? null;
   }
 }
+
+const DEMO_ADMIN_USERS: readonly AdminUserRow[] = [
+  {
+    id: "u-admin",
+    username: "admin",
+    fullName: "مدیر سامانه",
+    email: "admin@mr-dan.local",
+    role: "admin",
+    counselorId: null,
+    counselorUsername: null,
+    createdAt: "2026-11-28T09:00:00.000Z",
+  },
+  {
+    id: "u-karimi",
+    username: "karimi",
+    fullName: "نگار کریمی",
+    email: "karimi@mr-dan.local",
+    role: "counselor",
+    counselorId: null,
+    counselorUsername: null,
+    createdAt: "2026-11-27T09:00:00.000Z",
+  },
+  {
+    id: "u-ahmadi",
+    username: "ahmadi",
+    fullName: "مریم احمدی",
+    email: "ahmadi@mr-dan.local",
+    role: "counselor",
+    counselorId: null,
+    counselorUsername: null,
+    createdAt: "2026-11-26T09:00:00.000Z",
+  },
+  {
+    id: "u-sara",
+    username: "sara",
+    fullName: "سارا رضایی",
+    email: "sara@mr-dan.local",
+    role: "student",
+    counselorId: "u-karimi",
+    counselorUsername: "karimi",
+    createdAt: "2026-11-25T09:00:00.000Z",
+  },
+  {
+    id: "u-reza",
+    username: "reza",
+    fullName: "رضا محمدی",
+    email: "reza@mr-dan.local",
+    role: "student",
+    counselorId: "u-karimi",
+    counselorUsername: "karimi",
+    createdAt: "2026-11-24T09:00:00.000Z",
+  },
+  {
+    id: "u-mina",
+    username: "mina",
+    fullName: "مینا حسینی",
+    email: "mina@mr-dan.local",
+    role: "student",
+    counselorId: "u-ahmadi",
+    counselorUsername: "ahmadi",
+    createdAt: "2026-11-23T09:00:00.000Z",
+  },
+  {
+    id: "u-ops",
+    username: "ops",
+    fullName: "اپراتور پشتیبانی",
+    email: null,
+    role: "operator",
+    counselorId: null,
+    counselorUsername: null,
+    createdAt: "2026-11-22T09:00:00.000Z",
+  },
+];
+
+/**
+ * Dev-only (`UI_MOCK=1`) admin directory read source. `empty` demos the honest
+ * empty table, `fail` demos the page's read-failed state.
+ */
+export function adminUsersMock(
+  options: { empty?: boolean; fail?: boolean } = {},
+): FakeAdminUsersRepository {
+  const repo = new FakeAdminUsersRepository();
+  if (options.fail) {
+    const fail = (): Promise<never> => {
+      throw new Error("mock: admin users read failed");
+    };
+    repo.listUsers = fail;
+    repo.listCounselors = fail;
+    return repo;
+  }
+  if (!options.empty) repo.seed(DEMO_ADMIN_USERS);
+  return repo;
+}

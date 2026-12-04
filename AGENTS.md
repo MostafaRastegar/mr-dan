@@ -100,7 +100,7 @@ chat nvidia/nemotron-3-ultra-550b-a55b:free
 | retrieval/cache/prompt                                      | `mr-dan-rag`                |
 | route/SSE/اعتبارسنجی                                        | `mr-dan-api`                |
 | Prisma/repository                                           | `mr-dan-persistence`        |
-| UI                                                          | `mr-dan-frontend`           |
+| UI (خط پایهٔ بازطراحی: توکن/پالت، shell ناوبری، عرض‌ها، حالت‌ها) | `mr-dan-frontend`           |
 | تست و parity                                                | `mr-dan-testing-parity`     |
 | env/docker/CI                                               | `mr-dan-devops`             |
 | فیچر جدید (schema → use case → action → RSC → form → tests) | `mr-dan-feature-workflow`   |
@@ -121,6 +121,8 @@ chat nvidia/nemotron-3-ultra-550b-a55b:free
 ## گیت UI-first (اجباری برای هر فیچر دارای طراحی رابط)
 
 هر فیچری که طراحی یا تغییر رابط کاربری دارد، دو گیت پشت سر هم دارد؛ گیت دوم تا تأیید کتبی انسان شروع نمی‌شود:
+
+منبع الگو برای گیت ۱: `.opencode/skills/mr-dan-frontend/SKILL.md` — UI ماک باید از قواعد توکن، shell ناوبری (nav پیکربندی‌محور/rail بر اساس نقش/NAV_ICONS، نوار موبایل با `MAX_PRIMARY=4`)، عرض محتوا و پوشش حالت‌های همان اسکیل پیروی کند.
 
 1. **گیت UI (دیتای ماک):** کل رابط — همهٔ صفحه‌ها و حالت‌ها (خالی، لودینگ، خطا، موفق)، ریسپانسیو و RTL — با دیتای ماک ساخته می‌شود. در این گیت: بدون نوشتن در دیتابیس، بدون Server Action واقعی، بدون migration و بدون تغییر `prisma/schema.prisma`. مرز لایه‌ها حفظ می‌شود: دیتای ماک از طریق همان port/type قرارداد می‌آید (فیک‌های `test/fakes/*` در `src/server/container.ts` پشت فلگ `UI_MOCK=1`، یا fixture ثابت برای view). نوع‌ها واقعی‌اند؛ فقط منبع داده جعلی است.
 2. **دمو و تأیید انسان:** `pnpm dev`، اسکرین‌شات یا دمو زنده، سپس تأیید صریح انسان روی ظاهر و جریان. بدون این تأیید هیچ بک‌اند، migration، اکشن واقعی یا تست نهایی نوشته نمی‌شود.

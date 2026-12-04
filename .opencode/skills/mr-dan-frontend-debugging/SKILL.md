@@ -76,6 +76,13 @@ zod 4 · oxlint · vitest · pnpm · @tabler/icons-react (exact pin)
 - **Cause:** a stale dev-server bundle after editing server/shared files.
 - **Fix:** restart `pnpm dev`, reproduce again, then conclude.
 
+## 12. antd component is `undefined` in an RSC page/loading
+
+- **Cause:** a dot-subcomponent is read off the antd default export during server render; antd's RSC path does not populate it (antd FAQ).
+- **Symptom:** `xxx is not a valid component` / `Cannot read properties of undefined` for `Typography.Title`, `Skeleton.Input`, `Skeleton.Button`.
+- **Fix:** import the leaf directly — `import Title from "antd/es/typography/Title"`, render `<Title level={3}>`. In `loading.tsx` (RSC) use plain `<Skeleton active title paragraph>` inside a `Card`, never `Skeleton.Input`/`Skeleton.Button`. Verify with `grep -rn "Typography.Title" src` — only comments should match.
+- **Note:** `Typography.Text` is fine inside client-rendered views (the `.vm.tsx`/`.view.tsx` client boundary).
+
 ## Persian / RTL
 
 - `dir="rtl"` + `ConfigProvider direction="rtl"` + `locale={faIR}` are global; if form layout breaks, check theme/layout first, not hard-coded styles.

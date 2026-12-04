@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Empty, Progress, Skeleton, Tag } from "antd";
+import { Alert, Card, Empty, Progress, Skeleton, Tag } from "antd";
+import Title from "antd/es/typography/Title";
 import type { TableProps } from "antd";
 import Link from "next/link";
 
@@ -58,9 +59,9 @@ type IngestionRow = Extract<
 
 function Metric({ label, value }: { label: string; value: number }): ReactNode {
   return (
-    <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+    <div className="rounded-xl border border-hairline bg-cream p-3">
       <p className="m-0 text-xs text-slate-500">{label}</p>
-      <p className="m-0 mt-1 text-2xl font-bold tabular-nums text-slate-900">
+      <p className="m-0 mt-1 text-2xl font-bold tabular-nums text-ink">
         {value.toLocaleString("fa-IR")}
       </p>
     </div>
@@ -77,13 +78,10 @@ function Section({
   children: ReactNode;
 }): ReactNode {
   return (
-    <section
-      aria-label={title}
-      data-testid={testId}
-      className="rounded-xl border border-slate-200 bg-white p-5"
-    >
-      <h2 className="m-0 text-lg font-semibold">{title}</h2>
-      <div className="mt-3">{children}</div>
+    <section aria-label={title} data-testid={testId}>
+      <Card title={title} className="rounded-2xl">
+        {children}
+      </Card>
     </section>
   );
 }
@@ -101,13 +99,9 @@ function BlockBody({
 }): ReactNode {
   if (state === "failed") {
     return (
-      <p
-        role="alert"
-        data-testid={TEST_IDS.ADMIN.DASHBOARD_BLOCK_FAILED(block)}
-        className="m-0 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900"
-      >
-        خواندن ناموفق
-      </p>
+      <div data-testid={TEST_IDS.ADMIN.DASHBOARD_BLOCK_FAILED(block)}>
+        <Alert type="error" showIcon message="خواندن ناموفق" />
+      </div>
     );
   }
   if (state === "empty") {
@@ -198,7 +192,7 @@ function ingestionColumns(): NonNullable<TableProps<IngestionRow>["columns"]> {
       dataIndex: "status",
       key: "status",
       render: (value: string) =>
-        value === "failed" ? <Tag color="red">ناموفق</Tag> : value,
+        value === "failed" ? <Tag color="error">ناموفق</Tag> : value,
     },
     {
       title: "خطا",
@@ -294,7 +288,7 @@ function RagSection({
                     {UPSTREAM_LABELS[name] ?? name}
                   </dt>
                   <dd className="m-0">
-                    <Tag color={status === "ok" ? "green" : "red"}>
+                    <Tag color={status === "ok" ? "success" : "error"}>
                       {status === "ok" ? "در دسترس" : "خارج از دسترس"}
                     </Tag>
                   </dd>
@@ -383,7 +377,7 @@ function ReviewRequestsSection({
             </div>
             <Link
               href="/counselor/requests"
-              className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-700 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
             >
               مشاهدهٔ صف — فقط خواندنی
             </Link>
@@ -409,7 +403,9 @@ export function AdminDashboardView({
       data-testid={TEST_IDS.ADMIN.DASHBOARD}
     >
       <header className="flex flex-col gap-1">
-        <h1 className="m-0 text-2xl font-bold">داشبورد نظارتی</h1>
+        <Title level={3} className="!mb-0">
+          داشبورد نظارتی
+        </Title>
         <p className="m-0 text-sm text-slate-600">آمار سامانه — فقط خواندنی</p>
       </header>
       <UsersSection block={dashboard.usersByRole} state={states.users} />
@@ -437,9 +433,9 @@ export function AdminDashboardSkeleton(): ReactNode {
       className="flex flex-col gap-4"
     >
       {[0, 1, 2, 3, 4].map((key) => (
-        <div key={key} className="rounded-xl border border-slate-200 bg-white p-4">
+        <Card key={key} className="rounded-2xl">
           <Skeleton active title paragraph={{ rows: 2 }} />
-        </div>
+        </Card>
       ))}
     </div>
   );
@@ -447,12 +443,12 @@ export function AdminDashboardSkeleton(): ReactNode {
 
 export function AdminDashboardError(): ReactNode {
   return (
-    <p
-      role="alert"
-      data-testid={TEST_IDS.ADMIN.DASHBOARD_ERROR}
-      className="rounded-lg border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900"
-    >
-      خواندن داشبورد نظارتی ناموفق بود. صفحه را دوباره باز کنید.
-    </p>
+    <div data-testid={TEST_IDS.ADMIN.DASHBOARD_ERROR}>
+      <Alert
+        type="error"
+        showIcon
+        message="خواندن داشبورد نظارتی ناموفق بود. صفحه را دوباره باز کنید."
+      />
+    </div>
   );
 }

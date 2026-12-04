@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Progress } from "antd";
+import { Card, Progress } from "antd";
 
 import { formatDuration } from "@/modules/advising/presentation/planning-format";
 
@@ -49,39 +49,42 @@ export function SubjectProgressView(props: SubjectProgressViewProps): ReactNode 
 
   if (entries.length === 0) {
     return (
-      <section className="rounded-xl border border-slate-200 bg-white p-5" data-testid={TEST_IDS.COUNSELOR_VIEW.SUBJECT_PROGRESS}>
-        <h2 className="mb-3 text-lg font-semibold">پیشرفت دانش‌آموز به تفکیک درس</h2>
+      <div data-testid={TEST_IDS.COUNSELOR_VIEW.SUBJECT_PROGRESS}>
+    <Card className="rounded-2xl">
+        <h2 className="mb-3 text-lg font-semibold text-ink">پیشرفت دانش‌آموز به تفکیک درس</h2>
         <div className="flex flex-col gap-2 text-sm">
           <p className="text-slate-500">برنامهٔ مطالعه ثبت نشده است</p>
           <div className="flex gap-4">
             <span className="dir-ltr font-mono">۰</span>
-            <span className="text-slate-400">دقیقه مطالعه</span>
+            <span className="text-slate-500">دقیقه مطالعه</span>
           </div>
           <div className="flex gap-4">
             <span className="dir-ltr font-mono">۰</span>
-            <span className="text-slate-400">آزمون انجام شده</span>
+            <span className="text-slate-500">آزمون انجام شده</span>
           </div>
         </div>
-      </section>
+      </Card>
+      </div>
     );
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5" data-testid={TEST_IDS.COUNSELOR_VIEW.SUBJECT_PROGRESS}>
+    <div data-testid={TEST_IDS.COUNSELOR_VIEW.SUBJECT_PROGRESS}>
+    <Card className="rounded-2xl">
       <h2 className="mb-3 text-lg font-semibold">پیشرفت دانش‌آموز به تفکیک درس</h2>
       <div className="mb-4 grid gap-2 sm:grid-cols-2 text-sm">
-        <div className="border border-slate-100 rounded p-3">
+        <div className="border border-hairline rounded-lg p-3">
           <span className="text-slate-500 block">دقائق مطالعه شده</span>
           <div className="flex gap-2">
             <span className="dir-ltr font-bold">{persianDigits.format(totalStudiedMinutes)}</span>
-            <span className="text-slate-400">از {persianDigits.format(totalPlannedMinutes)}</span>
+            <span className="text-slate-500">از {persianDigits.format(totalPlannedMinutes)}</span>
           </div>
         </div>
-        <div className="border border-slate-100 rounded p-3">
+        <div className="border border-hairline rounded-lg p-3">
           <span className="text-slate-500 block">آزمون انجام شده</span>
           <div className="flex gap-2">
             <span className="dir-ltr font-bold">{persianDigits.format(totalTestsDone)}</span>
-            <span className="text-slate-400">از {persianDigits.format(testsTarget)}</span>
+            <span className="text-slate-500">از {persianDigits.format(testsTarget)}</span>
           </div>
         </div>
       </div>
@@ -94,7 +97,7 @@ export function SubjectProgressView(props: SubjectProgressViewProps): ReactNode 
           return (
             <div
               key={entry.subject}
-              className="border border-slate-100 rounded p-3"
+              className="border border-hairline rounded-lg p-3"
               data-testid={TEST_IDS.COUNSELOR_VIEW.SUBJECT_PROGRESS_ROW(entry.subject)}
             >
               <div className="flex justify-between mb-1 text-sm">
@@ -103,7 +106,7 @@ export function SubjectProgressView(props: SubjectProgressViewProps): ReactNode 
               </div>
               <Progress
                 percent={percent}
-                strokeColor={entry.studiedMinutes >= entry.plannedMinutes ? "#52c41a" : "primary"}
+                strokeColor={entry.studiedMinutes >= entry.plannedMinutes ? "var(--brand)" : undefined}
               />
               <div className="mt-2 flex justify-between gap-3 text-sm">
                 <span>
@@ -115,7 +118,7 @@ export function SubjectProgressView(props: SubjectProgressViewProps): ReactNode 
                 <span>
                   آزمون: <span className="dir-ltr font-medium">{persianDigits.format(entry.testsDone)}</span>
                   {entry.testsTarget > 0 ? (
-                    <span className="text-slate-400"> / {persianDigits.format(entry.testsTarget)}</span>
+                    <span className="text-slate-500"> / {persianDigits.format(entry.testsTarget)}</span>
                   ) : null}
                 </span>
               </div>
@@ -123,6 +126,7 @@ export function SubjectProgressView(props: SubjectProgressViewProps): ReactNode 
           );
         })}
       </div>
-    </section>
+    </Card>
+    </div>
   );
 }

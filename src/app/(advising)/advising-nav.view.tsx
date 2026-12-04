@@ -11,13 +11,21 @@ export function AdvisingRail({ groups }: { groups: AdvisingNavGroup[] }) {
   const { isActive } = useActiveRoute();
 
   return (
-    <nav className="hidden w-[15rem] shrink-0 border-r border-slate-200/70 bg-white px-4 py-3 md:block">
-      <div className="flex flex-col">
+    <nav className="hidden w-64 shrink-0 border-e border-hairline bg-white md:flex md:flex-col">
+      <Link
+        href="/dashboard"
+        translate="no"
+        className="flex items-center px-5 pb-2 pt-5 text-xl font-extrabold tracking-tight text-ink"
+      >
+        mr-dan<span className="text-brand-600">.</span>
+      </Link>
+
+      <div className="flex-1 overflow-y-auto px-3 pb-4">
         {groups.map((group) => (
           <div key={group.heading ?? "root"} className="flex flex-col gap-1">
             {group.heading && (
               <h3
-                className="mt-5 mb-1 px-3 text-xs font-semibold text-slate-400"
+                className="mt-5 mb-1 px-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400"
                 dir="rtl"
               >
                 {group.heading}
@@ -28,10 +36,10 @@ export function AdvisingRail({ groups }: { groups: AdvisingNavGroup[] }) {
                 key={link.testId}
                 href={link.href}
                 aria-current={isActive(link.href) ? "page" : undefined}
-                className={`flex items-center gap-2 rounded-xl px-3 py-2 min-h-[44px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${
+                className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
                   isActive(link.href)
-                    ? "bg-teal-600 text-white"
-                    : "text-slate-700 hover:bg-slate-100"
+                    ? "bg-brand-600 text-white shadow-sm"
+                    : "text-slate-700 hover:bg-brand-50 hover:text-brand-700"
                 }`}
                 data-testid={link.testId}
               >
@@ -44,11 +52,11 @@ export function AdvisingRail({ groups }: { groups: AdvisingNavGroup[] }) {
       </div>
 
       {/* Desktop logout: the mobile header copy keeps `NAV.LOGOUT`. */}
-      <div className="mt-6 border-t border-slate-200/70 pt-3">
+      <div className="border-t border-hairline p-3">
         <form action={logoutAction}>
           <button
             type="submit"
-            className="flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 py-2 font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            className="flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 py-2 font-medium text-slate-600 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             data-testid={TEST_IDS.NAV.LOGOUT_DESKTOP}
           >
             <IconLogout size={20} stroke={1.8} aria-hidden="true" />

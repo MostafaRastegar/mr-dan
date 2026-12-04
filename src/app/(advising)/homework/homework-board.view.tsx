@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Button, Empty } from "antd";
+import { Button, Card, Empty } from "antd";
+import Title from "antd/es/typography/Title";
 import { ResponsiveTable } from "@/app/_components/responsive-table";
 import type { HomeworkItem } from "@/modules/advising/domain/models";
 import type { SubjectOption } from "@/modules/advising/domain/catalog";
@@ -104,35 +105,44 @@ export function HomeworkBoardView(props: HomeworkBoardViewProps): ReactNode {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">تکالیف</h1>
+        <div>
+          <Title level={3} className="!mb-1">
+            تکالیف
+          </Title>
+          <p className="m-0 text-sm text-slate-600">
+            تکالیف مدرسه و مهلت‌هایشان را همین‌جا پیگیری کن.
+          </p>
+        </div>
         <Link
           href={`/budget?date=${todayKey}`}
-          className="text-sm text-teal-700"
+          className="text-sm text-brand-700"
         >
           برنامه‌ریزی وقت
         </Link>
       </div>
 
-      {items.length === 0 ? (
-        <div data-testid={TEST_IDS.HOMEWORK.EMPTY}>
-          <Empty description="هیچ تکلیفی ثبت نشده است" />
-        </div>
-      ) : (
-        <ResponsiveTable
-          testId={TEST_IDS.HOMEWORK.TABLE}
-          rowKey="id"
-          dataSource={items}
-          columns={columns}
-          emptyText="هیچ تکلیفی ثبت نشده است"
-          pagination={{
-            current: currentPage,
-            pageSize: 10,
-            total,
-            showSizeChanger: false,
-            onChange: onPageChange,
-          }}
-        />
-      )}
+      <Card className="rounded-2xl">
+        {items.length === 0 ? (
+          <div data-testid={TEST_IDS.HOMEWORK.EMPTY}>
+            <Empty description="هیچ تکلیفی ثبت نشده است" />
+          </div>
+        ) : (
+          <ResponsiveTable
+            testId={TEST_IDS.HOMEWORK.TABLE}
+            rowKey="id"
+            dataSource={items}
+            columns={columns}
+            emptyText="هیچ تکلیفی ثبت نشده است"
+            pagination={{
+              current: currentPage,
+              pageSize: 10,
+              total,
+              showSizeChanger: false,
+              onChange: onPageChange,
+            }}
+          />
+        )}
+      </Card>
 
       {canWrite && (
         <Button

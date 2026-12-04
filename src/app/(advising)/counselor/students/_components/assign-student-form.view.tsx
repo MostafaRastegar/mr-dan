@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button, Form, Select, type FormInstance } from "antd";
+import { Alert, Button, Form, Select, type FormInstance } from "antd";
 
 import { FormSheet } from "@/app/_components/form-sheet";
 import { TEST_IDS } from "@/constants/test-ids";
@@ -74,9 +74,7 @@ export function AssignStudentFormView(props: AssignStudentFormViewProps): ReactN
           </Form.Item>
 
           {formError ? (
-            <p className="mb-4 text-sm text-red-600" role="alert">
-              {formError}
-            </p>
+            <Alert className="mb-4" type="error" showIcon message={formError} />
           ) : null}
 
           <Button

@@ -1,5 +1,7 @@
 import {
+  Alert,
   Button,
+  Card,
   Empty,
   Form,
   Input,
@@ -9,6 +11,7 @@ import {
   Skeleton,
   Tag,
 } from "antd";
+import Title from "antd/es/typography/Title";
 import type { FormInstance, TableProps } from "antd";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -45,7 +48,7 @@ export function ReviewQueueUnavailable(): ReactNode {
     <p
       role="status"
       data-testid={TEST_IDS.REVIEW_QUEUE.UNAVAILABLE}
-      className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700"
+      className="rounded-2xl border border-hairline bg-white p-4 text-sm text-slate-700"
     >
       این بخش در حال آماده‌سازی است.
     </p>
@@ -54,24 +57,22 @@ export function ReviewQueueUnavailable(): ReactNode {
 
 export function ReviewQueueError(): ReactNode {
   return (
-    <p
-      role="alert"
-      data-testid={TEST_IDS.REVIEW_QUEUE.ERROR}
-      className="rounded-lg border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900"
-    >
-      خواندن صف درخواست‌ها ناموفق بود. صفحه را دوباره باز کنید.
-    </p>
+    <div role="alert" data-testid={TEST_IDS.REVIEW_QUEUE.ERROR}>
+      <Alert
+        type="error"
+        showIcon
+        message="خواندن صف درخواست‌ها ناموفق بود. صفحه را دوباره باز کنید."
+      />
+    </div>
   );
 }
 
 export function ReviewQueueSkeleton(): ReactNode {
   return (
-    <div
-      aria-busy
-      data-testid={TEST_IDS.REVIEW_QUEUE.LOADING}
-      className="rounded-xl border border-slate-200 bg-white p-4"
-    >
-      <Skeleton active title paragraph={{ rows: 4 }} />
+    <div aria-busy data-testid={TEST_IDS.REVIEW_QUEUE.LOADING}>
+      <Card className="rounded-2xl">
+        <Skeleton active title paragraph={{ rows: 4 }} />
+      </Card>
     </div>
   );
 }
@@ -120,7 +121,7 @@ export function ReviewQueueView(props: ReviewQueueViewProps): ReactNode {
           title="مشاهدهٔ دانش‌آموز"
           aria-label={`مشاهدهٔ دانش‌آموز ${row.studentName}`}
           data-testid={TEST_IDS.REVIEW_QUEUE.STUDENT_LINK(row.studentId)}
-          className="font-medium text-teal-800 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+          className="font-medium text-brand-800 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
         >
           {row.studentName}
         </Link>
@@ -159,14 +160,14 @@ export function ReviewQueueView(props: ReviewQueueViewProps): ReactNode {
         value ? (
           <span className="whitespace-pre-wrap break-words">{value}</span>
         ) : (
-          <span className="text-slate-400">—</span>
+          <span className="text-slate-500">—</span>
         ),
     },
     {
       title: "عملیات",
       key: "actions",
       render: (_, row) => {
-        if (!canTriage) return <span className="text-slate-400">—</span>;
+        if (!canTriage) return <span className="text-slate-500">—</span>;
         if (row.status === "open") {
           return (
             <Button
@@ -190,7 +191,7 @@ export function ReviewQueueView(props: ReviewQueueViewProps): ReactNode {
             </Button>
           );
         }
-        return <span className="text-slate-400">—</span>;
+        return <span className="text-slate-500">—</span>;
       },
     },
   ];
@@ -202,7 +203,9 @@ export function ReviewQueueView(props: ReviewQueueViewProps): ReactNode {
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="m-0 text-2xl font-bold">درخواست‌های بازبینی</h1>
+          <Title level={3} className="!mb-0">
+            درخواست‌های بازبینی
+          </Title>
           <p className="m-0 mt-1 text-sm text-slate-600">
             {canTriage
               ? "درخواست‌های دانش‌آموزان خودتان را بررسی کنید."
@@ -227,44 +230,42 @@ export function ReviewQueueView(props: ReviewQueueViewProps): ReactNode {
         />
       </div>
 
-      {error ? (
-        <p role="alert" className="m-0 text-sm text-red-600">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Alert type="error" showIcon message={error} /> : null}
 
-      {items.length === 0 ? (
-        <div data-testid={TEST_IDS.REVIEW_QUEUE.EMPTY}>
-          <Empty description="درخواستی با این وضعیت نیست" />
-        </div>
-      ) : (
-        <>
-          <ResponsiveTable<PlanReviewRequest>
-            testId={TEST_IDS.REVIEW_QUEUE.TABLE}
-            rowKey="id"
-            dataSource={items}
-            columns={columns}
-            emptyText="درخواستی نیست"
-            size="middle"
-            pagination={false}
-            loading={pending}
-          />
-          {page.total > page.pageSize ? (
-            <div
-              data-testid={TEST_IDS.REVIEW_QUEUE.PAGINATION}
-              className="flex justify-center"
-            >
-              <Pagination
-                current={page.page}
-                pageSize={page.pageSize}
-                total={page.total}
-                showSizeChanger={false}
-                onChange={onPageChange}
-              />
-            </div>
-          ) : null}
-        </>
-      )}
+      <Card className="rounded-2xl">
+        {items.length === 0 ? (
+          <div data-testid={TEST_IDS.REVIEW_QUEUE.EMPTY}>
+            <Empty description="درخواستی با این وضعیت نیست" />
+          </div>
+        ) : (
+          <>
+            <ResponsiveTable<PlanReviewRequest>
+              testId={TEST_IDS.REVIEW_QUEUE.TABLE}
+              rowKey="id"
+              dataSource={items}
+              columns={columns}
+              emptyText="درخواستی نیست"
+              size="middle"
+              pagination={false}
+              loading={pending}
+            />
+            {page.total > page.pageSize ? (
+              <div
+                data-testid={TEST_IDS.REVIEW_QUEUE.PAGINATION}
+                className="flex justify-center"
+              >
+                <Pagination
+                  current={page.page}
+                  pageSize={page.pageSize}
+                  total={page.total}
+                  showSizeChanger={false}
+                  onChange={onPageChange}
+                />
+              </div>
+            ) : null}
+          </>
+        )}
+      </Card>
 
       <Modal
         open={Boolean(resolveRequest)}
@@ -304,9 +305,7 @@ export function ReviewQueueView(props: ReviewQueueViewProps): ReactNode {
           </Form.Item>
         </Form>
         {resolveError ? (
-          <p role="alert" className="m-0 text-sm text-red-600">
-            {resolveError}
-          </p>
+          <Alert type="error" showIcon message={resolveError} />
         ) : null}
       </Modal>
     </div>

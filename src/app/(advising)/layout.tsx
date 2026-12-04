@@ -2,6 +2,7 @@ import { IconLogout } from "@tabler/icons-react";
 
 import { TEST_IDS } from "@/constants/test-ids";
 import { hasCapability } from "@/modules/advising/domain/capabilities";
+import type { Role } from "@/modules/advising/domain/models";
 import { logoutAction } from "./advising.actions";
 import { requireSessionUser } from "@/server/advising-guards";
 import {
@@ -10,6 +11,28 @@ import {
 import { AdvisingRail } from "./advising-nav.view";
 import type { AdvisingNavGroup } from "./advising-nav.vm";
 import { NAV_GROUPS, type NavGroup } from "./advising-nav.config";
+import {
+  ADMIN_DOCS_LINK,
+  ADMIN_LINKS,
+  isCatalogLink,
+  type AdminLink,
+} from "@/app/admin/admin-nav.config";
+
+/** Admin/operator sidebar: admin menu only, never mixed with the advising nav.
+ *  Each entry is filtered by its own capability, so nothing renders dead. */
+function buildAdminGroups(role: Role): AdvisingNavGroup[] {
+  const visible = [...ADMIN_LINKS, ADMIN_DOCS_LINK].filter((link) =>
+    hasCapability(role, link.capability),
+  );
+  const toNav = ({ href, label, testId }: AdminLink) => ({ href, label, testId });
+  return [
+    {
+      heading: "مدیریت",
+      links: visible.filter((link) => !isCatalogLink(link)).map(toNav),
+    },
+    { heading: "کاتالوگ", links: visible.filter(isCatalogLink).map(toNav) },
+  ];
+}
 
 export default async function AdvisingLayout({
   children,
@@ -31,30 +54,38 @@ export default async function AdvisingLayout({
       testId,
     })),
   }));
-  const flatLinks = filteredGroups.flatMap((g) => g.links);
+  const accountGroups = filteredGroups.filter(
+    (group) => group.heading === "حساب",
+  );
+  const isAdmin = hasCapability(user.role, "user:read");
+  const navGroups = isAdmin
+    ? [...buildAdminGroups(user.role), ...accountGroups].filter(
+        (group) => group.links.length > 0,
+      )
+    : filteredGroups;
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900">
+    <div className="min-h-dvh bg-cream text-ink">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-teal-700 focus:px-4 focus:py-2 focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-brand-700 focus:px-4 focus:py-2 focus:text-white"
       >
         رفتن به محتوای اصلی
       </a>
 
       {/* Mobile app header: brand + logout. Desktop keeps the rail. */}
       <header
-        className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200/70 bg-white/95 px-4 py-2 backdrop-blur md:hidden"
+        className="sticky top-0 z-40 flex items-center justify-between border-b border-hairline bg-white/95 px-4 py-2 backdrop-blur md:hidden"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <span className="text-base font-bold" translate="no">
-          mr-dan<span className="text-teal-600">.</span>
+          mr-dan<span className="text-brand-600">.</span>
         </span>
         <form action={logoutAction}>
           <button
             type="submit"
             aria-label="خروج"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-slate-600 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             data-testid={TEST_IDS.NAV.LOGOUT}
           >
             <IconLogout size={20} stroke={1.8} aria-hidden="true" />
@@ -63,12 +94,14 @@ export default async function AdvisingLayout({
       </header>
 
       <div className="flex flex-row">
-        <AdvisingRail groups={filteredGroups} />
-        <AdvisingBottomBar links={flatLinks} />
+        <AdvisingRail groups={navGroups} />
+        <AdvisingBottomBar groups={navGroups} />
 
         <main
           id="main-content"
-          className="flex-1 mx-auto w-full max-w-4xl px-4 pb-24 pt-5 md:px-6 md:pb-8 md:pt-8"
+          className={`flex-1 mx-auto w-full ${
+            isAdmin ? "max-w-6xl" : "max-w-4xl"
+          } px-4 pb-24 pt-5 md:px-6 md:pb-8 md:pt-8`}
         >
           {children}
         </main>

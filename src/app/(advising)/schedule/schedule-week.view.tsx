@@ -1,5 +1,13 @@
-import { useState, type ReactNode } from "react";
-import { Button, Empty, InputNumber } from "antd";
+import {
+  useState,
+  type ReactNode } from "react";
+import { Alert,
+  Button,
+  Card,
+  Empty,
+  InputNumber,
+} from "antd";
+import Title from "antd/es/typography/Title";
 import { ResponsiveTable } from "@/app/_components/responsive-table";
 import type { Chapter, SubjectRow } from "@/modules/advising/domain/models";
 import { DAYS_OF_WEEK } from "@/modules/advising/domain/models";
@@ -219,7 +227,9 @@ export function ScheduleWeekView(props: ScheduleWeekViewProps): ReactNode {
     <div className="flex flex-col gap-6">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold">برنامه هفتگی</h1>
+          <Title level={3} className="!mb-0">
+            برنامه هفتگی
+          </Title>
           <div className="flex items-center gap-1">
             <Button size="small" onClick={() => onGoToWeek(shiftDayKey(weekKey, -7))} data-testid={TEST_IDS.SCHEDULE.WEEK_PREV}>
               هفتهٔ قبل
@@ -246,11 +256,7 @@ export function ScheduleWeekView(props: ScheduleWeekViewProps): ReactNode {
         </p>
       </div>
 
-      {error ? (
-        <p className="text-sm text-red-600" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Alert type="error" showIcon message={error} /> : null}
 
       {reviews.wired ? (
         <>
@@ -259,19 +265,21 @@ export function ScheduleWeekView(props: ScheduleWeekViewProps): ReactNode {
         </>
       ) : null}
 
-      {rows.length === 0 ? (
-        <div data-testid={TEST_IDS.SCHEDULE.EMPTY}>
-          <Empty description="هنوز برنامه‌ای برای شما نوشته نشده است" />
-        </div>
-      ) : (
-        <ResponsiveTable
-          testId={TEST_IDS.SCHEDULE.TABLE}
-          rowKey="id"
-          dataSource={rows}
-          columns={columns}
-          emptyText="هنوز برنامه‌ای برای شما نوشته نشده است"
-        />
-      )}
+      <Card className="rounded-2xl">
+        {rows.length === 0 ? (
+          <div data-testid={TEST_IDS.SCHEDULE.EMPTY}>
+            <Empty description="هنوز برنامه‌ای برای شما نوشته نشده است" />
+          </div>
+        ) : (
+          <ResponsiveTable
+            testId={TEST_IDS.SCHEDULE.TABLE}
+            rowKey="id"
+            dataSource={rows}
+            columns={columns}
+            emptyText="هنوز برنامه‌ای برای شما نوشته نشده است"
+          />
+        )}
+      </Card>
 
       <SchoolProgramForm
         initialEntries={schoolProgramEntries}

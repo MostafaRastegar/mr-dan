@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 import {
+  Alert,
   Button,
+  Card,
   Empty,
   Form,
   InputNumber,
   Select,
   type FormInstance,
 } from "antd";
+import Title from "antd/es/typography/Title";
 
 import Link from "next/link";
 
@@ -53,7 +56,7 @@ export function GradesView(props: {
   if (props.readFailed || !props.view) {
     return (
       <div>
-        <h1 className="mb-4 text-2xl font-bold">نمرات ترمیم</h1>
+        <Title level={3}>نمرات ترمیم</Title>
         <Empty description="خواندن نمرات ممکن نشد. دوباره تلاش کنید." />
       </div>
     );
@@ -65,13 +68,13 @@ export function GradesView(props: {
   if (!enabled) {
     return (
       <div data-testid={TEST_IDS.GRADES.NOT_ENABLED}>
-        <h1 className="mb-4 text-2xl font-bold">نمرات ترمیم</h1>
+        <Title level={3}>نمرات ترمیم</Title>
         <Empty
           description={`ثبت نمرات ترمیم برای هدف «ترمیم» یا «کنکور و ترمیم» فعال است. هدف فعلی شما: ${
             goalLabel(goalType)
           }.`}
         >
-          <Link href="/profile" className="text-sm text-teal-700 underline">
+          <Link href="/profile" className="text-sm text-brand-700 underline">
             تغییر هدف در پروفایل
           </Link>
         </Empty>
@@ -203,9 +206,7 @@ export function GradesView(props: {
       </div>
 
       {props.formError ? (
-        <p className="mb-4 text-sm text-red-600" role="alert">
-          {props.formError}
-        </p>
+        <Alert className="mb-4" type="error" showIcon message={props.formError} />
       ) : null}
 
       <Button
@@ -222,15 +223,15 @@ export function GradesView(props: {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold">نمرات ترمیم</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          هدف: {goalLabel(goalType)}
-        </p>
+        <Title level={3} className="!mb-1">
+          نمرات ترمیم
+        </Title>
+        <p className="m-0 text-sm text-slate-600">هدف: {goalLabel(goalType)}</p>
       </div>
 
       {props.saved ? (
         <p
-          className="text-sm text-teal-700"
+          className="text-sm text-brand-700"
           role="status"
           data-testid={TEST_IDS.GRADES.SAVED}
         >
@@ -255,19 +256,19 @@ export function GradesView(props: {
           <div className="mt-4">{closeButton}</div>
         </FormSheet>
       ) : (
-        <section className="rounded-xl border border-slate-200 bg-white p-5">
+        <Card className="rounded-2xl">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">
+            <h2 className="text-lg font-semibold text-ink">
               {editing ? "ویرایش نمره" : "ثبت نمره"}
             </h2>
             {closeButton}
           </div>
           {formBody}
-        </section>
+        </Card>
       )}
 
-      <section>
-        <h2 className="mb-3 text-lg font-semibold">نمرات ثبت‌شده</h2>
+      <Card className="rounded-2xl">
+        <h2 className="mb-3 text-lg font-semibold text-ink">نمرات ثبت‌شده</h2>
         {rows.length === 0 ? (
           <div data-testid={TEST_IDS.GRADES.EMPTY}>
             <Empty description="هنوز نمره‌ای ثبت نشده است." />
@@ -282,7 +283,7 @@ export function GradesView(props: {
             pagination={{ pageSize: 10, hideOnSinglePage: true }}
           />
         )}
-      </section>
+      </Card>
     </div>
   );
 }

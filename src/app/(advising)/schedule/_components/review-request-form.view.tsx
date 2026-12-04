@@ -20,7 +20,7 @@ export function ReviewRequestFormView(
   return (
     <section
       aria-label="درخواست بازبینی برنامه"
-      className="rounded-xl border border-slate-200 bg-white p-5"
+      className="rounded-2xl border border-hairline bg-white p-5"
     >
       <h2 className="m-0 text-lg font-semibold">درخواست بازبینی برنامه</h2>
       <p className="m-0 mt-1 text-sm text-slate-600">
@@ -53,13 +53,9 @@ export function ReviewRequestFormView(
           />
         </Form.Item>
         {error ? (
-          <p
-            role="alert"
-            data-testid={TEST_IDS.REVIEW_REQUESTS.ERROR}
-            className="m-0 mb-3 text-sm text-red-600"
-          >
-            {error}
-          </p>
+          <div data-testid={TEST_IDS.REVIEW_REQUESTS.ERROR} className="mb-3">
+            <Alert type="error" showIcon message={error} />
+          </div>
         ) : null}
         {success ? (
           <div

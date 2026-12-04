@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button, Form, InputNumber, type FormInstance } from "antd";
+import { Alert, Button, Form, InputNumber, type FormInstance } from "antd";
 import { IconTargetArrow } from "@tabler/icons-react";
 
 import { FormSheet } from "@/app/_components/form-sheet";
@@ -78,9 +78,7 @@ export function StudyPlanHeaderFormView(
         </Form.Item>
 
         {formError ? (
-          <p className="mb-2 text-sm text-red-600" role="alert">
-            {formError}
-          </p>
+          <Alert className="mb-2" type="error" showIcon message={formError} />
         ) : null}
 
         <Button

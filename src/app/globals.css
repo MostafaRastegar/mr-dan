@@ -4,26 +4,42 @@
   color-scheme: light;
   --background: #faf8f3;
   --foreground: #232b45;
-  --brand: #1f7a4d;
-  --brand-strong: #186343;
-  --sun: #ffb020;
+  --brand: #16a34a;
+  --brand-strong: #15803d;
+  --sun: #f59e0b;
   /* Sun accents (rewards, streaks). Use sparingly. */
+}
+
+/* Design tokens mirrored from the antd theme in providers.tsx. Views use
+   these classes instead of raw hex. amber (accent-*) is a sparing highlight. */
+@theme {
+  --color-brand-50: #f0fdf4;
+  --color-brand-100: #dcfce7;
+  --color-brand-600: #16a34a;
+  --color-brand-700: #15803d;
+  --color-brand-800: #166534;
+  --color-accent-400: #fbbf24;
+  --color-accent-500: #f59e0b;
+  --color-cream: #faf8f3;
+  --color-ink: #232b45;
+  --color-hairline: #eee9df;
+  --radius-card: 16px;
 }
 
 /* Brand scale alias: every `teal-*` utility maps to the mr-dan "go green"
    brand. Legacy pages keep their class names; the color is re-skinned here.
    New code may use either name, but teal-* must stay green. */
 @theme inline {
-  --color-teal-50: #eaf7f0;
-  --color-teal-100: #d3eedf;
-  --color-teal-200: #a8ddbf;
-  --color-teal-300: #74c79a;
-  --color-teal-400: #45ae77;
-  --color-teal-500: #2e9160;
-  --color-teal-600: #1f7a4d;
-  --color-teal-700: #186343;
-  --color-teal-800: #125036;
-  --color-teal-900: #0e3f2b;
+  --color-teal-50: #f0fdf4;
+  --color-teal-100: #dcfce7;
+  --color-teal-200: #bbf7d0;
+  --color-teal-300: #86efac;
+  --color-teal-400: #4ade80;
+  --color-teal-500: #22c55e;
+  --color-teal-600: #16a34a;
+  --color-teal-700: #15803d;
+  --color-teal-800: #166534;
+  --color-teal-900: #14532d;
   --color-sun: #ffb020;
   --color-sun-soft: #fff3d6;
   --color-background: var(--background);

@@ -60,24 +60,24 @@ export function SchoolProgramTableView(props: SchoolProgramTableViewProps): Reac
           >
             <table className="w-full text-sm border-collapse">
               <thead>
-                <tr className="bg-slate-50">
-                  <th className="text-left p-2 border-b border-slate-200 font-medium">درس</th>
-                  <th className="text-left p-2 border-b border-slate-200 font-medium dir-ltr">ساعت</th>
+                <tr className="bg-cream">
+                  <th className="text-left p-2 border-b border-hairline font-medium">درس</th>
+                  <th className="text-left p-2 border-b border-hairline font-medium dir-ltr">ساعت</th>
                   {canWrite ? (
-                    <th className="text-right p-2 border-b border-slate-200 font-medium">عملیات</th>
+                    <th className="text-right p-2 border-b border-hairline font-medium">عملیات</th>
                   ) : null}
                 </tr>
               </thead>
               <tbody>
                 {dayEntries.length === 0 ? (
                   <tr>
-                    <td colSpan={canWrite ? 3 : 2} className="p-2 text-center text-slate-400 text-sm">
+                    <td colSpan={canWrite ? 3 : 2} className="p-2 text-center text-slate-500 text-sm">
                       برنامه‌ای ثبت نشده
                     </td>
                   </tr>
                 ) : (
                   dayEntries.map((entry: SchoolProgramEntry) => (
-                    <tr key={entry.id} className="border-b border-slate-100">
+                    <tr key={entry.id} className="border-b border-hairline">
                       <td className="p-2">{subjectLabel(entry.subject)}</td>
                       <td className="p-2 dir-ltr">{formatDuration(entry.hours * 60)}</td>
                       {canWrite ? (

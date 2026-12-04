@@ -1,4 +1,4 @@
-import { Empty, Tag } from "antd";
+import { Alert, Card, Empty, Tag } from "antd";
 import type { ReactNode } from "react";
 
 import {
@@ -34,21 +34,15 @@ export function StudentReviewRequestsView({
   if (!data) return null;
 
   return (
-    <section
-      className="rounded-xl border border-slate-200 bg-white p-5"
-      data-testid={TEST_IDS.SUPERVISION.REVIEW_REQUESTS}
-    >
-      <h2 className="m-0 mb-3 text-lg font-semibold">
+    <div data-testid={TEST_IDS.SUPERVISION.REVIEW_REQUESTS}>
+    <Card className="rounded-2xl">
+      <h2 className="m-0 mb-3 text-lg font-semibold text-ink">
         درخواست‌های بازبینی دانش‌آموز
       </h2>
       {data.readFailed ? (
-        <p
-          role="alert"
-          data-testid={TEST_IDS.SUPERVISION.REVIEW_READ_FAILED}
-          className="m-0 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900"
-        >
-          خواندن درخواست‌ها ناموفق بود.
-        </p>
+        <div data-testid={TEST_IDS.SUPERVISION.REVIEW_READ_FAILED}>
+          <Alert type="error" showIcon message="خواندن درخواست‌ها ناموفق بود." />
+        </div>
       ) : data.requests.length === 0 ? (
         <div data-testid={TEST_IDS.SUPERVISION.REVIEW_EMPTY}>
           <Empty description="درخواست بازبینی ندارد" />
@@ -58,7 +52,7 @@ export function StudentReviewRequestsView({
           {data.requests.map((request) => (
             <li
               key={request.id}
-              className="rounded-lg border border-slate-100 bg-slate-50 p-3"
+              className="rounded-lg border border-hairline bg-cream p-3"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <Tag color={STATUS_COLOR[request.status]} className="m-0">
@@ -81,6 +75,7 @@ export function StudentReviewRequestsView({
           ))}
         </ul>
       )}
-    </section>
+    </Card>
+    </div>
   );
 }

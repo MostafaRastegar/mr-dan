@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import {
+  Alert,
   Button,
   Form,
   Input,
@@ -148,9 +149,7 @@ export function StudyPlanEntryFormView(
       </Form.Item>
 
       {formError ? (
-        <p className="mb-2 text-sm text-red-600" role="alert">
-          {formError}
-        </p>
+        <Alert className="mb-2" type="error" showIcon message={formError} />
       ) : null}
 
       <Button

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button, Form, Input, Select, type FormInstance } from "antd";
+import { Alert, Button, Form, Input, Select, type FormInstance } from "antd";
 import { FormSheet } from "@/app/_components/form-sheet";
 import type { ActionState } from "@/utils/app-error";
 import type { FormValues } from "@/utils/use-form-action";
@@ -107,15 +107,13 @@ export function HomeworkFormView(props: HomeworkFormViewProps): ReactNode {
         </Form.Item>
 
         {state?.ok ? (
-          <p className="mb-4 text-sm text-teal-700" role="status" data-testid={TEST_IDS.HOMEWORK.SAVED}>
+          <p className="mb-4 text-sm text-brand-700" role="status" data-testid={TEST_IDS.HOMEWORK.SAVED}>
             تکلیف ذخیره شد.
           </p>
         ) : null}
 
         {formError ? (
-          <p className="mb-4 text-sm text-red-600" role="alert">
-            {formError}
-          </p>
+          <Alert className="mb-4" type="error" showIcon message={formError} />
         ) : null}
 
         <Form.Item className="mb-0 flex justify-end gap-2">

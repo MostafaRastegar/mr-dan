@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Alert, Empty } from "antd";
+import Title from "antd/es/typography/Title";
 
 import { TEST_IDS } from "@/constants/test-ids";
 import type { ExamOccurrence, Role } from "@/modules/advising/domain/models";
@@ -23,29 +25,34 @@ export async function ExamOccurrencesSection(props: {
   }
 
   return (
-    <section className="mb-6" data-testid={TEST_IDS.EXAM_ADMIN.OCCURRENCES}>
-      <h2 className="mb-1 text-lg font-semibold">آزمون‌های دارای بودجه</h2>
-      <p className="mb-3 text-xs text-slate-500">
-        بودجه و ضریب هر آزمون را از این فهرست ویرایش کنید. جدول قدیمی آزمون‌ها در
-        پایین صفحه دست‌نخورده است؛ انتخاب آزمون در ثبت تراز پروفایل از همان ردیف‌ها
-        می‌آید.
-      </p>
+    <section
+      className="mb-6 space-y-3"
+      data-testid={TEST_IDS.EXAM_ADMIN.OCCURRENCES}
+    >
+      <header className="space-y-1">
+        <Title level={4} className="!mb-0">
+          آزمون‌های دارای بودجه
+        </Title>
+        <p className="m-0 text-xs text-slate-500">
+          بودجه و ضریب هر آزمون را از این فهرست ویرایش کنید. جدول قدیمی آزمون‌ها
+          در پایین صفحه دست‌نخورده است؛ انتخاب آزمون در ثبت تراز پروفایل از همان
+          ردیف‌ها می‌آید.
+        </p>
+      </header>
 
       {readFailed ? (
-        <p
-          className="text-sm text-red-600"
-          role="alert"
-          data-testid={TEST_IDS.EXAM_ADMIN.OCCURRENCE_READ_FAILED}
-        >
-          خواندن آزمون‌های دارای بودجه ممکن نشد.
-        </p>
+        <div data-testid={TEST_IDS.EXAM_ADMIN.OCCURRENCE_READ_FAILED}>
+          <Alert
+            type="error"
+            showIcon
+            role="alert"
+            message="خواندن آزمون‌های دارای بودجه ممکن نشد."
+          />
+        </div>
       ) : occurrences.length === 0 ? (
-        <p
-          className="text-sm text-slate-600"
-          data-testid={TEST_IDS.EXAM_ADMIN.OCCURRENCE_EMPTY}
-        >
-          آزمونی با بودجه ثبت نشده است.
-        </p>
+        <div data-testid={TEST_IDS.EXAM_ADMIN.OCCURRENCE_EMPTY}>
+          <Empty description="آزمونی با بودجه ثبت نشده است." />
+        </div>
       ) : (
         <ExamOccurrencesTable occurrences={occurrences} />
       )}

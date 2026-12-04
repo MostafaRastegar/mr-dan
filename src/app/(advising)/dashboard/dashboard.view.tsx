@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Alert } from "antd";
 import type { StudyBlock } from "@/modules/advising/domain/study-blocks";
 import type { DashboardReadModel } from "@/modules/advising/application/dashboard";
 
@@ -40,32 +41,35 @@ export function DashboardView(props: DashboardViewProps): ReactNode {
 
   if (error) {
     return (
-      <section
-        className="rounded-xl border border-red-200 bg-red-50 p-6"
-        role="alert"
+      <Alert
+        type="error"
+        showIcon
+        message="ذخیره نشد"
+        description={error}
         data-testid={TEST_IDS.DASHBOARD.ACTION_ERROR}
-      >
-        <p className="text-sm text-red-700">{error}</p>
-      </section>
+      />
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 md:gap-6">
       {/* Hero — the one bold element: brand green greeting card */}
       <section
-        className="rounded-2xl bg-teal-600 px-6 py-7 text-white"
+        className="relative overflow-hidden rounded-2xl bg-brand-600 px-6 py-7 text-white"
         data-testid={TEST_IDS.DASHBOARD.CARD("greeting")}
       >
+        <span
+          className="pointer-events-none absolute -top-8 -left-8 size-28 rounded-full bg-accent-400/20"
+          aria-hidden="true"
+        />
         <h1 className="text-2xl font-bold text-balance">
           سلام {overview.profile.fullName.split(" ")[0]}!
         </h1>
-        <p className="mt-2 text-sm text-teal-50">
+        <p className="mt-2 text-sm text-white/90">
           امروز چه کار داری؟ تکالیف، برنامه مطالعه و وقت آزادت همین‌جاست.
         </p>
       </section>
 
-      {/* Card 1 — homework */}
       <HomeworkTodayView
         labels={labels}
         items={[...overview.homework.today, ...overview.homework.tomorrow]}
@@ -74,8 +78,7 @@ export function DashboardView(props: DashboardViewProps): ReactNode {
         onToggleHomework={onToggleHomework}
       />
 
-      {/* Card 2 — study plan + free time + book */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 md:gap-6">
         <StudyPlanView
           labels={labels}
           blocks={overview.blocks}
@@ -88,7 +91,6 @@ export function DashboardView(props: DashboardViewProps): ReactNode {
         />
       </div>
 
-      {/* Card 3 — weekly goal */}
       <WeeklyGoalView
         goal={overview.goal}
         testsDone={testsDone}
@@ -98,7 +100,6 @@ export function DashboardView(props: DashboardViewProps): ReactNode {
         onSaveTests={onSaveTests}
       />
 
-      {/* Calorie widget */}
       <NutritionWidgetView
         plan={overview.meal.plan}
         eatenSlots={new Set(overview.meal.plan?.eatenSlots ?? [])}

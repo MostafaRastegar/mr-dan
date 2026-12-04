@@ -1,5 +1,7 @@
 import type { RefObject } from "react";
-import { Card } from "antd";
+import { Alert, Button, Card, Typography } from "antd";
+// antd dot-subcomponents (Typography.Title) are undefined in RSC; import the component directly.
+import Title from "antd/es/typography/Title";
 
 interface ApiDocsPanelViewProps {
   containerRef: RefObject<HTMLDivElement | null>;
@@ -10,25 +12,52 @@ export function ApiDocsPanelView({
   containerRef,
   error,
 }: ApiDocsPanelViewProps): React.ReactNode {
-  if (error) {
-    return (
-      <div dir="ltr" className="swagger-docs min-h-dvh bg-slate-50 p-6 text-left">
-        <Card className="border-red-200 bg-red-50 p-6">
-          <h3 className="text-red-900 font-medium mb-2">Failed to load API docs</h3>
-          <p className="text-red-700 text-sm">{error}</p>
-          <p className="text-red-600 text-sm mt-2">
-            Raw spec: <a href="/api/openapi" className="underline">/api/openapi</a>
-          </p>
-        </Card>
-      </div>
-    );
-  }
-
   return (
-    <div dir="ltr" className="swagger-docs min-h-dvh bg-slate-50 text-left">
-      <Card className="m-6 border-none shadow-sm">
-        <div ref={containerRef} className="h-[calc(100vh-140px)]" />
-      </Card>
+    <div
+      dir="ltr"
+      className="swagger-docs min-h-dvh bg-cream px-4 py-6 text-left md:px-6 md:py-8"
+    >
+      <div className="mx-auto flex max-w-7xl flex-col gap-4 md:gap-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <Title level={3} className="!mb-1">
+              API reference
+            </Title>
+            <Typography.Text type="secondary">
+              Interactive Swagger UI over the live OpenAPI 3.0 spec.
+            </Typography.Text>
+          </div>
+          <Button href="/api/openapi" target="_blank" rel="noreferrer">
+            Raw spec
+          </Button>
+        </div>
+
+        {error ? (
+          <Alert
+            type="error"
+            showIcon
+            message="Failed to load API docs"
+            description={
+              <span>
+                {error} — you can still read the{" "}
+                <a href="/api/openapi" className="text-brand-700 underline">
+                  raw spec
+                </a>
+                .
+              </span>
+            }
+            action={
+              <Button size="small" href="/api/openapi" target="_blank" rel="noreferrer">
+                Open spec
+              </Button>
+            }
+          />
+        ) : (
+          <Card className="rounded-2xl" styles={{ body: { padding: 16 } }}>
+            <div ref={containerRef} className="min-h-[60vh]" />
+          </Card>
+        )}
+      </div>
     </div>
   );
 }

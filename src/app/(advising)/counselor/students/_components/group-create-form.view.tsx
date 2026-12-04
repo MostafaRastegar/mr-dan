@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button, Form, Input, Select, type FormInstance } from "antd";
+import { Alert, Button, Form, Input, Select, type FormInstance } from "antd";
 import { IconPlus } from "@tabler/icons-react";
 
 import { FormSheet } from "@/app/_components/form-sheet";
@@ -85,9 +85,7 @@ export function GroupCreateFormView(props: GroupCreateFormViewProps): ReactNode 
       </div>
 
       {formError ? (
-        <p className="mb-4 text-sm text-red-600" role="alert">
-          {formError}
-        </p>
+        <Alert className="mb-4" type="error" showIcon message={formError} />
       ) : null}
 
       <Form.Item className="mb-0">

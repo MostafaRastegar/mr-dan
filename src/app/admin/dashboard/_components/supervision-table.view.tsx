@@ -35,7 +35,7 @@ function supervisionColumns(): NonNullable<
       dataIndex: "hasOverdueHomework",
       key: "hasOverdueHomework",
       render: (value: boolean) =>
-        value ? <Tag color="red">دارد</Tag> : <Tag>ندارد</Tag>,
+        value ? <Tag color="error">دارد</Tag> : <Tag>ندارد</Tag>,
     },
   ];
 }

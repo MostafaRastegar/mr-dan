@@ -38,14 +38,16 @@ export function KnowledgePageWrapper(): React.ReactNode {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResultItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadDocs = useCallback(async () => {
     try {
       const data = await apiGet("/api/documents");
       setDocs((data as { data?: DocumentRow[] }).data ?? []);
+      setLoadFailed(false);
     } catch {
-      // silent
+      setLoadFailed(true);
     }
   }, []);
 
@@ -53,8 +55,9 @@ export function KnowledgePageWrapper(): React.ReactNode {
     try {
       const data = await apiGet("/api/admin/stats");
       setStats((data as { data?: Stats }).data ?? null);
+      setLoadFailed(false);
     } catch {
-      // silent
+      setLoadFailed(true);
     }
   }, []);
 
@@ -183,6 +186,7 @@ export function KnowledgePageWrapper(): React.ReactNode {
       setSearchQuery={setSearchQuery}
       searchResults={searchResults}
       loading={loading}
+      loadFailed={loadFailed}
       fileInputRef={fileInputRef}
       onUpload={handleUpload}
       onIngest={handleIngest}

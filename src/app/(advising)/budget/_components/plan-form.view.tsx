@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Button, Form, Select, TimePicker, type FormInstance } from "antd";
+import { Alert, Button, Card, Empty, Form, Select, TimePicker, type FormInstance } from "antd";
+import Title from "antd/es/typography/Title";
 import { FormSheet } from "@/app/_components/form-sheet";
 
 import type { ActionState } from "@/utils/app-error";
@@ -29,19 +30,21 @@ export function PlanFormView(props: PlanFormViewProps): ReactNode {
 
   if (candidates.length === 0) {
     return (
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="text-lg font-semibold">برنامه‌ریزی زمان تکلیف</h2>
-        <p className="mt-2 text-sm text-slate-600">
-          تکلیف بازی برای برنامه‌ریزی در این روز نیست.
-        </p>
-      </section>
+      <Card className="rounded-2xl">
+        <Title level={5} className="!mb-2">
+          برنامه‌ریزی زمان تکلیف
+        </Title>
+        <Empty description="تکلیف بازی برای برنامه‌ریزی در این روز نیست." />
+      </Card>
     );
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5">
+    <Card className="rounded-2xl">
       <div className="mb-3 flex items-start justify-between gap-2">
-        <h2 className="text-lg font-semibold">برنامه‌ریزی زمان تکلیف</h2>
+        <Title level={5} className="!mb-0">
+          برنامه‌ریزی زمان تکلیف
+        </Title>
         <Button onClick={onOpen} data-testid={TEST_IDS.BUDGET.PLAN_OPEN_FORM}>
           افزودن برنامه
         </Button>
@@ -54,65 +57,63 @@ export function PlanFormView(props: PlanFormViewProps): ReactNode {
         testId={TEST_IDS.BUDGET.PLAN_FORM}
       >
         <Form
-        form={form}
-        layout="vertical"
-        requiredMark={false}
-        onFinish={submit}
-        data-testid={TEST_IDS.BUDGET.PLAN_FORM}
-      >
-        <Form.Item
-          name="homeworkId"
-          label="تکلیف"
-          rules={[{ required: true, message: "تکلیف را انتخاب کنید" }]}
+          form={form}
+          layout="vertical"
+          requiredMark={false}
+          onFinish={submit}
+          data-testid={TEST_IDS.BUDGET.PLAN_FORM}
         >
-          <Select
-            placeholder="انتخاب تکلیف"
-            data-testid={TEST_IDS.FORM.SELECT("homeworkId")}
+          <Form.Item
+            name="homeworkId"
+            label="تکلیف"
+            rules={[{ required: true, message: "تکلیف را انتخاب کنید" }]}
           >
-            {candidates.map((candidate) => (
-              <Select.Option key={candidate.id} value={candidate.id}>
-                {`${candidate.title} — مهلت: ${formatDeadline(candidate.deadline)}`}
-              </Select.Option>
-            ))}
-          </Select>
-        </Form.Item>
+            <Select
+              placeholder="انتخاب تکلیف"
+              data-testid={TEST_IDS.FORM.SELECT("homeworkId")}
+            >
+              {candidates.map((candidate) => (
+                <Select.Option key={candidate.id} value={candidate.id}>
+                  {`${candidate.title} — مهلت: ${formatDeadline(candidate.deadline)}`}
+                </Select.Option>
+              ))}
+            </Select>
+          </Form.Item>
 
-        <Form.Item
-          name="plannedTime"
-          label="زمان برنامه‌ریزی‌شده (ساعت:دقیقه)"
-          rules={[{ required: true, message: "زمان برنامه‌ریزی را انتخاب کنید" }]}
-        >
-          <TimePicker
-            format="HH:mm"
-            minuteStep={5}
-            placeholder="مثلاً ۰۱:۳۰"
-            data-testid={TEST_IDS.FORM.INPUT("plannedTime")}
-          />
-        </Form.Item>
+          <Form.Item
+            name="plannedTime"
+            label="زمان برنامه‌ریزی‌شده (ساعت:دقیقه)"
+            rules={[{ required: true, message: "زمان برنامه‌ریزی را انتخاب کنید" }]}
+          >
+            <TimePicker
+              format="HH:mm"
+              minuteStep={5}
+              placeholder="مثلاً ۰۱:۳۰"
+              data-testid={TEST_IDS.FORM.INPUT("plannedTime")}
+            />
+          </Form.Item>
 
-        {state?.ok ? (
-          <p className="mb-4 text-sm text-teal-700" role="status">
-            برنامه ذخیره شد.
-          </p>
-        ) : null}
+          {state?.ok ? (
+            <p className="mb-4 text-sm text-brand-700" role="status">
+              برنامه ذخیره شد.
+            </p>
+          ) : null}
 
-        {formError ? (
-          <p className="mb-4 text-sm text-red-600" role="alert">
-            {formError}
-          </p>
-        ) : null}
+          {formError ? (
+            <Alert type="error" showIcon className="mb-4" message={formError} />
+          ) : null}
 
-        <Button
-          type="primary"
-          htmlType="submit"
-          loading={pending}
-          block
-          data-testid={TEST_IDS.FORM.SUBMIT("budget-plan")}
-        >
-          ثبت برنامه
-        </Button>
-      </Form>
+          <Button
+            type="primary"
+            htmlType="submit"
+            loading={pending}
+            block
+            data-testid={TEST_IDS.FORM.SUBMIT("budget-plan")}
+          >
+            ثبت برنامه
+          </Button>
+        </Form>
       </FormSheet>
-    </section>
+    </Card>
   );
 }

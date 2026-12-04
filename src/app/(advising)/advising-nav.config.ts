@@ -13,11 +13,11 @@ export type NavLink = {
 export type NavGroup = { heading: string | null; links: NavLink[] };
 
 /**
- * Single source for the advising nav. The architecture test locks each
- * capability-backed link's `roles` array to the capability-holder set, so a
- * reachable-but-rejected page or a dead link fails CI.
- *
- * Links without a capability (`/dashboard`, `/chat`) are not synced.
+ * Single source for the advising nav, grouped by intent:
+ * study, the smart advisor, daily life, account, counselor, management.
+ * The architecture test locks each capability-backed link's `roles` array to
+ * the capability-holder set, so a reachable-but-rejected page or a dead link
+ * fails CI. Links without a capability (`/dashboard`, `/chat`) are not synced.
  */
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -32,39 +32,13 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    heading: "آزمون",
-    links: [
-      {
-        href: "/exams",
-        label: "آزمون‌ها و کارنامه",
-        testId: TEST_IDS.NAV.EXAMS,
-        capability: "exam:read",
-        roles: ["student"],
-      },
-      {
-        href: "/grades",
-        label: "نمرات ترمیم",
-        testId: TEST_IDS.NAV.GRADES,
-        capability: "grade:read",
-        roles: ["student"],
-      },
-    ],
-  },
-  {
-    heading: "تنظیمات",
+    heading: "مطالعه",
     links: [
       {
         href: "/schedule",
         label: "برنامه هفتگی",
         testId: TEST_IDS.NAV.SCHEDULE,
         capability: "schedule:read",
-        roles: ["student"],
-      },
-      {
-        href: "/nutrition",
-        label: "تغذیه",
-        testId: TEST_IDS.NAV.NUTRITION,
-        capability: "nutrition:read",
         roles: ["student"],
       },
       {
@@ -75,16 +49,66 @@ export const NAV_GROUPS: NavGroup[] = [
         roles: ["student"],
       },
       {
-        href: "/profile",
-        label: "پروفایل",
-        testId: TEST_IDS.NAV.PROFILE,
-        capability: "profile:read",
-        roles: ["student", "counselor", "admin", "operator"],
+        href: "/grades",
+        label: "نمرات ترمیم",
+        testId: TEST_IDS.NAV.GRADES,
+        capability: "grade:read",
+        roles: ["student"],
       },
+      {
+        href: "/exams",
+        label: "آزمون‌ها و کارنامه",
+        testId: TEST_IDS.NAV.EXAMS,
+        capability: "exam:read",
+        roles: ["student"],
+      },
+    ],
+  },
+  {
+    heading: "مشاور هوشمند",
+    links: [
       {
         href: "/chat",
         label: "مشاور هوشمند",
         testId: TEST_IDS.NAV.CHAT,
+        roles: ["student", "counselor", "admin", "operator"],
+      },
+    ],
+  },
+  {
+    heading: "زندگی",
+    links: [
+      {
+        href: "/nutrition",
+        label: "تغذیه",
+        testId: TEST_IDS.NAV.NUTRITION,
+        capability: "nutrition:read",
+        roles: ["student"],
+      },
+      {
+        href: "/leisure",
+        label: "وقت آزاد",
+        testId: TEST_IDS.NAV.LEISURE,
+        capability: "leisure:read",
+        roles: ["student"],
+      },
+      {
+        href: "/budget",
+        label: "بودجه",
+        testId: TEST_IDS.NAV.BUDGET,
+        capability: "budget:read",
+        roles: ["student"],
+      },
+    ],
+  },
+  {
+    heading: "حساب",
+    links: [
+      {
+        href: "/profile",
+        label: "پروفایل",
+        testId: TEST_IDS.NAV.PROFILE,
+        capability: "profile:read",
         roles: ["student", "counselor", "admin", "operator"],
       },
     ],

@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import {
+  Alert,
   Button,
+  Card,
   Form,
   Input,
   InputNumber,
@@ -10,6 +12,7 @@ import {
   Popconfirm,
   type FormInstance,
 } from "antd";
+import Title from "antd/es/typography/Title";
 
 import { DAYS_OF_WEEK } from "@/modules/advising/domain/models";
 import { formatNumber } from "@/modules/advising/presentation/planning-format";
@@ -62,11 +65,11 @@ export function StudyProfileFormView(
   } = props;
 
   return (
-    <section
-      className="rounded-xl border border-slate-200 bg-white p-5"
-      data-testid={TEST_IDS.PROFILE.STUDY_CARD}
-    >
-      <h2 className="mb-4 text-lg font-semibold">مشخصات تحصیلی</h2>
+    <div data-testid={TEST_IDS.PROFILE.STUDY_CARD}>
+      <Card className="rounded-2xl">
+      <Title level={5} className="!mb-4">
+        مشخصات تحصیلی
+      </Title>
 
       <Form
         form={form}
@@ -95,7 +98,7 @@ export function StudyProfileFormView(
           </Form.Item>
         </div>
 
-        <fieldset className="mb-6 flex flex-col gap-3 rounded-lg border border-slate-200 p-4">
+        <fieldset className="mb-6 flex flex-col gap-3 rounded-lg border border-hairline p-4">
           <legend className="px-1 text-sm text-slate-700">
             آزمونهای آزمایشی
           </legend>
@@ -152,13 +155,13 @@ export function StudyProfileFormView(
               <table className="w-full text-sm border-collapse">
                 <thead>
                   <tr>
-                    <th className="text-left pb-1 border-b border-slate-200">
+                    <th className="text-left pb-1 border-b border-hairline">
                       آزمون
                     </th>
-                    <th className="text-left pb-1 border-b border-slate-200">
+                    <th className="text-left pb-1 border-b border-hairline">
                       تراز
                     </th>
-                    <th className="text-left pb-1 border-b border-slate-200">
+                    <th className="text-left pb-1 border-b border-hairline">
                       تاریخ
                     </th>
                   </tr>
@@ -168,16 +171,16 @@ export function StudyProfileFormView(
                     const exam = data.exams.find((e) => e.id === r.examId);
                     return (
                       <tr key={r.id}>
-                        <td className="py-1 border-b border-slate-100">
+                        <td className="py-1 border-b border-hairline">
                           {exam?.label ?? r.examId}
                         </td>
                         <td
-                          className="py-1 border-b border-slate-100"
+                          className="py-1 border-b border-hairline"
                           dir="ltr"
                         >
                           {r.taraz}
                         </td>
-                        <td className="py-1 border-b border-slate-100 text-xs text-slate-500">
+                        <td className="py-1 border-b border-hairline text-xs text-slate-500">
                           {new Intl.DateTimeFormat("fa-IR", {
                             year: "numeric",
                             month: "2-digit",
@@ -198,7 +201,7 @@ export function StudyProfileFormView(
           )}
         </fieldset>
 
-        <fieldset className="mb-6 flex flex-col gap-3 rounded-lg border border-slate-200 p-4">
+        <fieldset className="mb-6 flex flex-col gap-3 rounded-lg border border-hairline p-4">
           <legend className="px-1 text-sm text-slate-700">
             ساعتهای اشغال هفته (غیر-مدرسه)
           </legend>
@@ -242,7 +245,7 @@ export function StudyProfileFormView(
           </Form.Item>
         </div>
 
-        <fieldset className="mb-6 flex flex-col gap-3 rounded-lg border border-slate-200 p-4">
+        <fieldset className="mb-6 flex flex-col gap-3 rounded-lg border border-hairline p-4">
           <legend className="px-1 text-sm text-slate-700">
             کلاسهای تکمیلی
           </legend>
@@ -250,7 +253,7 @@ export function StudyProfileFormView(
           {data.courses.length === 0 ? (
             <Empty description="هیچ کلاس تکمیلی ثبت نشده است" />
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-hairline">
               {data.courses.map(
                 (course: {
                   id: string;
@@ -260,7 +263,7 @@ export function StudyProfileFormView(
                 }) => (
                   <li
                     key={course.id}
-                    className="flex items-center justify-between gap-2 p-2 border border-slate-100 rounded"
+                    className="flex items-center justify-between gap-2 p-2 border border-hairline rounded"
                   >
                     <span className="text-sm flex-1">{course.title}</span>
                     <span className="text-xs text-slate-500">
@@ -331,7 +334,7 @@ export function StudyProfileFormView(
 
         {saved ? (
           <p
-            className="mb-4 text-sm text-teal-700"
+            className="mb-4 text-sm text-brand-700"
             role="status"
             data-testid={TEST_IDS.PROFILE.STUDY_SAVED}
           >
@@ -340,13 +343,9 @@ export function StudyProfileFormView(
         ) : null}
 
         {formError ? (
-          <p
-            className="mb-4 text-sm text-red-600"
-            role="alert"
-            data-testid={TEST_IDS.PROFILE.STUDY_ERROR}
-          >
-            {formError}
-          </p>
+          <div className="mb-4" data-testid={TEST_IDS.PROFILE.STUDY_ERROR}>
+            <Alert type="error" showIcon message={formError} />
+          </div>
         ) : null}
 
         <Form.Item className="mb-0">
@@ -360,6 +359,7 @@ export function StudyProfileFormView(
           </Button>
         </Form.Item>
       </Form>
-    </section>
+      </Card>
+    </div>
   );
 }

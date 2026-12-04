@@ -143,7 +143,7 @@ import {
   DeleteHomeworkPlanUseCase,
   PlanHomeworkTimeUseCase,
 } from "@/modules/advising/application/homework-plan";
-import type { Chapter, FieldRow, GradeRow, SubjectRow } from "@/modules/advising/domain/models";
+import type { Chapter } from "@/modules/advising/domain/models";
 import type { UserRepositoryPort } from "@/modules/advising/domain/ports";
 import {
   PrismaUserRepository,
@@ -185,7 +185,26 @@ import {
   FakeChapterRepository,
 } from "../../test/fakes/advisor-program";
 import { InMemoryReviewRequests } from "../../test/fakes/in-memory-review-request-repo";
+import { adminUsersMock } from "../../test/fakes/admin-users";
+import { adminCatalogMock } from "../../test/fakes/admin-catalog";
 import { InMemoryBatchGeneration } from "../../test/fakes/in-memory-batch-generation";
+import { InMemoryDashboardOverview } from "../../test/fakes/dashboard";
+import {
+  InMemoryCatalogOptions,
+  InMemoryCounselorRoster,
+  InMemoryDayBudget,
+  InMemoryHomework,
+  InMemoryLeisure,
+  InMemoryNutrition,
+  InMemoryProfile,
+  InMemorySchoolProgram,
+  InMemoryStudyPlan,
+  InMemoryStudyProfile,
+  demoChapters,
+  MOCK_CATALOG_FIELDS,
+  MOCK_CATALOG_GRADES,
+  MOCK_CATALOG_SUBJECTS,
+} from "../../test/fakes/advising-reads";
 
 type Container = {
   healthProbes: {
@@ -205,43 +224,54 @@ type Container = {
     loginUser: LoginUserUseCase;
     logoutUser: LogoutUserUseCase;
     resolveSession: ResolveSessionUseCase;
-    getProfile: GetProfileUseCase;
+    /** Always wired; the `UI_MOCK=1` branch swaps in the read fake. */
+    getProfile: Pick<GetProfileUseCase, "execute">;
     updateProfile: UpdateProfileUseCase;
     createGroup: CreateGroupUseCase;
     assignStudent: AssignStudentToGroupUseCase;
-    counselorRoster: CounselorRosterUseCase;
+    /** Always wired; the `UI_MOCK=1` branch swaps in the read fake. */
+    counselorRoster: Pick<CounselorRosterUseCase, "execute">;
     listWeeklySchedule: ListWeeklyScheduleUseCase;
     createScheduleEntry: CreateScheduleEntryUseCase;
     updateScheduleEntry: UpdateScheduleEntryUseCase;
     deleteScheduleEntry: DeleteScheduleEntryUseCase;
-    listHomework: ListHomeworkUseCase;
+    /** Always wired; the `UI_MOCK=1` branch swaps in the read fake. */
+    listHomework: Pick<ListHomeworkUseCase, "execute">;
     createHomework: CreateHomeworkUseCase;
     setHomeworkCompletion: SetHomeworkCompletionUseCase;
     deleteHomework: DeleteHomeworkUseCase;
-    getDayBudget: GetDayBudgetUseCase;
+    /** Always wired; the `UI_MOCK=1` branch swaps in the read fake. */
+    getDayBudget: Pick<GetDayBudgetUseCase, "execute">;
     setFreeTimeBudget: SetFreeTimeBudgetUseCase;
     planHomeworkTime: PlanHomeworkTimeUseCase;
     deleteHomeworkPlan: DeleteHomeworkPlanUseCase;
-    getNutritionOverview: GetNutritionOverviewUseCase;
+    /** Always wired; the `UI_MOCK=1` branch swaps in the read fake. */
+    getNutritionOverview: Pick<GetNutritionOverviewUseCase, "execute">;
     updatePhysicalProfile: UpdatePhysicalProfileUseCase;
     saveMealPlan: SaveMealPlanUseCase;
-    getLeisureSuggestion: GetLeisureSuggestionUseCase;
-    dashboardOverview: GetDashboardOverviewUseCase;
-    catalogOptions: GetCatalogOptionsUseCase;
+    /** Always wired; the `UI_MOCK=1` branch swaps in the read fake. */
+    getLeisureSuggestion: Pick<GetLeisureSuggestionUseCase, "execute">;
+    /** Always wired; the `UI_MOCK=1` branch swaps in the in-memory read model. */
+    dashboardOverview: Pick<GetDashboardOverviewUseCase, "execute">;
+    /** Always wired; the `UI_MOCK=1` branch swaps in the read fake. */
+    catalogOptions: Pick<GetCatalogOptionsUseCase, "execute">;
     toggleMealSlot: ToggleMealSlotUseCase;
     getWeeklyGoal: GetWeeklyGoalUseCase;
     toggleStudyBlock: ToggleStudyBlockUseCase;
     setStudyMinutes: SetStudyMinutesUseCase;
     setSubjectTests: SetSubjectTestsUseCase;
-    getStudyProfile: GetStudyProfileUseCase;
+    /** Always wired; the `UI_MOCK=1` branch swaps in the read fake. */
+    getStudyProfile: Pick<GetStudyProfileUseCase, "execute">;
     updateStudyProfile: UpdateStudyProfileUseCase;
     saveExamResult: SaveExamResultUseCase;
     addSupplementaryCourse: AddSupplementaryCourseUseCase;
     deleteSupplementaryCourse: DeleteSupplementaryCourseUseCase;
-    listSchoolProgram: ListSchoolProgramUseCase;
+    /** Always wired; the `UI_MOCK=1` branch swaps in the read fake. */
+    listSchoolProgram: Pick<ListSchoolProgramUseCase, "execute">;
     addSchoolProgramEntry: AddSchoolProgramEntryUseCase;
     deleteSchoolProgramEntry: DeleteSchoolProgramEntryUseCase;
-    getStudentStudyPlan: GetStudentStudyPlanUseCase;
+    /** Always wired; the `UI_MOCK=1` branch swaps in the read fake. */
+    getStudentStudyPlan: Pick<GetStudentStudyPlanUseCase, "execute">;
     getStudentContext: GetStudentContextUseCase;
     counselorDashboard: GetCounselorDashboardUseCase;
     saveStudyPlanHeader: SaveStudyPlanHeaderUseCase;
@@ -300,7 +330,7 @@ const globalForContainer = globalThis as unknown as {
  * Bump when the container's shape changes: the cache lives on `globalThis`
  * across HMR, so adding keys stays invisible to an already-running dev server.
  */
-const CONTAINER_VERSION = 21;
+const CONTAINER_VERSION = 27;
 
 function build(): Container {
   const documentRepository = new PrismaDocumentRepository();
@@ -433,6 +463,29 @@ function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container[
         getDayBudget,
       })
     : null;
+  const mockOptions = {
+    empty: process.env.UI_MOCK_EMPTY === "1",
+    fail: process.env.UI_MOCK_FAIL === "1",
+  };
+  const adminUsersSource = mocked ? adminUsersMock(mockOptions) : adminUsers;
+  const catalogAdminSource = mocked
+    ? adminCatalogMock(mockOptions)
+    : catalogAdmin;
+  const mockReads = mocked
+    ? {
+        catalogOptions: new InMemoryCatalogOptions(mockOptions),
+        listHomework: new InMemoryHomework(mockOptions),
+        listSchoolProgram: new InMemorySchoolProgram(mockOptions),
+        getStudentStudyPlan: new InMemoryStudyPlan(mockOptions),
+        getNutritionOverview: new InMemoryNutrition(mockOptions),
+        getDayBudget: new InMemoryDayBudget(mockOptions),
+        getLeisureSuggestion: new InMemoryLeisure(mockOptions),
+        getProfile: new InMemoryProfile(mockOptions),
+        getStudyProfile: new InMemoryStudyProfile(mockOptions),
+        counselorRoster: new InMemoryCounselorRoster(mockOptions),
+        chapters: demoChapters(),
+      }
+    : null;
   const getStudentContext =
     mock?.context ??
     new GetStudentContextUseCase(
@@ -479,58 +532,66 @@ function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container[
     loginUser: new LoginUserUseCase(users, sessions, crypto),
     logoutUser: new LogoutUserUseCase(sessions, crypto),
     resolveSession: new ResolveSessionUseCase(sessions, users, crypto),
-    getProfile: new GetProfileUseCase(users),
+    getProfile: mockReads?.getProfile ?? new GetProfileUseCase(users),
     updateProfile: new UpdateProfileUseCase(users, sessions, crypto),
     createGroup: new CreateGroupUseCase(groups),
     assignStudent: new AssignStudentToGroupUseCase(users, groups),
-    counselorRoster: new CounselorRosterUseCase(users, groups),
+    counselorRoster:
+      mockReads?.counselorRoster ?? new CounselorRosterUseCase(users, groups),
     listWeeklySchedule: new ListWeeklyScheduleUseCase(users, schedule),
     createScheduleEntry: new CreateScheduleEntryUseCase(users, schedule),
     updateScheduleEntry: new UpdateScheduleEntryUseCase(users, schedule),
     deleteScheduleEntry: new DeleteScheduleEntryUseCase(users, schedule),
-    listHomework,
+    listHomework: mockReads?.listHomework ?? listHomework,
     createHomework: new CreateHomeworkUseCase(homework),
     setHomeworkCompletion: new SetHomeworkCompletionUseCase(homework),
     deleteHomework: new DeleteHomeworkUseCase(homework),
-    getDayBudget,
+    getDayBudget: mockReads?.getDayBudget ?? getDayBudget,
     setFreeTimeBudget: new SetFreeTimeBudgetUseCase(budget),
     planHomeworkTime: new PlanHomeworkTimeUseCase(homework, plans),
     deleteHomeworkPlan: new DeleteHomeworkPlanUseCase(plans),
-    getNutritionOverview,
+    getNutritionOverview: mockReads?.getNutritionOverview ?? getNutritionOverview,
     updatePhysicalProfile: new UpdatePhysicalProfileUseCase(users),
     saveMealPlan,
     toggleMealSlot: new ToggleMealSlotUseCase(saveMealPlan, mealPlans),
-    catalogOptions: new GetCatalogOptionsUseCase(catalogs),
-    getLeisureSuggestion: new GetLeisureSuggestionUseCase(
-      budget,
-      plans,
-      homework,
-      catalogs,
-    ),
-    dashboardOverview: new GetDashboardOverviewUseCase(
-      users,
-      homework,
-      schoolProgram,
-      goals,
-      studyPlans,
-      budget,
-      plans,
-      mealPlans,
-      catalogs,
-    ),
+    catalogOptions:
+      mockReads?.catalogOptions ?? new GetCatalogOptionsUseCase(catalogs),
+    getLeisureSuggestion:
+      mockReads?.getLeisureSuggestion ??
+      new GetLeisureSuggestionUseCase(budget, plans, homework, catalogs),
+    dashboardOverview: mocked
+      ? new InMemoryDashboardOverview({
+          empty: process.env.UI_MOCK_EMPTY === "1",
+          fail: process.env.UI_MOCK_FAIL === "1",
+        })
+      : new GetDashboardOverviewUseCase(
+          users,
+          homework,
+          schoolProgram,
+          goals,
+          studyPlans,
+          budget,
+          plans,
+          mealPlans,
+          catalogs,
+        ),
     getWeeklyGoal: new GetWeeklyGoalUseCase(goals),
     toggleStudyBlock: new ToggleStudyBlockUseCase(goals),
     setStudyMinutes: new SetStudyMinutesUseCase(goals),
     setSubjectTests: new SetSubjectTestsUseCase(goals, studyPlans),
-    getStudyProfile: new GetStudyProfileUseCase(users, catalogs, studentExamResults, supplementaryCourses),
+    getStudyProfile:
+      mockReads?.getStudyProfile ??
+      new GetStudyProfileUseCase(users, catalogs, studentExamResults, supplementaryCourses),
     updateStudyProfile: new UpdateStudyProfileUseCase(users, catalogs),
     saveExamResult: new SaveExamResultUseCase(users, catalogs, studentExamResults),
     addSupplementaryCourse: new AddSupplementaryCourseUseCase(users, supplementaryCourses),
     deleteSupplementaryCourse: new DeleteSupplementaryCourseUseCase(users, supplementaryCourses),
-    listSchoolProgram: new ListSchoolProgramUseCase(users, schoolProgram),
+    listSchoolProgram:
+      mockReads?.listSchoolProgram ??
+      new ListSchoolProgramUseCase(users, schoolProgram),
     addSchoolProgramEntry: new AddSchoolProgramEntryUseCase(users, schoolProgram),
     deleteSchoolProgramEntry: new DeleteSchoolProgramEntryUseCase(users, schoolProgram),
-    getStudentStudyPlan,
+    getStudentStudyPlan: mockReads?.getStudentStudyPlan ?? getStudentStudyPlan,
     getStudentContext,
     counselorDashboard: mocked
       ? buildCounselorDashboardMock(review)
@@ -543,7 +604,9 @@ function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container[
     saveStudyPlanHeader: new SaveStudyPlanHeaderUseCase(users, studyPlans),
     addStudyPlanEntry: new AddStudyPlanEntryUseCase(users, studyPlans, chapters),
     deleteStudyPlanEntry: new DeleteStudyPlanEntryUseCase(users, studyPlans),
-    listChapters: () => chapters.listAll(),
+    listChapters: mockReads
+      ? async () => mockReads.chapters
+      : () => chapters.listAll(),
     reviewRequests: review.reviewRequests,
     generateStudentPlan: review.generateStudentPlan,
     batchGeneration: review.batchGeneration,
@@ -557,59 +620,20 @@ function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container[
             review.reviewRequests.stats,
           ),
       terms,
-      listUsers: new ListUsersUseCase(adminUsers),
-      listCounselors: new ListCounselorsUseCase(adminUsers),
+      listUsers: new ListUsersUseCase(adminUsersSource),
+      listCounselors: new ListCounselorsUseCase(adminUsersSource),
       changeUserRole: new ChangeUserRoleUseCase(adminUsers),
       support: new SupportUserUseCase(adminUsers, crypto),
-      fields: new ManageLabelCatalogUseCase(catalogAdmin, "fields"),
-      grades: new ManageLabelCatalogUseCase(catalogAdmin, "grades"),
-      needs: new ManageLabelCatalogUseCase(catalogAdmin, "needs"),
-      exams: new ManageLabelCatalogUseCase(catalogAdmin, "exams"),
-      subjects: new ManageSubjectsUseCase(catalogAdmin),
-      books: new ManageBooksUseCase(catalogAdmin),
-      chapters: new ManageChaptersUseCase(catalogAdmin),
+      fields: new ManageLabelCatalogUseCase(catalogAdminSource, "fields"),
+      grades: new ManageLabelCatalogUseCase(catalogAdminSource, "grades"),
+      needs: new ManageLabelCatalogUseCase(catalogAdminSource, "needs"),
+      exams: new ManageLabelCatalogUseCase(catalogAdminSource, "exams"),
+      subjects: new ManageSubjectsUseCase(catalogAdminSource),
+      books: new ManageBooksUseCase(catalogAdminSource),
+      chapters: new ManageChaptersUseCase(catalogAdminSource),
     },
   };
 }
-
-/** Mock subject catalog for the UI gate; the DB catalog is the real source. */
-const MOCK_SUBJECTS: readonly SubjectRow[] = [
-  ["zist", "زیست‌شناسی"],
-  ["shimi", "شیمی"],
-  ["fizik", "فیزیک"],
-  ["riazi", "ریاضی"],
-  ["zamin", "زمین‌شناسی"],
-  ["farsi", "فارسی"],
-  ["arabic", "عربی"],
-  ["dini", "دین و زندگی"],
-  ["english", "زبان انگلیسی"],
-].map(([slug, label], index) => ({
-  id: `subject-${slug}`,
-  slug,
-  label,
-  fieldLabels: [],
-  gradeLabels: [],
-  active: true,
-  sortOrder: index,
-}));
-
-const MOCK_GRADES: readonly GradeRow[] = ["دهم", "یازدهم", "دوازدهم"].map(
-  (label, index) => ({
-    id: `grade-${index}`,
-    label,
-    active: true,
-    sortOrder: index,
-  }),
-);
-
-const MOCK_FIELDS: readonly FieldRow[] = ["علوم تجربی", "ریاضی فیزیک"].map(
-  (label, index) => ({
-    id: `field-${index}`,
-    label,
-    active: true,
-    sortOrder: index,
-  }),
-);
 
 /**
  * Exam-data use cases against in-memory fakes. Dev-only (`UI_MOCK=1`) and
@@ -633,9 +657,9 @@ function buildExamData(
   const store = new InMemoryExamData();
   const catalogs = new FakeCatalogRepository();
   catalogs.seed([], [], {
-    subjects: MOCK_SUBJECTS,
-    grades: MOCK_GRADES,
-    fields: MOCK_FIELDS,
+    subjects: MOCK_CATALOG_SUBJECTS,
+    grades: MOCK_CATALOG_GRADES,
+    fields: MOCK_CATALOG_FIELDS,
   });
 
   const chapters = new FakeChapterRepository();

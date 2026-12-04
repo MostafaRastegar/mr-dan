@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button, Empty, InputNumber } from "antd";
+import { Button, Card, Empty, InputNumber } from "antd";
 import { IconListCheck } from "@tabler/icons-react";
 import type { HomeworkItem } from "@/modules/advising/domain/models";
 import { labelOf } from "@/modules/advising/domain/catalog";
@@ -33,26 +33,20 @@ export function HomeworkTodayView(props: HomeworkTodayViewProps): ReactNode {
 
   if (pending.length === 0 && done.length === 0) {
     return (
-      <section
-        className="rounded-xl border border-slate-200 bg-white p-5"
-        data-testid={TEST_IDS.DASHBOARD.CARD("homework")}
-      >
-        <h2 className="mb-3 text-lg font-semibold">تکالیف امروز و فردا</h2>
+      <Card data-testid={TEST_IDS.DASHBOARD.CARD("homework")}>
+        <h2 className="mb-3 text-lg font-semibold text-ink">تکالیف امروز و فردا</h2>
         <Empty description="هیچ تکلیفی در انتظار نیست" />
-      </section>
+      </Card>
     );
   }
 
   return (
-    <section
-      className="rounded-xl border border-slate-200 bg-white p-5"
-      data-testid={TEST_IDS.DASHBOARD.CARD("homework")}
-    >
-      <div className="mb-3 flex items-center gap-2">
-        <span className="flex size-8 items-center justify-center rounded-lg bg-teal-50 text-teal-700" aria-hidden="true">
+    <Card data-testid={TEST_IDS.DASHBOARD.CARD("homework")}>
+      <div className="mb-4 flex items-center gap-2">
+        <span className="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700" aria-hidden="true">
           <IconListCheck size={18} stroke={1.8} />
         </span>
-        <h2 className="text-lg font-semibold">تکالیف امروز و فردا</h2>
+        <h2 className="text-lg font-semibold text-ink">تکالیف امروز و فردا</h2>
       </div>
       <ul className="flex flex-col gap-2">
         {pending.map((item) => {
@@ -60,7 +54,7 @@ export function HomeworkTodayView(props: HomeworkTodayViewProps): ReactNode {
           return (
             <li
               key={item.id}
-              className="flex items-center justify-between gap-2 rounded border border-slate-200 p-3"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline p-3"
             >
               <span className="text-sm">
                 {item.title} {item.subject ? `— ${labelOf(labels, item.subject)}` : ""}
@@ -76,7 +70,7 @@ export function HomeworkTodayView(props: HomeworkTodayViewProps): ReactNode {
                   onChange={(v) => onSetHomeworkMinutes(item.id, v ?? null)}
                   data-testid={TEST_IDS.DASHBOARD.HOMEWORK_MINUTES(item.id)}
                   aria-label="مدت مطالعه (دقیقه)"
-                  className="w-[6rem]"
+                  className="w-24"
                 />
                 <Button
                   size="small"
@@ -95,17 +89,16 @@ export function HomeworkTodayView(props: HomeworkTodayViewProps): ReactNode {
           return (
             <li
               key={item.id}
-              className="flex items-center justify-between gap-2 rounded border border-teal-200 bg-teal-50 p-3"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-100 bg-brand-50 p-3"
             >
-              <span className="text-sm line-through">{item.title}</span>
-              <span className="text-xs text-slate-500" dir="ltr" />
-              <span className="text-xs text-teal-700 font-medium">
+              <span className="text-sm text-slate-600 line-through">{item.title}</span>
+              <span className="text-xs font-medium text-brand-700">
                 انجام شده — {formatNumber(minutes)} دقیقه
               </span>
             </li>
           );
         })}
       </ul>
-    </section>
+    </Card>
   );
 }

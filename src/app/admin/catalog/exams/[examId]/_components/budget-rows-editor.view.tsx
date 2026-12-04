@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import {
+  Alert,
   Button,
+  Card,
   Empty,
   Form,
   Input,
@@ -8,6 +10,7 @@ import {
   Select,
   type FormInstance,
 } from "antd";
+import Title from "antd/es/typography/Title";
 
 import { TEST_IDS } from "@/constants/test-ids";
 import type {
@@ -59,11 +62,15 @@ export function BudgetRowsEditorView(props: {
   }));
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5">
-      <h2 className="mb-1 text-lg font-semibold">ردیف‌های بودجه</h2>
-      <p className="mb-4 text-xs text-slate-500">
-        هر ردیف یک جلد یا درس کامل است. تغییرات با «ذخیره» اعمال می‌شود.
-      </p>
+    <Card className="rounded-2xl">
+      <header className="mb-4 space-y-1">
+        <Title level={4} className="!mb-0">
+          ردیف‌های بودجه
+        </Title>
+        <p className="m-0 text-xs text-slate-500">
+          هر ردیف یک جلد یا درس کامل است. تغییرات با «ذخیره» اعمال می‌شود.
+        </p>
+      </header>
 
       <Form
         form={form}
@@ -92,16 +99,15 @@ export function BudgetRowsEditorView(props: {
           {(fields, { add, remove }) => (
             <div className="flex flex-col gap-3">
               {fields.length === 0 ? (
-                <Empty
-                  description="ردیفی ثبت نشده است"
-                  data-testid={TEST_IDS.EXAM_ADMIN.BUDGET_EMPTY}
-                />
+                <div data-testid={TEST_IDS.EXAM_ADMIN.BUDGET_EMPTY}>
+                  <Empty description="ردیفی ثبت نشده است" />
+                </div>
               ) : null}
 
               {fields.map((field) => (
                 <div
                   key={field.key}
-                  className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-4"
+                  className="grid gap-3 rounded-lg border border-hairline p-3 sm:grid-cols-2 lg:grid-cols-4"
                 >
                   <Form.Item
                     name={[field.name, "subject"]}
@@ -190,7 +196,7 @@ export function BudgetRowsEditorView(props: {
 
         {props.state?.ok ? (
           <p
-            className="mt-4 text-sm text-teal-700"
+            className="mt-4 text-sm text-brand-700"
             role="status"
             data-testid={TEST_IDS.EXAM_ADMIN.BUDGET_SAVED}
           >
@@ -199,9 +205,13 @@ export function BudgetRowsEditorView(props: {
         ) : null}
 
         {props.formError ? (
-          <p className="mt-4 text-sm text-red-600" role="alert">
-            {props.formError}
-          </p>
+          <Alert
+            className="mt-4"
+            type="error"
+            showIcon
+            role="alert"
+            message={props.formError}
+          />
         ) : null}
 
         <Button
@@ -214,6 +224,6 @@ export function BudgetRowsEditorView(props: {
           ذخیرهٔ ردیف‌ها
         </Button>
       </Form>
-    </section>
+    </Card>
   );
 }

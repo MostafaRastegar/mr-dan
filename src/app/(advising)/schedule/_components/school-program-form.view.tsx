@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button, Form, InputNumber, Select, type FormInstance } from "antd";
+import { Alert, Button, Form, InputNumber, Select, type FormInstance } from "antd";
 import { IconPlus } from "@tabler/icons-react";
 
 import { FormSheet } from "@/app/_components/form-sheet";
@@ -60,7 +60,7 @@ export function SchoolProgramFormView(props: SchoolProgramFormViewProps): ReactN
 
   return (
     <section
-      className="rounded-xl border border-slate-200 bg-white p-5"
+      className="rounded-2xl border border-hairline bg-white p-5"
       data-testid={TEST_IDS.SCHOOL_PROGRAM.SECTION}
     >
       <div className="mb-4 flex items-start justify-between gap-2">
@@ -157,14 +157,12 @@ export function SchoolProgramFormView(props: SchoolProgramFormViewProps): ReactN
           </Form.Item>
 
           {saved ? (
-            <p className="mb-4 text-sm text-teal-700" role="status" data-testid={TEST_IDS.SCHEDULE.SAVED}>
+            <p className="mb-4 text-sm text-brand-700" role="status" data-testid={TEST_IDS.SCHEDULE.SAVED}>
               ذخیره شد.
             </p>
           ) : null}
           {formError ? (
-            <p className="mb-4 text-sm text-red-600" role="alert">
-              {formError}
-            </p>
+            <Alert className="mb-4" type="error" showIcon message={formError} />
           ) : null}
 
           <Form.Item className="mb-0 flex justify-end">

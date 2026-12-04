@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import {
+  Alert,
   Button,
+  Card,
   Empty,
   Form,
   Input,
@@ -8,6 +10,7 @@ import {
   Select,
   type FormInstance,
 } from "antd";
+import Title from "antd/es/typography/Title";
 
 import { TEST_IDS } from "@/constants/test-ids";
 import type { ExamSubjectOption, ExamWeight } from "@/modules/advising/domain/models";
@@ -29,11 +32,15 @@ export function WeightsEditorView(props: {
   }));
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5">
-      <h2 className="mb-1 text-lg font-semibold">وزن دروس</h2>
-      <p className="mb-4 text-xs text-slate-500">
-        وزن نسبی هر درس در محاسبهٔ تراز. عدد بزرگ‌تر یعنی سهم بیشتر.
-      </p>
+    <Card className="rounded-2xl">
+      <header className="mb-4 space-y-1">
+        <Title level={4} className="!mb-0">
+          وزن دروس
+        </Title>
+        <p className="m-0 text-xs text-slate-500">
+          وزن نسبی هر درس در محاسبهٔ تراز. عدد بزرگ‌تر یعنی سهم بیشتر.
+        </p>
+      </header>
 
       <Form
         form={props.form}
@@ -63,7 +70,7 @@ export function WeightsEditorView(props: {
               {fields.map((field) => (
                 <div
                   key={field.key}
-                  className="grid items-end gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-3"
+                  className="grid items-end gap-3 rounded-lg border border-hairline p-3 sm:grid-cols-3"
                 >
                   <Form.Item
                     name={[field.name, "subject"]}
@@ -120,7 +127,7 @@ export function WeightsEditorView(props: {
 
         {props.state?.ok ? (
           <p
-            className="mt-4 text-sm text-teal-700"
+            className="mt-4 text-sm text-brand-700"
             role="status"
             data-testid={TEST_IDS.EXAM_ADMIN.WEIGHTS_SAVED}
           >
@@ -129,9 +136,13 @@ export function WeightsEditorView(props: {
         ) : null}
 
         {props.formError ? (
-          <p className="mt-4 text-sm text-red-600" role="alert">
-            {props.formError}
-          </p>
+          <Alert
+            className="mt-4"
+            type="error"
+            showIcon
+            role="alert"
+            message={props.formError}
+          />
         ) : null}
 
         <Button
@@ -144,6 +155,6 @@ export function WeightsEditorView(props: {
           ذخیرهٔ وزن‌ها
         </Button>
       </Form>
-    </section>
+    </Card>
   );
 }

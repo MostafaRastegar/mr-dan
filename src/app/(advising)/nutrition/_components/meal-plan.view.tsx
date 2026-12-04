@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button } from "antd";
+import { Alert, Button, Card, Empty, Typography } from "antd";
 
 import type { EnergyEstimate } from "@/modules/advising/application/nutrition";
 import type { MealPlanRecord } from "@/modules/advising/domain/models";
@@ -22,34 +22,45 @@ export function MealPlanView(props: MealPlanViewProps): ReactNode {
 
   if (!energy) {
     return (
-      <section
-        className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900"
-        data-testid={TEST_IDS.NUTRITION.INCOMPLETE}
-      >
-        برای محاسبهٔ کالری، ابتدا اطلاعات فیزیکی خود را کامل کنید.
-      </section>
+      <div data-testid={TEST_IDS.NUTRITION.INCOMPLETE}>
+        <Alert
+          type="warning"
+          showIcon
+          className="rounded-2xl"
+          message="برای محاسبهٔ کالری، ابتدا اطلاعات فیزیکی خود را کامل کنید."
+        />
+      </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
+      <Card className="rounded-2xl">
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div>
+          <div className="rounded-xl border border-hairline bg-cream/60 p-3">
             <dt className="text-sm text-slate-500">سوخت‌وساز پایه (BMR)</dt>
-            <dd className="text-xl font-bold" data-testid={TEST_IDS.NUTRITION.BMR}>
+            <dd
+              className="text-xl font-bold text-ink"
+              data-testid={TEST_IDS.NUTRITION.BMR}
+            >
               {formatCalories(energy.bmr)}
             </dd>
           </div>
-          <div>
+          <div className="rounded-xl border border-hairline bg-cream/60 p-3">
             <dt className="text-sm text-slate-500">کالری روزانه (TDEE)</dt>
-            <dd className="text-xl font-bold" data-testid={TEST_IDS.NUTRITION.TDEE}>
+            <dd
+              className="text-xl font-bold text-ink"
+              data-testid={TEST_IDS.NUTRITION.TDEE}
+            >
               {formatCalories(energy.tdee)}
             </dd>
           </div>
-          <div>
+          <div className="rounded-xl border border-hairline bg-cream/60 p-3">
             <dt className="text-sm text-slate-500">هدف کالری</dt>
-            <dd className="text-xl font-bold" data-testid={TEST_IDS.NUTRITION.TARGET}>
+            <dd
+              className="text-xl font-bold text-ink"
+              data-testid={TEST_IDS.NUTRITION.TARGET}
+            >
               {formatCalories(energy.targetCalories)}
             </dd>
           </div>
@@ -71,34 +82,42 @@ export function MealPlanView(props: MealPlanViewProps): ReactNode {
         ) : null}
 
         {saveState && !saveState.ok ? (
-          <p className="mt-3 text-sm text-red-600" role="alert">
-            {saveState.error.message}
-          </p>
+          <Alert
+            type="error"
+            showIcon
+            className="mt-3"
+            message={saveState.error.message}
+          />
         ) : null}
 
         {saveState?.ok ? (
-          <p className="mt-3 text-sm text-teal-700" role="status">
+          <p className="mt-3 text-sm text-brand-700" role="status">
             برنامهٔ امروز ذخیره شد.
           </p>
         ) : null}
-      </section>
+      </Card>
 
       {plan ? (
-        <section
-          className="rounded-xl border border-slate-200 bg-white p-5"
-          data-testid={TEST_IDS.NUTRITION.PLAN}
-        >
-          <h2 className="mb-3 text-lg font-semibold">وعده‌های امروز</h2>
-          <ul className="flex flex-col gap-2">
-            {plan.meals.map((meal) => (
-              <li key={meal.slot} className="flex items-center justify-between text-sm">
-                <span>{formatMealSlot(meal.slot)}</span>
-                <span dir="ltr">{formatCalories(meal.calories)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+        <div data-testid={TEST_IDS.NUTRITION.PLAN}>
+          <Card
+            className="rounded-2xl"
+            title={<Typography.Text strong>وعده‌های امروز</Typography.Text>}
+          >
+            <ul className="flex flex-col gap-2">
+              {plan.meals.map((meal) => (
+                <li key={meal.slot} className="flex items-center justify-between text-sm">
+                  <span>{formatMealSlot(meal.slot)}</span>
+                  <span dir="ltr" className="text-ink">{formatCalories(meal.calories)}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      ) : (
+        <Card className="rounded-2xl">
+          <Empty description="برنامهٔ امروز هنوز ثبت نشده است." />
+        </Card>
+      )}
     </div>
   );
 }

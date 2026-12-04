@@ -1,5 +1,15 @@
 import type { ReactNode } from "react";
-import { Button, Form, Input, Radio, Select, type FormInstance } from "antd";
+import {
+  Alert,
+  Button,
+  Card,
+  Form,
+  Input,
+  Radio,
+  Select,
+  type FormInstance,
+} from "antd";
+import Title from "antd/es/typography/Title";
 import type { ActionState } from "@/utils/app-error";
 import type { FormValues } from "@/utils/use-form-action";
 import {
@@ -45,8 +55,10 @@ export function PhysicalFormView(props: PhysicalFormViewProps): ReactNode {
   const { form, state, submit, pending, formError, initialValues } = props;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
-      <h2 className="mb-4 text-xl font-bold">اطلاعات فیزیکی</h2>
+    <Card className="rounded-2xl">
+      <Title level={5} className="!mb-4">
+        اطلاعات فیزیکی
+      </Title>
 
       <Form
         form={form}
@@ -150,7 +162,7 @@ export function PhysicalFormView(props: PhysicalFormViewProps): ReactNode {
 
         {state?.ok ? (
           <p
-            className="mb-4 text-sm text-teal-700"
+            className="mb-4 text-sm text-brand-700"
             role="status"
             data-testid={TEST_IDS.NUTRITION.SAVED}
           >
@@ -159,9 +171,7 @@ export function PhysicalFormView(props: PhysicalFormViewProps): ReactNode {
         ) : null}
 
         {formError ? (
-          <p className="mb-4 text-sm text-red-600" role="alert">
-            {formError}
-          </p>
+          <Alert type="error" showIcon className="mb-4" message={formError} />
         ) : null}
 
         <Button
@@ -173,6 +183,6 @@ export function PhysicalFormView(props: PhysicalFormViewProps): ReactNode {
           ذخیرهٔ اطلاعات فیزیکی
         </Button>
       </Form>
-    </div>
+    </Card>
   );
 }

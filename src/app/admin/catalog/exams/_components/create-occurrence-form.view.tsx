@@ -1,5 +1,13 @@
 import type { ReactNode } from "react";
-import { Alert, Button, Form, Input, Select, type FormInstance } from "antd";
+import {
+  Alert,
+  Button,
+  Form,
+  Input,
+  Select,
+  type FormInstance,
+} from "antd";
+import Title from "antd/es/typography/Title";
 import Link from "next/link";
 
 import { TEST_IDS } from "@/constants/test-ids";
@@ -49,7 +57,7 @@ function missingCatalogs(options: ExamFormOptions | null): ReactNode {
         <ul className="list-inside list-disc">
           {missing.map((row) => (
             <li key={row.href}>
-              <Link className="text-teal-700 underline" href={row.href}>
+              <Link className="text-brand-700 underline" href={row.href}>
                 {row.label}
               </Link>
             </li>
@@ -73,13 +81,17 @@ export function CreateOccurrenceFormView(props: {
 
   return (
     <section
-      className="mb-6 rounded-lg border border-slate-200 bg-white p-4 md:p-6"
+      className="mb-6 space-y-3 rounded-2xl border border-hairline bg-white p-4 md:p-6"
       data-testid={TEST_IDS.EXAM_ADMIN.CREATE_FORM}
     >
-      <h2 className="mb-1 text-lg font-semibold">ایجاد آزمون دارای بودجه</h2>
-      <p className="mb-4 text-xs text-slate-500">
-        پس از ثبت، صفحهٔ ویرایش بودجه و ضریب همین آزمون باز می‌شود.
-      </p>
+      <header className="space-y-1">
+        <Title level={4} className="!mb-0">
+          ایجاد آزمون دارای بودجه
+        </Title>
+        <p className="m-0 text-xs text-slate-500">
+          پس از ثبت، صفحهٔ ویرایش بودجه و ضریب همین آزمون باز می‌شود.
+        </p>
+      </header>
 
       {props.formError ? (
         <Alert

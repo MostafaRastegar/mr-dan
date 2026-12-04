@@ -35,7 +35,7 @@ function cell<T extends object>(
     return (column.render(raw, row, 0) ?? null) as ReactNode;
   }
   const text = typeof raw === "string" || typeof raw === "number" ? raw : null;
-  if (text === null) return <span className="text-slate-400">{fallback}</span>;
+  if (text === null) return <span className="text-slate-500">{fallback}</span>;
   return text;
 }
 
@@ -83,16 +83,16 @@ export function ResponsiveTableView<T extends object>({
         data-testid={testId ? `${testId}-card` : undefined}
       >
         {dataSource.length === 0 ? (
-          <li className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+          <li className="rounded-2xl border border-hairline bg-white p-6 text-center text-sm text-slate-500">
             {emptyText}
           </li>
         ) : null}
         {mobileRows.map((row) => (
           <li
             key={String((row as Row)[rowKey])}
-            className="rounded-xl border border-slate-200 bg-white p-4"
+            className="rounded-2xl border border-hairline bg-white p-4"
           >
-            <div className="text-[15px] font-semibold text-slate-900">
+            <div className="text-[15px] font-semibold text-ink">
               {primary ? cell(row, primary, "—") : String((row as Row)[rowKey])}
             </div>
             <dl className="mt-2 grid gap-1.5">
@@ -111,7 +111,7 @@ export function ResponsiveTableView<T extends object>({
               ))}
             </dl>
             {actionCol ? (
-              <div className="mt-3 border-t border-slate-200/70 pt-2 [&_button]:h-8 [&_button]:px-2">
+              <div className="mt-3 border-t border-hairline pt-2 [&_button]:h-8 [&_button]:px-2">
                 {cell(row, actionCol, "")}
               </div>
             ) : null}
@@ -124,7 +124,7 @@ export function ResponsiveTableView<T extends object>({
             type="button"
             disabled={page <= 1}
             onClick={() => onGoto(page - 1)}
-            className="min-h-[44px] rounded-lg px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-40"
+            className="min-h-[44px] rounded-lg px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-40"
           >
             قبلی
           </button>
@@ -135,7 +135,7 @@ export function ResponsiveTableView<T extends object>({
             type="button"
             disabled={page >= totalPages}
             onClick={() => onGoto(page + 1)}
-            className="min-h-[44px] rounded-lg px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-40"
+            className="min-h-[44px] rounded-lg px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-40"
           >
             بعدی
           </button>

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Empty } from "antd";
+import Title from "antd/es/typography/Title";
 
 import { TEST_IDS } from "@/constants/test-ids";
 import type { ExamEditor } from "@/modules/advising/domain/models";
@@ -21,8 +22,10 @@ export function ExamEditorView(props: {
 }): ReactNode {
   if (props.readFailed || !props.editor) {
     return (
-      <div data-testid={TEST_IDS.EXAM_ADMIN.READ_FAILED}>
-        <h1 className="mb-4 text-2xl font-bold">ویرایش آزمون</h1>
+      <div className="space-y-4" data-testid={TEST_IDS.EXAM_ADMIN.READ_FAILED}>
+        <Title level={3} className="!mb-0">
+          ویرایش آزمون
+        </Title>
         <Empty description="خواندن اطلاعات آزمون ممکن نشد. دوباره تلاش کنید." />
       </div>
     );
@@ -32,9 +35,11 @@ export function ExamEditorView(props: {
 
   return (
     <div className="flex flex-col gap-6" data-testid={TEST_IDS.EXAM_ADMIN.PAGE}>
-      <div>
-        <h1 className="text-2xl font-bold">{exam.label}</h1>
-        <p className="mt-1 text-sm text-slate-600" data-testid={TEST_IDS.EXAM_ADMIN.META}>
+      <div className="space-y-1">
+        <Title level={3} className="!mb-0">
+          {exam.label}
+        </Title>
+        <p className="m-0 text-sm text-slate-600" data-testid={TEST_IDS.EXAM_ADMIN.META}>
           {exam.grade ?? "بدون پایه"} · {exam.field ?? "بدون رشته"} ·{" "}
           {exam.examDate ? dateFormat.format(exam.examDate) : "بدون تاریخ"}
         </p>
@@ -44,7 +49,7 @@ export function ExamEditorView(props: {
       <BudgetRowsEditor examId={exam.id} rows={budgets} subjects={subjects} />
       <WeightsEditor examId={exam.id} weights={weights} subjects={subjects} />
 
-      <a className="text-sm text-teal-700 underline" href="/admin/catalog/exams">
+      <a className="text-sm text-brand-700 underline" href="/admin/catalog/exams">
         بازگشت به فهرست آزمون‌ها
       </a>
     </div>
