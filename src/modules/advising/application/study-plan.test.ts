@@ -599,3 +599,148 @@ describe("admin supervision of the study plan", () => {
     ).rejects.toMatchObject({ code: "forbidden" });
   });
 });
+
+describe("GetStudentStudyPlanUseCase table filters (S2)", () => {
+  async function seeded() {
+    const users = makeUsers();
+    await seedCounselor(users, counselor.id);
+    await seedStudent(users, "s1", counselor.id);
+    await seedStudent(users, "s2", counselor.id);
+
+    const plans = new FakeStudyPlanRepository();
+    plans.seed([
+      {
+        id: "plan-s1",
+        studentId: "s1",
+        counselorId: counselor.id,
+        testsTarget: 300,
+        entries: [
+          {
+            id: "e1",
+            studentId: "s1",
+            dayOfWeek: 1,
+            subject: "riazi",
+            minutes: 300,
+            testsTarget: 10,
+            chapterIds: [],
+            note: null,
+            createdAt: new Date("2026-01-01T00:00:00Z"),
+            updatedAt: new Date("2026-01-01T00:00:00Z"),
+          },
+          {
+            id: "e2",
+            studentId: "s1",
+            dayOfWeek: 3,
+            subject: "fizik",
+            minutes: 600,
+            testsTarget: 20,
+            chapterIds: [],
+            note: null,
+            createdAt: new Date("2026-01-01T00:00:00Z"),
+            updatedAt: new Date("2026-01-01T00:00:00Z"),
+          },
+        ],
+        createdAt: new Date("2026-01-01T00:00:00Z"),
+        updatedAt: new Date("2026-01-01T00:00:00Z"),
+      },
+      {
+        id: "plan-s2",
+        studentId: "s2",
+        counselorId: counselor.id,
+        testsTarget: 100,
+        entries: [
+          {
+            id: "e-other",
+            studentId: "s2",
+            dayOfWeek: 1,
+            subject: "riazi",
+            minutes: 60,
+            testsTarget: 0,
+            chapterIds: [],
+            note: null,
+            createdAt: new Date("2026-01-01T00:00:00Z"),
+            updatedAt: new Date("2026-01-01T00:00:00Z"),
+          },
+        ],
+        createdAt: new Date("2026-01-01T00:00:00Z"),
+        updatedAt: new Date("2026-01-01T00:00:00Z"),
+      },
+    ]);
+
+    const useCase = new GetStudentStudyPlanUseCase(
+      users,
+      plans,
+      new FakeSchoolProgramRepository(),
+      new FakeScheduleRepository(),
+      new FakeWeeklyGoalRepository(),
+    );
+    return { useCase };
+  }
+
+  it("absent args → tableEntries is the full set and totals unchanged", async () => {
+    const { useCase } = await seeded();
+    const view = await useCase.execute({ actor: counselor, studentId: "s1" });
+
+    expect(view.tableEntries.map((e) => e.id)).toEqual(["e1", "e2"]);
+    expect(view.entries).toHaveLength(2);
+    expect(view.totals.plannedMinutes).toBe(900);
+  });
+
+  it("subject filter narrows the table but never the header totals", async () => {
+    const { useCase } = await seeded();
+    const view = await useCase.execute({
+      actor: counselor,
+      studentId: "s1",
+      subjectFilter: " riazi ",
+    });
+
+    expect(view.tableEntries.map((e) => e.id)).toEqual(["e1"]);
+    expect(view.entries).toHaveLength(2);
+    expect(view.totals.plannedMinutes).toBe(900);
+    expect(view.goalProgress.studyMinutesTarget).toBe(900);
+    expect(view.rows.map((r) => r.subject).sort()).toEqual(["fizik", "riazi"]);
+  });
+
+  it("day filter narrows the table only", async () => {
+    const { useCase } = await seeded();
+    const view = await useCase.execute({
+      actor: counselor,
+      studentId: "s1",
+      dayFilter: 3,
+    });
+
+    expect(view.tableEntries.map((e) => e.id)).toEqual(["e2"]);
+    expect(view.totals.plannedMinutes).toBe(900);
+  });
+
+  it("subject + day combine, and an out-of-range day is ignored", async () => {
+    const { useCase } = await seeded();
+
+    const combined = await useCase.execute({
+      actor: counselor,
+      studentId: "s1",
+      subjectFilter: "riazi",
+      dayFilter: 3,
+    });
+    expect(combined.tableEntries).toEqual([]);
+
+    const invalidDay = await useCase.execute({
+      actor: counselor,
+      studentId: "s1",
+      dayFilter: 9,
+    });
+    expect(invalidDay.tableEntries).toHaveLength(2);
+  });
+
+  it("never returns another student's entries", async () => {
+    const { useCase } = await seeded();
+    const view = await useCase.execute({
+      actor: counselor,
+      studentId: "s1",
+      subjectFilter: "riazi",
+    });
+
+    expect(view.tableEntries.every((e) => e.studentId === "s1")).toBe(true);
+    expect(view.tableEntries.map((e) => e.id)).not.toContain("e-other");
+  });
+});

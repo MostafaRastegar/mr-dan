@@ -5,7 +5,7 @@
  * replaced as a whole, so re-saving updates instead of duplicating.
  */
 
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/shared/prisma";
 import type {
   ExamErrorType,
@@ -15,7 +15,10 @@ import type {
   ExamSubjectResultRow,
   ExamTimeStatus,
 } from "@/modules/advising/domain/models";
-import type { ExamEntryRepositoryPort } from "@/modules/advising/domain/ports";
+import type {
+  ExamEntryRepositoryPort,
+  ExamResultListQuery,
+} from "@/modules/advising/domain/ports";
 
 const ROW_SELECT = {
   subject: true,
@@ -55,9 +58,18 @@ function toErrorType(value: string | null): ExamErrorType | null {
 export class PrismaExamEntryRepository implements ExamEntryRepositoryPort {
   constructor(private readonly client: PrismaClient = prisma) {}
 
-  async listResults(studentId: string): Promise<ExamResultSummary[]> {
+  async listResults(
+    studentId: string,
+    query?: ExamResultListQuery,
+  ): Promise<ExamResultSummary[]> {
+    const where: Prisma.StudentExamResultWhereInput = { studentId };
+    if (query?.q) {
+      where.exam = { label: { contains: query.q, mode: "insensitive" } };
+    }
+    if (query?.status === "withSubjects") where.subjectResults = { some: {} };
+    if (query?.status === "totalsOnly") where.subjectResults = { none: {} };
     const rows = await this.client.studentExamResult.findMany({
-      where: { studentId },
+      where,
       select: {
         examId: true,
         taraz: true,

@@ -22,8 +22,8 @@ import type {
 } from "@/modules/advising/domain/models";
 import type {
   CatalogAdminRepositoryPort,
+  CatalogListQuery,
   CatalogRepositoryPort,
-  PageQuery,
 } from "@/modules/advising/domain/ports";
 
 interface Store {
@@ -42,7 +42,7 @@ function nextId(store: Store, prefix: string): string {
   return `${prefix}-${store.seq}`;
 }
 
-function paginate<T>(rows: T[], query: PageQuery): Page<T> {
+function paginate<T>(rows: T[], query: CatalogListQuery): Page<T> {
   const start = (query.page - 1) * query.pageSize;
   return {
     items: rows.slice(start, start + query.pageSize),
@@ -52,6 +52,17 @@ function paginate<T>(rows: T[], query: PageQuery): Page<T> {
   };
 }
 
+function filterRows<T extends { active: boolean }>(
+  rows: T[],
+  query: CatalogListQuery,
+  text: (row: T) => string,
+): T[] {
+  const needle = query.q?.toLowerCase();
+  return rows
+    .filter((row) => query.active === undefined || row.active === query.active)
+    .filter((row) => !needle || text(row).toLowerCase().includes(needle));
+}
+
 function bySortOrder<T extends { sortOrder: number; id: string }>(rows: T[]): T[] {
   return [...rows].sort(
     (a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id),
@@ -59,43 +70,64 @@ function bySortOrder<T extends { sortOrder: number; id: string }>(rows: T[]): T[
 }
 
 export class FakeCatalogAdminRepository implements CatalogAdminRepositoryPort {
-  lastQuery: PageQuery | null = null;
+  lastQuery: CatalogListQuery | null = null;
 
   constructor(private readonly store: Store) {}
 
-  async listFields(query: PageQuery): Promise<Page<FieldRow>> {
+  async listFields(query: CatalogListQuery): Promise<Page<FieldRow>> {
     this.lastQuery = query;
-    return paginate(bySortOrder([...this.store.fields.values()]), query);
+    return paginate(
+      bySortOrder(filterRows([...this.store.fields.values()], query, (row) => row.label)),
+      query,
+    );
   }
 
-  async listGrades(query: PageQuery): Promise<Page<GradeRow>> {
+  async listGrades(query: CatalogListQuery): Promise<Page<GradeRow>> {
     this.lastQuery = query;
-    return paginate(bySortOrder([...this.store.grades.values()]), query);
+    return paginate(
+      bySortOrder(filterRows([...this.store.grades.values()], query, (row) => row.label)),
+      query,
+    );
   }
 
-  async listSubjects(query: PageQuery): Promise<Page<SubjectRow>> {
+  async listSubjects(query: CatalogListQuery): Promise<Page<SubjectRow>> {
     this.lastQuery = query;
-    return paginate(bySortOrder([...this.store.subjects.values()]), query);
+    return paginate(
+      bySortOrder(filterRows([...this.store.subjects.values()], query, (row) => row.label)),
+      query,
+    );
   }
 
-  async listBooks(query: PageQuery): Promise<Page<BookRow>> {
+  async listBooks(query: CatalogListQuery): Promise<Page<BookRow>> {
     this.lastQuery = query;
-    return paginate(bySortOrder([...this.store.books.values()]), query);
+    return paginate(
+      bySortOrder(filterRows([...this.store.books.values()], query, (row) => row.title)),
+      query,
+    );
   }
 
-  async listNeeds(query: PageQuery): Promise<Page<Need>> {
+  async listNeeds(query: CatalogListQuery): Promise<Page<Need>> {
     this.lastQuery = query;
-    return paginate([...this.store.needs.values()], query);
+    return paginate(
+      filterRows([...this.store.needs.values()], query, (row) => row.label),
+      query,
+    );
   }
 
-  async listExams(query: PageQuery): Promise<Page<Exam>> {
+  async listExams(query: CatalogListQuery): Promise<Page<Exam>> {
     this.lastQuery = query;
-    return paginate([...this.store.exams.values()], query);
+    return paginate(
+      filterRows([...this.store.exams.values()], query, (row) => row.label),
+      query,
+    );
   }
 
-  async listChapters(query: PageQuery): Promise<Page<Chapter>> {
+  async listChapters(query: CatalogListQuery): Promise<Page<Chapter>> {
     this.lastQuery = query;
-    return paginate([...this.store.chapters.values()], query);
+    return paginate(
+      filterRows([...this.store.chapters.values()], query, (row) => row.title),
+      query,
+    );
   }
 
   async findFieldByLabel(label: string): Promise<FieldRow | null> {

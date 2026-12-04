@@ -92,6 +92,7 @@ function planView(
       : null,
     weekKey,
     entries: [],
+    tableEntries: [],
     schoolProgram: [],
     weeklySchedule: [],
     goalProgress: goalProgress(
@@ -297,9 +298,16 @@ export class InMemoryCounselorDashboard
     counselorId: string,
     page: number,
     pageSize: number,
+    q?: string,
   ): Promise<Page<StudentSummary>> {
     if (!this.empty) await this.seed(counselorId);
-    return this.advising.users.listStudentsPaged(scope, counselorId, page, pageSize);
+    return this.advising.users.listStudentsPaged(
+      scope,
+      counselorId,
+      page,
+      pageSize,
+      q,
+    );
   }
 
   async execute(input: {

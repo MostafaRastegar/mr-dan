@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   ManageBooksUseCase,
+  ManageChaptersUseCase,
   ManageLabelCatalogUseCase,
   ManageSubjectsUseCase,
 } from "@/modules/advising/application/catalog-admin";
@@ -195,5 +196,107 @@ describe("catalog admin", () => {
 
     const active = await fakes.reader.listSubjects();
     expect(active.some((item) => item.id === created.id)).toBe(true);
+  });
+});
+
+describe("catalog filters (S6)", () => {
+  it("absent or blank filters return exactly today's rows", async () => {
+    const fields = new ManageLabelCatalogUseCase(fakes.admin, "fields");
+    await fields.create({ label: "رشتهٔ الف" });
+    await fields.create({ label: "رشتهٔ ب" });
+
+    const plain = await fields.list({ page: 1, pageSize: 20 });
+    const blank = await fields.list({ page: 1, pageSize: 20, q: "   " });
+
+    expect(blank.items).toEqual(plain.items);
+    expect(blank.total).toBe(plain.total);
+  });
+
+  it("q contains-matches the text column, case-insensitively", async () => {
+    const fields = new ManageLabelCatalogUseCase(fakes.admin, "fields");
+    await fields.create({ label: "Alpha" });
+    await fields.create({ label: "Alphabet" });
+    await fields.create({ label: "Beta" });
+
+    const books = new ManageBooksUseCase(fakes.admin);
+    await books.create({
+      slug: "alpha-book",
+      title: "Alpha Book",
+      author: "A",
+      fieldLabel: null,
+      codes: [],
+    });
+    await books.create({
+      slug: "beta-book",
+      title: "Beta Book",
+      author: "B",
+      fieldLabel: null,
+      codes: [],
+    });
+
+    const fieldRows = await fields.list({ page: 1, pageSize: 20, q: "  aLpHa " });
+    expect(fieldRows.items.map((row) => row.label).sort()).toEqual(["Alpha", "Alphabet"]);
+    expect(fieldRows.total).toBe(2);
+
+    const bookRows = await books.list({ page: 1, pageSize: 20, q: "ALPHA" });
+    expect(bookRows.items.map((row) => row.title)).toEqual(["Alpha Book"]);
+    expect(bookRows.total).toBe(1);
+  });
+
+  it("q filters chapters on title and needs on label", async () => {
+    const chapters = new ManageChaptersUseCase(fakes.admin);
+    await chapters.create({ subject: "riazi", field: "riazi", grade: "10", number: 1, title: "Alpha فصل" });
+    await chapters.create({ subject: "riazi", field: "riazi", grade: "10", number: 2, title: "Beta فصل" });
+
+    const needs = new ManageLabelCatalogUseCase(fakes.admin, "needs");
+    await needs.create({ label: "Alpha نیاز" });
+    await needs.create({ label: "Beta نیاز" });
+
+    const chapterRows = await chapters.list({ page: 1, pageSize: 20, q: "ALPHA" });
+    expect(chapterRows.items.map((row) => row.title)).toEqual(["Alpha فصل"]);
+    expect(chapterRows.total).toBe(1);
+
+    const needRows = await needs.list({ page: 1, pageSize: 20, q: "alpha" });
+    expect(needRows.items.map((row) => row.label)).toEqual(["Alpha نیاز"]);
+    expect(needRows.total).toBe(1);
+  });
+
+  it("active tri-state narrows the slice and the total together", async () => {
+    const fields = new ManageLabelCatalogUseCase(fakes.admin, "fields");
+    const active = await fields.create({ label: "فعال" });
+    const retired = await fields.create({ label: "بازنشسته" });
+    await fields.retire(retired.id);
+
+    const all = await fields.list({ page: 1, pageSize: 20 });
+    expect(all.total).toBe(2);
+
+    const onlyActive = await fields.list({ page: 1, pageSize: 20, active: true });
+    expect(onlyActive.total).toBe(1);
+    expect(onlyActive.items.map((row) => row.id)).toEqual([active.id]);
+
+    const onlyRetired = await fields.list({ page: 1, pageSize: 20, active: false });
+    expect(onlyRetired.total).toBe(1);
+    expect(onlyRetired.items.map((row) => row.id)).toEqual([retired.id]);
+
+    const combined = await fields.list({ page: 1, pageSize: 20, q: "فعال", active: false });
+    expect(combined.items).toEqual([]);
+    expect(combined.total).toBe(0);
+  });
+
+  it("pagination rails hold under filters", async () => {
+    const fields = new ManageLabelCatalogUseCase(fakes.admin, "fields");
+    for (let index = 1; index <= 12; index += 1) {
+      await fields.create({ label: `درس ${index}` });
+    }
+    await fields.create({ label: "چیز دیگر" });
+
+    const first = await fields.list({ page: 1, pageSize: 10, q: "درس" });
+    expect(first.items).toHaveLength(10);
+    expect(first.total).toBe(12);
+
+    const second = await fields.list({ page: 2, pageSize: 10, q: "درس" });
+    expect(second.items).toHaveLength(2);
+    expect(second.total).toBe(12);
+    expect(fakes.admin.lastQuery).toMatchObject({ page: 2, pageSize: 10, q: "درس" });
   });
 });

@@ -9,7 +9,7 @@
  * rows mapped to domain models.
  */
 
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/shared/prisma";
 import { NotFoundError } from "@/modules/advising/domain/errors";
 import type {
@@ -127,6 +127,21 @@ export class PrismaStudyPlanRepository implements StudyPlanRepositoryPort {
       },
     });
     return row ? mapStudyPlan(row) : null;
+  }
+
+  async listEntries(
+    studentId: string,
+    query?: { subject?: string; dayOfWeek?: number },
+  ): Promise<StudyPlanEntry[]> {
+    const where: Prisma.StudyPlanEntryWhereInput = { studentId };
+    if (query?.subject) where.subject = query.subject;
+    if (query?.dayOfWeek !== undefined) where.dayOfWeek = query.dayOfWeek;
+    const rows = await this.client.studyPlanEntry.findMany({
+      where,
+      select: ENTRY_SELECT,
+      orderBy: [{ dayOfWeek: "asc" }, { subject: "asc" }],
+    });
+    return rows.map(mapStudyPlanEntry);
   }
 
   async upsertHeader(input: {

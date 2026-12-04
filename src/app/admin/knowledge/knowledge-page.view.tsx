@@ -5,16 +5,23 @@ import {
   Card,
   Input,
   List,
+  Select,
   Skeleton,
   Space,
 } from "antd";
 import Title from "antd/es/typography/Title";
 import type { ColumnType } from "antd/es/table";
 import { ResponsiveTable } from "@/app/_components/responsive-table";
+import { TableFilter } from "@/app/_components/table-filter";
+import { TEST_IDS } from "@/constants/test-ids";
 import type { DocumentRow, Stats, SearchResultItem } from "./knowledge-page.vm";
 
 interface KnowledgePageViewProps {
   docs: DocumentRow[];
+  docType: string;
+  docQuery: string;
+  onDocTypeChange: (value: string) => void;
+  onDocQueryChange: (value: string) => void;
   stats: Stats | null;
   searchQuery: string;
   setSearchQuery: (value: string) => void;
@@ -33,6 +40,10 @@ interface KnowledgePageViewProps {
 export function KnowledgePageView(props: KnowledgePageViewProps): React.ReactNode {
   const {
     docs,
+    docType,
+    docQuery,
+    onDocTypeChange,
+    onDocQueryChange,
     stats,
     searchQuery,
     setSearchQuery,
@@ -69,13 +80,19 @@ export function KnowledgePageView(props: KnowledgePageViewProps): React.ReactNod
 
       <Card title="آپلود و ingestion">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-wrap gap-2">
-            <Input
-              placeholder="فایل را انتخاب کنید…"
-              readOnly
-              value={fileInputRef.current?.files?.[0]?.name ?? ""}
-              className="w-40 sm:w-48"
-            />
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="space-y-1.5">
+              <label htmlFor="knowledge-file" className="text-sm font-medium">
+                فایل
+              </label>
+              <Input
+                id="knowledge-file"
+                placeholder="فایل را انتخاب کنید…"
+                readOnly
+                value={fileInputRef.current?.files?.[0]?.name ?? ""}
+                className="w-40 sm:w-48"
+              />
+            </div>
             <input
               type="file"
               ref={fileInputRef}
@@ -91,26 +108,35 @@ export function KnowledgePageView(props: KnowledgePageViewProps): React.ReactNod
           </div>
           {loading && <div className="text-xs text-slate-500">در حال بارگذاری…</div>}
 
-          <Space.Compact>
-            <Input
-              placeholder="مسیر فایل برای ingestion"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-40 sm:w-56"
-            />
-            <Button
-              onClick={() =>
-                onIngest(
-                  searchQuery,
-                  searchQuery.split("/").pop() ?? searchQuery,
-                  "txt",
-                )
-              }
-              disabled={loading || !searchQuery.trim()}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="knowledge-ingest-path"
+              className="text-sm font-medium"
             >
-              Ingest
-            </Button>
-          </Space.Compact>
+              مسیر فایل
+            </label>
+            <Space.Compact>
+              <Input
+                id="knowledge-ingest-path"
+                placeholder="مسیر فایل برای ingestion"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-40 sm:w-56"
+              />
+              <Button
+                onClick={() =>
+                  onIngest(
+                    searchQuery,
+                    searchQuery.split("/").pop() ?? searchQuery,
+                    "txt",
+                  )
+                }
+                disabled={loading || !searchQuery.trim()}
+              >
+                Ingest
+              </Button>
+            </Space.Compact>
+          </div>
 
           <Button onClick={onLoadDocs} disabled={loading}>
             بازخوانی لیست
@@ -151,6 +177,48 @@ export function KnowledgePageView(props: KnowledgePageViewProps): React.ReactNod
       </Card>
 
       <Card title="لیست اسناد">
+        <TableFilter
+          items={[
+            {
+              key: "file-type",
+              label: "نوع فایل",
+              id: "knowledge-filter-file-type",
+              control: (
+                <Select<string>
+                  id="knowledge-filter-file-type"
+                  allowClear
+                  placeholder="همه"
+                  value={docType || undefined}
+                  // Fixed ingestion types: never derive from the (already
+                  // filtered) rows, which would collapse the options.
+                  options={["json", "md", "txt", "pdf"].map((type) => ({
+                    value: type,
+                    label: type,
+                  }))}
+                  onChange={(value) => onDocTypeChange(value ?? "")}
+                  className="min-w-40"
+                  data-testid={TEST_IDS.TABLE_FILTER("knowledge", "file-type")}
+                />
+              ),
+            },
+            {
+              key: "filename",
+              label: "نام فایل",
+              id: "knowledge-filter-filename",
+              control: (
+                <Input
+                  id="knowledge-filter-filename"
+                  allowClear
+                  placeholder="جستجوی نام فایل"
+                  value={docQuery}
+                  onChange={(event) => onDocQueryChange(event.target.value)}
+                  className="min-w-56"
+                  data-testid={TEST_IDS.TABLE_FILTER("knowledge", "filename")}
+                />
+              ),
+            },
+          ]}
+        />
         <ResponsiveTable
           rowKey="id"
           columns={columns}
@@ -161,21 +229,27 @@ export function KnowledgePageView(props: KnowledgePageViewProps): React.ReactNod
       </Card>
 
       <Card title="جستجوی مستقیم">
-        <Space.Compact className="w-full sm:w-96">
-          <Input
-            placeholder="سوال را بنویسید…"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onPressEnter={onSearch}
-          />
-          <Button
-            type="primary"
-            onClick={onSearch}
-            disabled={loading || !searchQuery.trim()}
-          >
-            جستجو
-          </Button>
-        </Space.Compact>
+        <div className="space-y-1.5">
+          <label htmlFor="knowledge-search" className="text-sm font-medium">
+            سوال
+          </label>
+          <Space.Compact className="w-full sm:w-96">
+            <Input
+              id="knowledge-search"
+              placeholder="سوال را بنویسید…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onPressEnter={onSearch}
+            />
+            <Button
+              type="primary"
+              onClick={onSearch}
+              disabled={loading || !searchQuery.trim()}
+            >
+              جستجو
+            </Button>
+          </Space.Compact>
+        </div>
         {searchResults.length > 0 && (
           <List
             className="mt-4"

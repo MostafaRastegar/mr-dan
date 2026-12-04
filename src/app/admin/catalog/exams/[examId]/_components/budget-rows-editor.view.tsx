@@ -169,7 +169,7 @@ export function BudgetRowsEditorView(props: {
                     />
                   </Form.Item>
 
-                  <Form.Item label=" " colon={false} className="mb-0 flex items-end">
+                  <div className="flex items-end">
                     <Button
                       type="text"
                       danger
@@ -178,7 +178,7 @@ export function BudgetRowsEditorView(props: {
                     >
                       حذف ردیف
                     </Button>
-                  </Form.Item>
+                  </div>
                 </div>
               ))}
 

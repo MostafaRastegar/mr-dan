@@ -1,9 +1,13 @@
 import type { ReactNode } from "react";
-import { Alert, Button, Card, Empty, Typography } from "antd";
+import { Alert, Button, Card, Empty } from "antd";
+import Text from "antd/es/typography/Text";
 
 import type { EnergyEstimate } from "@/modules/advising/application/nutrition";
 import type { MealPlanRecord } from "@/modules/advising/domain/models";
-import { formatCalories, formatMealSlot } from "@/modules/advising/presentation/nutrition-format";
+import {
+  formatCalories,
+  formatMealSlot,
+} from "@/modules/advising/presentation/nutrition-format";
 import type { ActionState } from "@/utils/app-error";
 
 import { TEST_IDS } from "@/constants/test-ids";
@@ -101,13 +105,18 @@ export function MealPlanView(props: MealPlanViewProps): ReactNode {
         <div data-testid={TEST_IDS.NUTRITION.PLAN}>
           <Card
             className="rounded-2xl"
-            title={<Typography.Text strong>وعده‌های امروز</Typography.Text>}
+            title={<Text strong>وعده‌های امروز</Text>}
           >
             <ul className="flex flex-col gap-2">
               {plan.meals.map((meal) => (
-                <li key={meal.slot} className="flex items-center justify-between text-sm">
+                <li
+                  key={meal.slot}
+                  className="flex items-center justify-between text-sm"
+                >
                   <span>{formatMealSlot(meal.slot)}</span>
-                  <span dir="ltr" className="text-ink">{formatCalories(meal.calories)}</span>
+                  <span dir="ltr" className="text-ink">
+                    {formatCalories(meal.calories)}
+                  </span>
                 </li>
               ))}
             </ul>

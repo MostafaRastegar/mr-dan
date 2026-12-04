@@ -15,15 +15,17 @@ export default async function AdminGradesPage(props: {
   searchParams: AdminSearchParams;
 }) {
   await requireCapability("catalog:manage");
-  const { page, pageSize } = await props.searchParams;
+  const { page, pageSize, q, active } = await props.searchParams;
+  const activeFilter = active === "active" ? true : active === "inactive" ? false : undefined;
   const { data, readFailed } = await readAdminPage(() =>
-    getContainer().advising.admin.grades.list({ page: Number(page), pageSize: Number(pageSize) }),
+    getContainer().advising.admin.grades.list({ page: Number(page), pageSize: Number(pageSize), q, active: activeFilter }),
   );
-
   return (
     <CatalogManagerWrapper
       config={GRADE_CONFIG}
       page={data}
+      q={q ?? ""}
+      activeFilter={active === "active" || active === "inactive" ? active : ""}
       basePath="/admin/catalog/grades"
       readFailed={readFailed}
       actions={{

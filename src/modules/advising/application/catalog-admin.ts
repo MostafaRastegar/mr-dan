@@ -15,13 +15,27 @@ import type {
 } from "../domain/models";
 import type {
   CatalogAdminRepositoryPort,
-  PageQuery,
+  CatalogListQuery,
 } from "../domain/ports";
 import { clampPage } from "./pagination";
 
 export type LabelCatalogEntity = "fields" | "grades" | "needs" | "exams";
 
 export type LabelRow = { id: string; label: string; active: boolean };
+
+function catalogQuery(input?: {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+  active?: boolean;
+}): CatalogListQuery {
+  const q = input?.q?.trim();
+  return {
+    ...clampPage(input),
+    ...(q ? { q } : {}),
+    ...(typeof input?.active === "boolean" ? { active: input.active } : {}),
+  };
+}
 
 function requireText(value: string, message: string): string {
   const text = value.trim();
@@ -49,8 +63,10 @@ export class ManageLabelCatalogUseCase {
   async list(input?: {
     page?: number;
     pageSize?: number;
+    q?: string;
+    active?: boolean;
   }): Promise<Page<LabelRow>> {
-    const query: PageQuery = clampPage(input);
+    const query = catalogQuery(input);
     switch (this.entity) {
       case "fields":
         return this.repo.listFields(query);
@@ -164,8 +180,10 @@ export class ManageSubjectsUseCase {
   async list(input?: {
     page?: number;
     pageSize?: number;
+    q?: string;
+    active?: boolean;
   }): Promise<Page<SubjectRow>> {
-    return this.repo.listSubjects(clampPage(input));
+    return this.repo.listSubjects(catalogQuery(input));
   }
 
   async create(input: {
@@ -221,8 +239,10 @@ export class ManageBooksUseCase {
   async list(input?: {
     page?: number;
     pageSize?: number;
+    q?: string;
+    active?: boolean;
   }): Promise<Page<BookRow>> {
-    return this.repo.listBooks(clampPage(input));
+    return this.repo.listBooks(catalogQuery(input));
   }
 
   async create(input: {
@@ -284,8 +304,10 @@ export class ManageChaptersUseCase {
   async list(input?: {
     page?: number;
     pageSize?: number;
+    q?: string;
+    active?: boolean;
   }): Promise<Page<Chapter>> {
-    return this.repo.listChapters(clampPage(input));
+    return this.repo.listChapters(catalogQuery(input));
   }
 
   async create(input: {

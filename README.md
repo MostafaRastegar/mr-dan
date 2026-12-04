@@ -220,6 +220,25 @@ pnpm tsx scripts/create-user.ts <username> --role operator
 - `/admin/catalog/<entity>` برای `fields`، `grades`، `subjects`، `books`، `needs`، `exams`، `chapters`، `terms` — ساخت/ویرایش/بازنشانی با `catalog:manage` (فقط ادمین).
 - `/admin/catalog/exams` بالای جدول قدیمی، فهرست «آزمون‌های دارای بودجه» و فرم ساخت آزمون دارد؛ `/admin/catalog/exams/[examId]` بودجه و ضریب همان آزمون را با `catalog:manage` ویرایش می‌کند. آزمون بدون تاریخ (نشرکنندهٔ قدیمی) در این فهرست نمی‌آید. بازنشانی یعنی `active=false` بدون حذف فیزیکی؛ ردیف‌های بازنشسته از فهرست‌های انتخاب دانش‌آموز/مشاور حذف می‌شوند اما ردیف‌های ذخیره‌شدهٔ قبلی برچسب خود را نگه می‌دارند.
 
+## فیلترهای جدول‌ها
+
+همهٔ فیلترها یک مکانیزم دارند: مقدار در query param می‌نشیند (`?q=…&status=…`)، صفحه آن را به use case می‌دهد و adapter آن را به `WHERE` دیتابیس تبدیل می‌کند. هیچ فیلتر سمت کلاینت (`useMemo`/فیلتر ردیف) وجود ندارد. برچسب هر فیلتر همیشه بالای کنترل آن است. پاک‌کردن کنترل، پارام را حذف می‌کند؛ رفرش همان پارام و همان نتیجهٔ فیلترشده را نگه می‌دارد. مقدار ناشناخته (مثلاً `status` نامعتبر یا `day` غیرعددی) «بدون فیلتر» است، نه خطا.
+
+| صفحه | پارام‌ها |
+| --- | --- |
+| `/admin/knowledge` | `type` (نوع فایل)، `q` (نام فایل) |
+| `/schedule` | `subject`، `day` (۰ تا ۶؛ جمع‌ها و اهداف هدر همیشه از کل هفته) |
+| `/exams` | `q` (عنوان آزمون)، `status` (`withSubjects` / `totalsOnly`) |
+| `/grades` | `subject`، `status` (`pass` / `fail`) |
+| `/homework` | `filter` (وضعیت انجام) |
+| `/counselor/requests` | `status` |
+| `/counselor/students` | `q` (نام یا نام کاربری؛ داخل هر دو بخش «من» و «بدون گروه» جداگانه، بدون قاطی‌شدن) |
+| `/admin/catalog/{fields,grades,needs,subjects,books,exams,chapters,terms}` | `q` (برچسب؛ کتاب/فصل عنوان) و `active` (`active` / `inactive` / خالی = همه؛ روی هم slice و total) |
+
+وضعیت‌های مشتق: `/exams` «دارای دروس» یعنی وجود ردیف‌های درسِ کارنامه و «فقط تراز» یعنی نبودنشان؛ `/grades` «قبول» یعنی `score*2 >= maxScore` (دقیقاً نصف هم قبول است) و «مردود» بقیه. در `UI_MOCK=1` فیک‌ها هم همان پارام‌ها را اعمال می‌کنند، به‌جز خواندن ثابت `/schedule` که پارام‌ها را نادیده می‌گیرد.
+
+جزئیات: [`docs/behaviors/table-filters.md`](./docs/behaviors/table-filters.md)
+
 ## محدودیت‌ها
 
 - بدون rate limiting یا قفل حساب پس از تلاش‌های ناموفق ورود.

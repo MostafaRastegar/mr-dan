@@ -194,6 +194,25 @@ export class FakeStudyPlanRepository implements StudyPlanRepositoryPort {
     return this.plans.get(studentId) ?? null;
   }
 
+  async listEntries(
+    studentId: string,
+    query?: { subject?: string; dayOfWeek?: number },
+  ): Promise<StudyPlanEntry[]> {
+    const plan = this.plans.get(studentId);
+    return (plan?.entries ?? [])
+      .filter((entry) => !query?.subject || entry.subject === query.subject)
+      .filter(
+        (entry) =>
+          query?.dayOfWeek === undefined ||
+          entry.dayOfWeek === query.dayOfWeek,
+      )
+      .slice()
+      .sort(
+        (a, b) =>
+          a.dayOfWeek - b.dayOfWeek || a.subject.localeCompare(b.subject),
+      );
+  }
+
   async upsertHeader(input: {
     studentId: string;
     counselorId: string;

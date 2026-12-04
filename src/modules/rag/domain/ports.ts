@@ -19,12 +19,20 @@ export interface DocumentLoaderPort {
 }
 
 /**
+ * Filters for listing document records. Absent fields mean "no filter".
+ */
+export interface DocumentListQuery {
+  fileType?: string;
+  q?: string;
+}
+
+/**
  * Persists and queries document records.
  */
 export interface DocumentRepositoryPort {
   findByContentHash(contentHash: string): Promise<DocumentRecord | null>;
   findById(id: string): Promise<DocumentRecord | null>;
-  list(): Promise<DocumentRecord[]>;
+  list(query?: DocumentListQuery): Promise<DocumentRecord[]>;
   create(record: Omit<DocumentRecord, "id" | "ingestedAt"> & { contentHash: string }): Promise<DocumentRecord>;
   delete(id: string): Promise<void>;
 }

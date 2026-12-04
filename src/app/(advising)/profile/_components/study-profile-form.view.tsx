@@ -319,7 +319,7 @@ export function StudyProfileFormView(
               {hoursInput(TEST_IDS.FORM.INPUT("courseHours"))}
             </Form.Item>
 
-            <Form.Item label=" " colon={false} className="mb-0 flex items-end">
+            <div className="flex items-end">
               <Button
                 type="primary"
                 loading={coursePending}
@@ -328,7 +328,7 @@ export function StudyProfileFormView(
               >
                 افزودن
               </Button>
-            </Form.Item>
+            </div>
           </div>
         </fieldset>
 

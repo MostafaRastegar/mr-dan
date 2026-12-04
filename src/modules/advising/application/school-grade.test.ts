@@ -109,3 +109,79 @@ describe("grades surface gate", () => {
     }
   });
 });
+
+describe("school grades filters (S4)", () => {
+  const other = { id: "student-2", role: "student" as const };
+
+  async function seeded() {
+    const fakes = setup();
+    fakes.store.setGoalType(student.id, "termim");
+    await fakes.save.execute({ ...input, subject: "zist", score: 18.5, maxScore: 20 });
+    await fakes.save.execute({ ...input, subject: "riazi", score: 9, maxScore: 20 });
+    await fakes.save.execute({ ...input, subject: "fizik", score: 10, maxScore: 20 });
+    await fakes.save.execute({
+      ...input,
+      actor: other,
+      subject: "zist",
+      score: 19,
+    });
+    return fakes;
+  }
+
+  it("absent args return the unchanged rows and goalType", async () => {
+    const { get } = await seeded();
+    const view = await get.execute({ actor: student });
+
+    expect(view.goalType).toBe("termim");
+    expect(view.rows.map((row) => row.subject).sort()).toEqual([
+      "fizik",
+      "riazi",
+      "zist",
+    ]);
+  });
+
+  it("subject filters by equality and trims blank input", async () => {
+    const { get } = await seeded();
+
+    const riazi = await get.execute({ actor: student, subject: " riazi " });
+    expect(riazi.rows.map((row) => row.subject)).toEqual(["riazi"]);
+
+    const blank = await get.execute({ actor: student, subject: "  " });
+    expect(blank.rows).toHaveLength(3);
+  });
+
+  it("pass boundary counts score*2 == maxScore as قبول", async () => {
+    const { get } = await seeded();
+
+    const pass = await get.execute({ actor: student, status: "pass" });
+    expect(pass.rows.map((row) => row.subject).sort()).toEqual(["fizik", "zist"]);
+
+    const fail = await get.execute({ actor: student, status: "fail" });
+    expect(fail.rows.map((row) => row.subject)).toEqual(["riazi"]);
+  });
+
+  it("combines subject and status and ignores an unknown status", async () => {
+    const { get } = await seeded();
+
+    const combined = await get.execute({
+      actor: student,
+      subject: "zist",
+      status: "fail",
+    });
+    expect(combined.rows).toEqual([]);
+
+    const unknown = await get.execute({
+      actor: student,
+      status: "nonsense" as "fail",
+    });
+    expect(unknown.rows).toHaveLength(3);
+  });
+
+  it("never returns another student's rows", async () => {
+    const { get } = await seeded();
+
+    const mine = await get.execute({ actor: student, status: "pass" });
+    expect(mine.rows.every((row) => row.id.startsWith(`${student.id}:`))).toBe(true);
+    expect(mine.rows.map((row) => row.score)).not.toContain(19);
+  });
+});

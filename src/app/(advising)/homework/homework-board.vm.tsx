@@ -3,13 +3,18 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import type { HomeworkItem, Page } from "@/modules/advising/domain/models";
+import type {
+  HomeworkFilter,
+  HomeworkItem,
+  Page,
+} from "@/modules/advising/domain/models";
 import type { SubjectOption } from "@/modules/advising/domain/catalog";
 
 import { HomeworkBoardView } from "./homework-board.view";
 
 interface HomeworkBoardVMProps {
   pageData: Page<HomeworkItem>;
+  filter: HomeworkFilter;
   canWrite: boolean;
   todayKey: string;
   labels: Record<string, string>;
@@ -18,6 +23,7 @@ interface HomeworkBoardVMProps {
 
 export function HomeworkBoardWrapper({
   pageData,
+  filter,
   canWrite,
   todayKey,
   labels,
@@ -26,10 +32,23 @@ export function HomeworkBoardWrapper({
   const [isFormOpen, setIsFormOpen] = useState(false);
   const router = useRouter();
 
+  const applyFilter = (next: HomeworkFilter) => {
+    if (next === filter) return;
+    router.push(next === "all" ? "/homework" : `/homework?filter=${next}`);
+  };
+
   return (
     <HomeworkBoardView
       items={pageData.items}
-      onPageChange={(next) => router.push(`/homework?page=${next}`)}
+      filter={filter}
+      onFilterChange={applyFilter}
+      onPageChange={(next) =>
+        router.push(
+          filter === "all"
+            ? `/homework?page=${next}`
+            : `/homework?filter=${filter}&page=${next}`,
+        )
+      }
       currentPage={pageData.page}
       total={pageData.total}
       canWrite={canWrite}

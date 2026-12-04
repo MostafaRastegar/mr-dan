@@ -1,0 +1,39 @@
+# table-filters — test/gate log
+
+Recorded gate runs for `.opencode/plans/table-filters.md`. The orchestrator state
+(`.opencode/plans/table-filters.orchestrator.json`) is the source of the historical
+runs; the fix-round runs were executed fresh on 2026-12-04.
+
+## Historical runs (recorded in orchestrator.json)
+
+| command | exit |
+| --- | --- |
+| `pnpm typecheck` | 0 |
+| `pnpm exec oxlint src test` | 0 |
+| `pnpm test architecture` | 0 |
+| `pnpm test` | 0 |
+| `pnpm test src/modules/rag/application/list-documents.test.ts` | 0 |
+| `pnpm test src/modules/advising/application/study-plan.test.ts` | 0 |
+| `pnpm test src/modules/advising/application/exam-entry.test.ts` | 0 |
+| `pnpm test src/modules/advising/application/school-grade.test.ts` | 0 |
+| `pnpm test groups` | 0 |
+| `pnpm test catalog-admin` | 0 |
+| `E2E_ENABLED=true pnpm exec playwright test tests/e2e/table-filters.spec.ts` | 0 |
+
+## Fix round 1 (fresh, 2026-12-04)
+
+| command | exit | result |
+| --- | --- | --- |
+| `pnpm typecheck` | 0 | tsc --noEmit clean |
+| `pnpm exec oxlint src test` | 0 | warnings only (pre-existing) |
+| `pnpm test architecture` | 0 | 16/16 |
+| `pnpm test` | 0 | 89 files, 655/655 |
+| `! grep -rn "filterRows\|useMemo" src/app/(advising)/exams src/app/(advising)/grades src/app/admin/knowledge src/app/(advising)/schedule --include="*.vm.tsx"` | 0 | grep found no matches (exit 1 negated) |
+| `E2E_ENABLED=true pnpm exec playwright test tests/e2e/table-filters.spec.ts` | 0 | 7 passed (6 retitled + AC-9 reload/clear) |
+| `node .opencode/scripts/mro-doctor.mjs --docs` | 1 | 314 pre-existing stale behavior docs; `table-filters.md` itself valid |
+
+Notes:
+- The `-g "label above field"` and `-g "url persistence"` AC selectors now match the
+  spec's test titles (all tests carry the former; the AC-9 test carries both).
+- Doctor `--docs` exit 1 is pre-existing repo debt (older features), not caused by
+  this feature; the behavior doc has no freshness finding.

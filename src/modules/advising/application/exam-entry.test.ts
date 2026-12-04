@@ -268,3 +268,107 @@ describe("exam results history", () => {
     ).rejects.toMatchObject({ code: "forbidden" });
   });
 });
+
+describe("exam results filters (S3)", () => {
+  async function saved() {
+    const fakes = await setup();
+    const exams = (await fakes.get.execute({ actor: fakes.actor })).exams;
+    const withRows = exams[0];
+    const totalsOnly = exams[1];
+    await fakes.save.execute({
+      actor: fakes.actor,
+      examId: withRows.id,
+      taraz: 5000,
+      note: null,
+      rows: [row()],
+    });
+    await fakes.save.execute({
+      actor: fakes.actor,
+      examId: totalsOnly.id,
+      taraz: 4000,
+      note: null,
+      rows: [],
+    });
+    return { ...fakes, withRows, totalsOnly };
+  }
+
+  it("absent args return the unchanged list", async () => {
+    const { list, actor, withRows, totalsOnly } = await saved();
+    const all = await list.execute({ actor });
+
+    expect(all.map((item) => item.examId).sort()).toEqual(
+      [withRows.id, totalsOnly.id].sort(),
+    );
+  });
+
+  it("q narrows by exam title, case-insensitively and trimmed", async () => {
+    const { list, actor, withRows } = await saved();
+    const fragment = withRows.label.slice(withRows.label.indexOf("—") + 1).trim();
+
+    const rows = await list.execute({ actor, q: `  ${fragment}  ` });
+
+    expect(rows.map((item) => item.examId)).toEqual([withRows.id]);
+    expect(rows[0]?.examLabel).toBe(withRows.label);
+  });
+
+  it("status splits results with and without subject rows", async () => {
+    const { list, actor, withRows, totalsOnly } = await saved();
+
+    const withSubjects = await list.execute({ actor, status: "withSubjects" });
+    expect(withSubjects.map((item) => item.examId)).toEqual([withRows.id]);
+
+    const totals = await list.execute({ actor, status: "totalsOnly" });
+    expect(totals.map((item) => item.examId)).toEqual([totalsOnly.id]);
+  });
+
+  it("combines q and status, and ignores an unknown status", async () => {
+    const { list, actor, withRows, totalsOnly } = await saved();
+
+    const combined = await list.execute({
+      actor,
+      q: withRows.label,
+      status: "totalsOnly",
+    });
+    expect(combined).toEqual([]);
+
+    const unknown = await list.execute({
+      actor,
+      status: "nonsense" as "totalsOnly",
+    });
+    expect(unknown.map((item) => item.examId).sort()).toEqual(
+      [withRows.id, totalsOnly.id].sort(),
+    );
+  });
+
+  it("never returns another student's rows", async () => {
+    const { list, save, users, actor, withRows } = await saved();
+    const other = await users.create({
+      username: `filter-other-${Math.random().toString(36).slice(2)}`,
+      email: null,
+      passwordHash: "x",
+      role: "student",
+      fullName: "دانش‌آموز سوم",
+      grade: "دوازدهم",
+      fieldOfStudy: "علوم تجربی",
+      schoolName: null,
+      groupId: null,
+      counselorId: null,
+    });
+    await save.execute({
+      actor: { id: other.id, role: "student" },
+      examId: withRows.id,
+      taraz: 3000,
+      note: null,
+      rows: [row()],
+    });
+
+    const mine = await list.execute({ actor, q: withRows.label });
+    expect(mine.map((item) => item.taraz)).toEqual([5000]);
+
+    const theirs = await list.execute({
+      actor: { id: other.id, role: "student" },
+      q: withRows.label,
+    });
+    expect(theirs.map((item) => item.taraz)).toEqual([3000]);
+  });
+});

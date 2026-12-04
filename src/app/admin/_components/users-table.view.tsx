@@ -19,6 +19,7 @@ import type { ColumnType } from "antd/es/table";
 
 import { FormSheet } from "@/app/_components/form-sheet";
 import { ResponsiveTable } from "@/app/_components/responsive-table";
+import { TableFilter } from "@/app/_components/table-filter";
 
 import type {
   AdminCounselorOption,
@@ -274,84 +275,102 @@ export function UsersTableView(props: UsersTableViewProps): ReactNode {
             {activeFilterCount(filters) ? ` (${activeFilterCount(filters)})` : ""}
           </Button>
         </div>
-        <div className="hidden flex-col gap-3 md:flex md:flex-row md:flex-wrap md:items-end">
-          <div className="space-y-1.5">
-            <label htmlFor="admin-filter-role" className="text-sm">
-              نقش
-            </label>
-            <Select<string>
-              id="admin-filter-role"
-              size="large"
-              className="min-h-11 min-w-40"
-              value={filters.role}
-              options={ROLE_FILTER_OPTIONS}
-              onChange={(role) => onFilterChange({ role })}
-              data-testid={TEST_IDS.ADMIN.FILTER_ROLE}
-            />
-          </div>
-          {counselorOptionsFailed ? (
-            <Alert
-              className="self-end"
-              type="error"
-              showIcon
-              message="فهرست مشاوران بارگذاری نشد."
-            />
-          ) : (
-            <div className="space-y-1.5">
-              <label htmlFor="admin-filter-counselor" className="text-sm">
-                مشاور
-              </label>
-              <Select<string>
-                id="admin-filter-counselor"
-                size="large"
-                className="min-h-11 min-w-40"
-                value={filters.counselorId}
-                options={[
-                  { value: "", label: "همه" },
-                  ...counselorOptions.map((option) => ({
-                    value: option.id,
-                    label: option.username,
-                  })),
-                ]}
-                onChange={(counselorId) => onFilterChange({ counselorId })}
-                data-testid={TEST_IDS.ADMIN.FILTER_COUNSELOR}
-              />
-            </div>
-          )}
-          <div className="space-y-1.5">
-            <label htmlFor="admin-filter-q" className="text-sm">
-              جستجو
-            </label>
-            <Input
-              id="admin-filter-q"
-              size="large"
-              className="min-h-11 min-w-56"
-              placeholder="نام کاربری یا نام کامل"
-              value={filters.q}
-              onChange={(event) => onFilterChange({ q: event.target.value })}
-              onPressEnter={onApplyFilters}
-              data-testid={TEST_IDS.ADMIN.FILTER_QUERY}
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="primary"
-              size="large"
-              className="min-h-11"
-              onClick={onApplyFilters}
-              data-testid={TEST_IDS.ADMIN.FILTER_APPLY}
-            >
-              اعمال
-            </Button>
-            <Button
-              size="large"
-              className="min-h-11"
-              href={basePath}
-              data-testid={TEST_IDS.ADMIN.FILTER_CLEAR}
-            >
-              پاک کردن
-            </Button>
-          </div>
+        <div className="hidden md:block">
+          <TableFilter
+            items={[
+              {
+                key: "role",
+                label: "نقش",
+                id: "admin-filter-role",
+                control: (
+                  <Select<string>
+                    id="admin-filter-role"
+                    size="large"
+                    className="min-h-11 min-w-40"
+                    value={filters.role}
+                    options={ROLE_FILTER_OPTIONS}
+                    onChange={(role) => onFilterChange({ role })}
+                    data-testid={TEST_IDS.ADMIN.FILTER_ROLE}
+                  />
+                ),
+              },
+              ...(counselorOptionsFailed
+                ? []
+                : [
+                    {
+                      key: "counselor",
+                      label: "مشاور",
+                      id: "admin-filter-counselor",
+                      control: (
+                        <Select<string>
+                          id="admin-filter-counselor"
+                          size="large"
+                          className="min-h-11 min-w-40"
+                          value={filters.counselorId}
+                          options={[
+                            { value: "", label: "همه" },
+                            ...counselorOptions.map((option) => ({
+                              value: option.id,
+                              label: option.username,
+                            })),
+                          ]}
+                          onChange={(counselorId) =>
+                            onFilterChange({ counselorId })
+                          }
+                          data-testid={TEST_IDS.ADMIN.FILTER_COUNSELOR}
+                        />
+                      ),
+                    },
+                  ]),
+              {
+                key: "q",
+                label: "جستجو",
+                id: "admin-filter-q",
+                control: (
+                  <Input
+                    id="admin-filter-q"
+                    size="large"
+                    className="min-h-11 min-w-56"
+                    placeholder="نام کاربری یا نام کامل"
+                    value={filters.q}
+                    onChange={(event) => onFilterChange({ q: event.target.value })}
+                    onPressEnter={onApplyFilters}
+                    data-testid={TEST_IDS.ADMIN.FILTER_QUERY}
+                  />
+                ),
+              },
+            ]}
+            extra={
+              <div className="flex flex-col gap-3">
+                {counselorOptionsFailed ? (
+                  <Alert
+                    type="error"
+                    showIcon
+                    message="فهرست مشاوران بارگذاری نشد."
+                  />
+                ) : null}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="primary"
+                    size="large"
+                    className="min-h-11"
+                    onClick={onApplyFilters}
+                    data-testid={TEST_IDS.ADMIN.FILTER_APPLY}
+                  >
+                    اعمال
+                  </Button>
+                  <Button
+                    size="large"
+                    className="min-h-11"
+                    href={basePath}
+                    data-testid={TEST_IDS.ADMIN.FILTER_CLEAR}
+                  >
+                    پاک کردن
+                  </Button>
+                </div>
+              </div>
+            }
+          />
         </div>
 
         <FormSheet
@@ -359,61 +378,77 @@ export function UsersTableView(props: UsersTableViewProps): ReactNode {
           onClose={() => setFilterOpen(false)}
           title="فیلتر کاربران"
         >
-          <div className="grid gap-3">
-            <div className="space-y-1.5">
-              <label htmlFor="admin-filter-role-m" className="text-sm">
-                نقش
-              </label>
-              <Select<string>
-                id="admin-filter-role-m"
-                size="large"
-                className="w-full"
-                value={filters.role}
-                options={ROLE_FILTER_OPTIONS}
-                onChange={(role) => onFilterChange({ role })}
-              />
-            </div>
-            {counselorOptionsFailed ? (
-              <Alert
-                type="error"
-                showIcon
-                message="فهرست مشاوران بارگذاری نشد."
-              />
-            ) : (
-              <div className="space-y-1.5">
-                <label htmlFor="admin-filter-counselor-m" className="text-sm">
-                  مشاور
-                </label>
-                <Select<string>
-                  id="admin-filter-counselor-m"
-                  size="large"
-                  className="w-full"
-                  value={filters.counselorId}
-                  options={[
-                    { value: "", label: "همه" },
-                    ...counselorOptions.map((option) => ({
-                      value: option.id,
-                      label: option.username,
-                    })),
-                  ]}
-                  onChange={(counselorId) => onFilterChange({ counselorId })}
+          <TableFilter
+            items={[
+              {
+                key: "role",
+                label: "نقش",
+                id: "admin-filter-role-m",
+                control: (
+                  <Select<string>
+                    id="admin-filter-role-m"
+                    size="large"
+                    className="min-h-11 min-w-40"
+                    value={filters.role}
+                    options={ROLE_FILTER_OPTIONS}
+                    onChange={(role) => onFilterChange({ role })}
+                  />
+                ),
+              },
+              ...(counselorOptionsFailed
+                ? []
+                : [
+                    {
+                      key: "counselor",
+                      label: "مشاور",
+                      id: "admin-filter-counselor-m",
+                      control: (
+                        <Select<string>
+                          id="admin-filter-counselor-m"
+                          size="large"
+                          className="min-h-11 min-w-40"
+                          value={filters.counselorId}
+                          options={[
+                            { value: "", label: "همه" },
+                            ...counselorOptions.map((option) => ({
+                              value: option.id,
+                              label: option.username,
+                            })),
+                          ]}
+                          onChange={(counselorId) =>
+                            onFilterChange({ counselorId })
+                          }
+                        />
+                      ),
+                    },
+                  ]),
+              {
+                key: "q",
+                label: "جستجو",
+                id: "admin-filter-q-m",
+                control: (
+                  <Input
+                    id="admin-filter-q-m"
+                    size="large"
+                    className="min-h-11 min-w-56"
+                    placeholder="نام کاربری یا نام کامل"
+                    value={filters.q}
+                    onChange={(event) => onFilterChange({ q: event.target.value })}
+                    onPressEnter={onApplyFilters}
+                  />
+                ),
+              },
+            ]}
+            extra={
+              counselorOptionsFailed ? (
+                <Alert
+                  type="error"
+                  showIcon
+                  message="فهرست مشاوران بارگذاری نشد."
                 />
-              </div>
-            )}
-            <div className="space-y-1.5">
-              <label htmlFor="admin-filter-q-m" className="text-sm">
-                جستجو
-              </label>
-              <Input
-                id="admin-filter-q-m"
-                size="large"
-                placeholder="نام کاربری یا نام کامل"
-                value={filters.q}
-                onChange={(event) => onFilterChange({ q: event.target.value })}
-                onPressEnter={onApplyFilters}
-              />
-            </div>
-          </div>
+              ) : undefined
+            }
+          />
           <div className="mt-4 grid grid-cols-2 gap-2">
             <Button
               type="primary"

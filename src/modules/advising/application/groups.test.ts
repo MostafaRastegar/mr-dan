@@ -248,3 +248,108 @@ describe("groups", () => {
     expect(row?.groupId).toBe(ownerGroup.id);
   });
 });
+
+describe("counselor roster q filter (S5)", () => {
+  async function seeded() {
+    const counselor = await createUser("roster-counselor", "counselor");
+    const other = await createUser("roster-other", "counselor");
+    const mineAli = await createUser("roster-mine-ali", "student", "Ali Rezaei");
+    const mineSara = await createUser("roster-mine-sara", "student", "Sara Ahmadi");
+    const freeAli = await createUser("roster-free-ali", "student", "Ali Karimi");
+    const freeNima = await createUser("roster-free-nima", "student", "Nima Sadeghi");
+    const foreignAli = await createUser("roster-foreign-ali", "student", "Ali Foreign");
+
+    const group = await createGroup({ id: counselor.id, role: counselor.role });
+    await assign({ id: counselor.id, role: counselor.role }, mineAli.id, group.id);
+    await assign({ id: counselor.id, role: counselor.role }, mineSara.id, group.id);
+
+    const otherGroup = await createGroup({ id: other.id, role: other.role }, "گروه دیگر");
+    await assign({ id: other.id, role: other.role }, foreignAli.id, otherGroup.id);
+
+    return {
+      counselor,
+      mineAli,
+      mineSara,
+      freeAli,
+      freeNima,
+      foreignAli,
+      roster: (q?: string, myPage?: string, unPage?: string) =>
+        new CounselorRosterUseCase(fakes.users, fakes.groups).execute({
+          actor: { id: counselor.id, role: counselor.role },
+          q,
+          myPage,
+          unassignedPage: unPage,
+        }),
+    };
+  }
+
+  it("absent q returns exactly the unfiltered roster", async () => {
+    const { roster, mineAli, mineSara, freeAli, freeNima } = await seeded();
+
+    const absent = await roster();
+    const blank = await roster("   ");
+
+    expect(absent.myStudents.items.map((row) => row.id).sort()).toEqual([mineAli.id, mineSara.id].sort());
+    expect(absent.unassigned.items.map((row) => row.id).sort()).toEqual([freeAli.id, freeNima.id].sort());
+    expect(blank.myStudents).toEqual(absent.myStudents);
+    expect(blank.unassigned).toEqual(absent.unassigned);
+  });
+
+  it("q narrows BOTH sections within their own scope", async () => {
+    const { roster, mineAli, mineSara, freeAli, freeNima } = await seeded();
+
+    const filtered = await roster("  ALI  ");
+
+    expect(filtered.myStudents.items.map((row) => row.id)).toEqual([mineAli.id]);
+    expect(filtered.unassigned.items.map((row) => row.id)).toEqual([freeAli.id]);
+    expect(filtered.myStudents.total).toBe(1);
+    expect(filtered.unassigned.total).toBe(1);
+    expect(filtered.assignable.map((row) => row.id)).toEqual(
+      expect.arrayContaining([mineAli.id, mineSara.id, freeAli.id, freeNima.id]),
+    );
+  });
+
+  it("matches username as well as full name", async () => {
+    const { roster, freeNima } = await seeded();
+
+    const byUsername = await roster("free-nima");
+    expect(byUsername.unassigned.items.map((row) => row.id)).toEqual([freeNima.id]);
+    expect(byUsername.myStudents.items).toEqual([]);
+  });
+
+  it("never surfaces another counselor's student under any q", async () => {
+    const { roster, foreignAli } = await seeded();
+
+    for (const q of ["", "Ali", "Foreign", "roster-foreign"]) {
+      const result = await roster(q);
+      expect(result.myStudents.items.map((row) => row.id)).not.toContain(foreignAli.id);
+      expect(result.unassigned.items.map((row) => row.id)).not.toContain(foreignAli.id);
+    }
+  });
+
+  it("pagination rails hold with q set", async () => {
+    const counselor = await createUser("pager-counselor", "counselor");
+    const group = await createGroup({ id: counselor.id, role: counselor.role });
+    for (let index = 1; index <= 12; index += 1) {
+      const student = await createUser(`pager-${index}`, "student", `Pager Student ${index}`);
+      await assign({ id: counselor.id, role: counselor.role }, student.id, group.id);
+    }
+    await createUser("unrelated-1", "student", "Someone Else");
+
+    const roster = (page: string) =>
+      new CounselorRosterUseCase(fakes.users, fakes.groups).execute({
+        actor: { id: counselor.id, role: counselor.role },
+        q: "Pager",
+        myPage: page,
+      });
+
+    const first = await roster("1");
+    expect(first.myStudents.items).toHaveLength(10);
+    expect(first.myStudents.total).toBe(12);
+
+    const second = await roster("2");
+    expect(second.myStudents.items).toHaveLength(2);
+    expect(second.myStudents.total).toBe(12);
+    expect(second.unassigned.total).toBe(0);
+  });
+});

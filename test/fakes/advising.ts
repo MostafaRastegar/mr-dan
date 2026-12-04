@@ -240,13 +240,21 @@ export class FakeUserRepository implements UserRepositoryPort {
     counselorId: string,
     page: number,
     pageSize: number,
+    q?: string,
   ): Promise<Page<StudentSummary>> {
-    const all = (await this.listAssignableStudents(counselorId)).filter(
-      (row) =>
+    const needle = q?.toLowerCase();
+    const all = (await this.listAssignableStudents(counselorId))
+      .filter((row) =>
         scope === "mine"
           ? row.counselorId === counselorId
           : row.counselorId === null,
-    );
+      )
+      .filter(
+        (row) =>
+          !needle ||
+          row.fullName.toLowerCase().includes(needle) ||
+          row.username.toLowerCase().includes(needle),
+      );
     const start = (page - 1) * pageSize;
     return {
       items: all.slice(start, start + pageSize),

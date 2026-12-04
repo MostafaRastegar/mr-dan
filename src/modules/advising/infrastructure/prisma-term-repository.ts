@@ -8,7 +8,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/shared/prisma";
 import type { Page, Term } from "@/modules/advising/domain/models";
-import type { PageQuery, TermRepositoryPort } from "@/modules/advising/domain/ports";
+import type { CatalogListQuery, TermRepositoryPort } from "@/modules/advising/domain/ports";
 import { NotFoundError, SlugConflictError } from "@/modules/advising/domain/errors";
 
 const TERM_SELECT = {
@@ -36,15 +36,20 @@ function isP2025(error: unknown): error is { code: "P2025" } {
 export class PrismaTermRepository implements TermRepositoryPort {
   constructor(private readonly client: PrismaClient = prisma) {}
 
-  async listTerms(query: PageQuery): Promise<Page<Term>> {
+  async listTerms(query: CatalogListQuery): Promise<Page<Term>> {
+    const where = {
+      ...(query.q ? { label: { contains: query.q, mode: "insensitive" as const } } : {}),
+      ...(query.active === undefined ? {} : { active: query.active }),
+    };
     const [items, total] = await Promise.all([
       this.client.term.findMany({
+        where,
         select: TERM_SELECT,
         orderBy: { label: "asc" },
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),
-      this.client.term.count(),
+      this.client.term.count({ where }),
     ]);
     return { items, page: query.page, pageSize: query.pageSize, total };
   }

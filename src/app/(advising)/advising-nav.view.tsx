@@ -5,7 +5,11 @@ import { IconLogout } from "@tabler/icons-react";
 
 import { TEST_IDS } from "@/constants/test-ids";
 import { logoutAction } from "./advising.actions";
-import { navIcon, useActiveRoute, type AdvisingNavGroup } from "./advising-nav.vm";
+import {
+  navIcon,
+  useActiveRoute,
+  type AdvisingNavGroup,
+} from "./advising-nav.vm";
 
 export function AdvisingRail({ groups }: { groups: AdvisingNavGroup[] }) {
   const { isActive } = useActiveRoute();
@@ -21,34 +25,40 @@ export function AdvisingRail({ groups }: { groups: AdvisingNavGroup[] }) {
       </Link>
 
       <div className="flex-1 overflow-y-auto px-3 pb-4">
-        {groups.map((group) => (
-          <div key={group.heading ?? "root"} className="flex flex-col gap-1">
-            {group.heading && (
-              <h3
-                className="mt-5 mb-1 px-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400"
-                dir="rtl"
+        {groups.map(
+          (group) =>
+            group.links.length > 0 && (
+              <div
+                key={group.heading ?? "root"}
+                className="flex flex-col gap-1"
               >
-                {group.heading}
-              </h3>
-            )}
-            {group.links.map((link) => (
-              <Link
-                key={link.testId}
-                href={link.href}
-                aria-current={isActive(link.href) ? "page" : undefined}
-                className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
-                  isActive(link.href)
-                    ? "bg-brand-600 text-white shadow-sm"
-                    : "text-slate-700 hover:bg-brand-50 hover:text-brand-700"
-                }`}
-                data-testid={link.testId}
-              >
-                {navIcon(link.href)}
-                {link.label}
-              </Link>
-            ))}
-          </div>
-        ))}
+                {group.heading && (
+                  <h3
+                    className="mt-5 mb-1 px-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400"
+                    dir="rtl"
+                  >
+                    {group.heading}
+                  </h3>
+                )}
+                {group.links.map((link) => (
+                  <Link
+                    key={link.testId}
+                    href={link.href}
+                    aria-current={isActive(link.href) ? "page" : undefined}
+                    className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
+                      isActive(link.href)
+                        ? "bg-brand-600 text-white shadow-sm"
+                        : "text-slate-700 hover:bg-brand-50 hover:text-brand-700"
+                    }`}
+                    data-testid={link.testId}
+                  >
+                    {navIcon(link.href)}
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
+            ),
+        )}
       </div>
 
       {/* Desktop logout: the mobile header copy keeps `NAV.LOGOUT`. */}

@@ -23,7 +23,7 @@ import type {
 import type {
   ExamBudgetRepositoryPort,
   ExamEntryRepositoryPort,
-  PageQuery,
+  CatalogListQuery,
   SchoolGradeRepositoryPort,
   TermRepositoryPort,
 } from "@/modules/advising/domain/ports";
@@ -268,8 +268,15 @@ export class InMemoryExamData
 
   // ExamEntryRepositoryPort
 
-  async listResults(studentId: string): Promise<ExamResultSummary[]> {
+  async listResults(
+    studentId: string,
+    query?: {
+      q?: string;
+      status?: "withSubjects" | "totalsOnly";
+    },
+  ): Promise<ExamResultSummary[]> {
     const prefix = `${studentId}:`;
+    const needle = query?.q?.toLowerCase();
     return [...this.results.entries()]
       .filter(([key]) => key.startsWith(prefix))
       .map(([key, result]) => {
@@ -283,6 +290,14 @@ export class InMemoryExamData
           subjectCount: result.rows.length,
           updatedAt: new Date(),
         };
+      })
+      .filter(
+        (row) => !needle || row.examLabel.toLowerCase().includes(needle),
+      )
+      .filter((row) => {
+        if (query?.status === "withSubjects") return row.subjectCount > 0;
+        if (query?.status === "totalsOnly") return row.subjectCount === 0;
+        return true;
       })
       .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
   }
@@ -335,7 +350,10 @@ export class InMemoryExamData
 
   // SchoolGradeRepositoryPort
 
-  async getForStudent(studentId: string): Promise<{
+  async getForStudent(
+    studentId: string,
+    query?: { subject?: string; status?: "pass" | "fail" },
+  ): Promise<{
     goalType: string | null;
     rows: SchoolGradeRow[];
   }> {
@@ -343,6 +361,12 @@ export class InMemoryExamData
       goalType: this.goalTypes.get(studentId) ?? "both",
       rows: [...this.grades.values()]
         .filter((row) => row.id.startsWith(`${studentId}:`))
+        .filter((row) => !query?.subject || row.subject === query.subject)
+        .filter((row) => {
+          if (!query?.status) return true;
+          const passed = row.score * 2 >= row.maxScore;
+          return query.status === "pass" ? passed : !passed;
+        })
         .sort((a, b) => a.subject.localeCompare(b.subject)),
     };
   }
@@ -375,10 +399,14 @@ export class InMemoryExamData
       .sort((a, b) => a.id.localeCompare(b.id));
   }
 
-  async listTerms(query: PageQuery): Promise<Page<Term>> {
-    const rows = [...this.terms.values()].sort((a, b) =>
-      a.id.localeCompare(b.id),
-    );
+  async listTerms(query: CatalogListQuery): Promise<Page<Term>> {
+    const needle = query.q?.toLowerCase();
+    const rows = [...this.terms.values()]
+      .filter(
+        (row) => query.active === undefined || row.active === query.active,
+      )
+      .filter((row) => !needle || row.label.toLowerCase().includes(needle))
+      .sort((a, b) => a.id.localeCompare(b.id));
     const start = (query.page - 1) * query.pageSize;
     return {
       items: rows.slice(start, start + query.pageSize),

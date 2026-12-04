@@ -6,11 +6,15 @@ import { jsonOk, toHttpError, requestIdHeader } from "@/modules/rag/presentation
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const GET = async (_req: NextRequest): Promise<Response> => {
-  const requestId = requestIdHeader(_req.headers);
+export const GET = async (req: NextRequest): Promise<Response> => {
+  const requestId = requestIdHeader(req.headers);
   try {
     await requireApiSession();
-    const { documents } = await getContainer().listDocuments.execute();
+    const query = new URLSearchParams(req.nextUrl.search);
+    const { documents } = await getContainer().listDocuments.execute({
+      fileType: query.get("type") ?? undefined,
+      q: query.get("q") ?? undefined,
+    });
     return jsonOk(documents);
   } catch (error) {
     return toHttpError(error, requestId);

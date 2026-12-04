@@ -21,6 +21,7 @@ import type {
 } from "@/modules/advising/domain/models";
 import type {
   CatalogAdminRepositoryPort,
+  CatalogListQuery,
   PageQuery,
 } from "@/modules/advising/domain/ports";
 
@@ -84,6 +85,17 @@ function pageOf<T>(items: T[], query: PageQuery, total: number): Page<T> {
   return { items, page: query.page, pageSize: query.pageSize, total };
 }
 
+/** `q` on the entity's one human text column; `active` narrows both slice and count. */
+function catalogWhere(
+  query: CatalogListQuery,
+  textColumn: "label" | "title",
+): { active?: boolean; label?: { contains: string; mode: "insensitive" }; title?: { contains: string; mode: "insensitive" } } {
+  return {
+    ...(query.q ? { [textColumn]: { contains: query.q, mode: "insensitive" as const } } : {}),
+    ...(query.active === undefined ? {} : { active: query.active }),
+  };
+}
+
 function isP2002(error: unknown): error is { code: "P2002" } {
   return (
     typeof error === "object" &&
@@ -103,86 +115,100 @@ function isP2025(error: unknown): error is { code: "P2025" } {
 export class PrismaCatalogAdminRepository implements CatalogAdminRepositoryPort {
   constructor(private readonly client: PrismaClient = prisma) {}
 
-  async listFields(query: PageQuery): Promise<Page<FieldRow>> {
+  async listFields(query: CatalogListQuery): Promise<Page<FieldRow>> {
+    const where = catalogWhere(query, "label");
     const [items, total] = await Promise.all([
       this.client.field.findMany({
+        where,
         select: FIELD_SELECT,
         orderBy: { sortOrder: "asc" },
         ...range(query),
       }),
-      this.client.field.count(),
+      this.client.field.count({ where }),
     ]);
     return pageOf(items, query, total);
   }
 
-  async listGrades(query: PageQuery): Promise<Page<GradeRow>> {
+  async listGrades(query: CatalogListQuery): Promise<Page<GradeRow>> {
+    const where = catalogWhere(query, "label");
     const [items, total] = await Promise.all([
       this.client.grade.findMany({
+        where,
         select: FIELD_SELECT,
         orderBy: { sortOrder: "asc" },
         ...range(query),
       }),
-      this.client.grade.count(),
+      this.client.grade.count({ where }),
     ]);
     return pageOf(items, query, total);
   }
 
-  async listSubjects(query: PageQuery): Promise<Page<SubjectRow>> {
+  async listSubjects(query: CatalogListQuery): Promise<Page<SubjectRow>> {
+    const where = catalogWhere(query, "label");
     const [items, total] = await Promise.all([
       this.client.subject.findMany({
+        where,
         select: SUBJECT_SELECT,
         orderBy: { sortOrder: "asc" },
         ...range(query),
       }),
-      this.client.subject.count(),
+      this.client.subject.count({ where }),
     ]);
     return pageOf(items, query, total);
   }
 
-  async listBooks(query: PageQuery): Promise<Page<BookRow>> {
+  async listBooks(query: CatalogListQuery): Promise<Page<BookRow>> {
+    const where = catalogWhere(query, "title");
     const [items, total] = await Promise.all([
       this.client.book.findMany({
+        where,
         select: BOOK_SELECT,
         orderBy: { sortOrder: "asc" },
         ...range(query),
       }),
-      this.client.book.count(),
+      this.client.book.count({ where }),
     ]);
     return pageOf(items, query, total);
   }
 
-  async listNeeds(query: PageQuery): Promise<Page<Need>> {
+  async listNeeds(query: CatalogListQuery): Promise<Page<Need>> {
+    const where = catalogWhere(query, "label");
     const [items, total] = await Promise.all([
       this.client.need.findMany({
+        where,
         select: NEED_SELECT,
         orderBy: { label: "asc" },
         ...range(query),
       }),
-      this.client.need.count(),
+      this.client.need.count({ where }),
     ]);
     return pageOf(items, query, total);
   }
 
-  async listExams(query: PageQuery): Promise<Page<Exam>> {
+  async listExams(query: CatalogListQuery): Promise<Page<Exam>> {
+    const where = catalogWhere(query, "label");
     const [items, total] = await Promise.all([
       this.client.exam.findMany({
+        where,
         select: EXAM_SELECT,
         orderBy: { label: "asc" },
         ...range(query),
       }),
-      this.client.exam.count(),
+      this.client.exam.count({ where }),
     ]);
     return pageOf(items, query, total);
   }
 
-  async listChapters(query: PageQuery): Promise<Page<Chapter>> {
+  async listChapters(query: CatalogListQuery): Promise<Page<Chapter>> {
+    const where = catalogWhere(query, "title");
     const [items, total] = await Promise.all([
       this.client.chapter.findMany({
+        where,
         select: CHAPTER_SELECT,
         orderBy: [{ subject: "asc" }, { grade: "asc" }, { number: "asc" }],
         ...range(query),
       }),
-      this.client.chapter.count(),
+      this.client.chapter.count({ where }),
     ]);
     return pageOf(items, query, total);
   }

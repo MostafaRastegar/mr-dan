@@ -11,6 +11,7 @@ export type AdminSearchParams = Promise<{
   counselor?: string;
   role?: string;
   q?: string;
+  active?: string;
 }>;
 
 export async function readAdminPage<T>(

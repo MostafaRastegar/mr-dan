@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import type { StudentStudyPlanView } from "@/modules/advising/application/study-plan";
@@ -13,6 +13,8 @@ import type { ScheduleReviewsData } from "./_components/my-review-requests.view"
 
 interface ScheduleWeekVMProps {
   program: StudentStudyPlanView;
+  subjectFilter: string;
+  dayFilter: string;
   chapters: Chapter[];
   currentWeekKey: string;
   schoolProgram: SchoolProgramRow[];
@@ -24,11 +26,36 @@ interface ScheduleWeekVMProps {
 }
 
 export function ScheduleWeekWrapper(props: ScheduleWeekVMProps) {
-  const { program, schoolProgram, ...rest } = props;
+  const {
+    program,
+    schoolProgram,
+    subjectFilter: initialSubject,
+    dayFilter: initialDay,
+    ...rest
+  } = props;
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [subjectFilter, setSubjectFilter] = useState(initialSubject);
+  const [dayFilter, setDayFilter] = useState(initialDay);
 
-  const rows: ScheduleRow[] = program.entries
+  // The URL is the only filter state; back/forward re-syncs the controls.
+  useEffect(() => {
+    setSubjectFilter(initialSubject);
+    setDayFilter(initialDay);
+  }, [initialSubject, initialDay]);
+
+  // Filters are server-side; the URL is the only filter state.
+  const pushFilter = (next: { subject: string; day: string }) => {
+    const search = new URLSearchParams(window.location.search);
+    if (next.subject) search.set("subject", next.subject);
+    else search.delete("subject");
+    if (next.day) search.set("day", next.day);
+    else search.delete("day");
+    const query = search.toString();
+    router.push(query ? `/schedule?${query}` : "/schedule");
+  };
+
+  const rows: ScheduleRow[] = program.tableEntries
     .map((entry: StudyPlanEntry) => ({
       ...entry,
       dayKey: shiftDayKey(program.weekKey, entry.dayOfWeek),
@@ -86,6 +113,17 @@ export function ScheduleWeekWrapper(props: ScheduleWeekVMProps) {
     <ScheduleWeekView
       {...rest}
       rows={rows}
+      hasAnyRows={program.entries.length > 0}
+      subjectFilter={subjectFilter}
+      dayFilter={dayFilter}
+      onSubjectFilterChange={(value) => {
+        setSubjectFilter(value);
+        pushFilter({ subject: value, day: dayFilter });
+      }}
+      onDayFilterChange={(value) => {
+        setDayFilter(value);
+        pushFilter({ subject: subjectFilter, day: value });
+      }}
       weekKey={program.weekKey}
       plannedMinutes={program.totals.plannedMinutes}
       testsTarget={program.totals.testsTarget}

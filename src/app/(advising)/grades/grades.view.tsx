@@ -15,6 +15,7 @@ import Link from "next/link";
 
 import { FormSheet } from "@/app/_components/form-sheet";
 import { ResponsiveTable } from "@/app/_components/responsive-table";
+import { TableFilter } from "@/app/_components/table-filter";
 import { TEST_IDS } from "@/constants/test-ids";
 import { labelOf } from "@/modules/advising/domain/catalog";
 import {
@@ -34,6 +35,11 @@ const dateFormat = new Intl.DateTimeFormat("fa-IR", {
 export function GradesView(props: {
   view: SchoolGradeView | null;
   readFailed: boolean;
+  tableRows: SchoolGradeRow[];
+  subjectFilter: string;
+  statusFilter: string;
+  onSubjectFilterChange: (value: string) => void;
+  onStatusFilterChange: (value: string) => void;
   form: FormInstance;
   formMode: "closed" | "create" | "edit";
   formKey: string;
@@ -269,16 +275,70 @@ export function GradesView(props: {
 
       <Card className="rounded-2xl">
         <h2 className="mb-3 text-lg font-semibold text-ink">نمرات ثبت‌شده</h2>
+        <TableFilter
+          items={[
+            {
+              key: "subject",
+              label: "درس",
+              id: "grades-filter-subject",
+              control: (
+                <Select<string>
+                  id="grades-filter-subject"
+                  allowClear
+                  placeholder="همه"
+                  value={props.subjectFilter || undefined}
+                  options={subjects.map((row) => ({
+                    value: row.slug,
+                    label: row.label,
+                  }))}
+                  onChange={(value) =>
+                    props.onSubjectFilterChange(value ?? "")
+                  }
+                  className="min-w-40"
+                  data-testid={TEST_IDS.TABLE_FILTER("grades", "subject")}
+                />
+              ),
+            },
+            {
+              key: "status",
+              label: "وضعیت",
+              id: "grades-filter-status",
+              control: (
+                <Select<string>
+                  id="grades-filter-status"
+                  allowClear
+                  placeholder="همه"
+                  value={props.statusFilter || undefined}
+                  options={[
+                    { value: "pass", label: "قبول" },
+                    { value: "fail", label: "مردود" },
+                  ]}
+                  onChange={(value) =>
+                    props.onStatusFilterChange(value ?? "")
+                  }
+                  className="min-w-40"
+                  data-testid={TEST_IDS.TABLE_FILTER("grades", "status")}
+                />
+              ),
+            },
+          ]}
+        />
         {rows.length === 0 ? (
           <div data-testid={TEST_IDS.GRADES.EMPTY}>
-            <Empty description="هنوز نمره‌ای ثبت نشده است." />
+            <Empty
+              description={
+                props.subjectFilter || props.statusFilter
+                  ? "نمره‌ای با این فیلتر پیدا نشد."
+                  : "هنوز نمره‌ای ثبت نشده است."
+              }
+            />
           </div>
         ) : (
           <ResponsiveTable<SchoolGradeRow>
             testId={TEST_IDS.GRADES.LIST}
             rowKey="id"
             columns={columns}
-            dataSource={rows}
+            dataSource={props.tableRows}
             emptyText="هنوز نمره‌ای ثبت نشده است."
             pagination={{ pageSize: 10, hideOnSinglePage: true }}
           />

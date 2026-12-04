@@ -6,14 +6,9 @@ import { useRouter } from "next/navigation";
 import type { CounselorDashboardView } from "@/modules/advising/application/counselor-dashboard";
 import {
   EMPTY_FILTERS,
-  applyAlertFilters,
-  applyFilters,
   buildFilterUrl,
-  filterRows,
   gradeOptions,
-  sortRows,
   summarize,
-  type AlertFilterState,
   type TableFilters,
 } from "@/modules/advising/presentation/counselor-dashboard-table";
 
@@ -36,12 +31,14 @@ const REFRESH_INTERVAL_MS = 180_000;
 
 export function CounselorDashboardWrapper({
   dashboard,
+  rows,
   filters,
   page,
   canManageStudents,
   canGenerate,
 }: {
   dashboard: CounselorDashboardView;
+  rows: DashboardTableRow[];
   filters: TableFilters;
   page: number;
   canManageStudents: boolean;
@@ -49,20 +46,15 @@ export function CounselorDashboardWrapper({
 }) {
   const router = useRouter();
   const [filterValues, setFilterValues] = useState<TableFilters>(filters);
-  const [alertFilters, setAlertFilters] = useState<AlertFilterState>({});
   const [filterOpen, setFilterOpen] = useState(false);
-  // Bumped on every reset/apply so the table remounts and drops the antd-local
-  // column filters even when the URL itself does not change.
-  const [tableEpoch, setTableEpoch] = useState(0);
   const [lastUpdated, setLastUpdated] = useState(() => new Date());
   const [navigating, startNavigation] = useTransition();
   const [refreshing, startRefresh] = useTransition();
 
   // The URL is the applied filter state: an external navigation rewrites the
-  // inputs and clears the antd column filters (the table remounts on `key`).
+  // inputs, while the server returns the already-filtered rows.
   useEffect(() => {
     setFilterValues(filters);
-    setAlertFilters({});
   }, [filters.q, filters.status, filters.grade]);
 
   useEffect(() => {
@@ -84,21 +76,6 @@ export function CounselorDashboardWrapper({
     () => gradeOptions(dashboard.students),
     [dashboard.students],
   );
-  // Client-side only: the use case returns the full list, so search → status →
-  // grade → sort always run on that list (no fake server paging). Sort and
-  // order come from the URL, like every other filter.
-  const rows: DashboardTableRow[] = useMemo(
-    () =>
-      applyAlertFilters(
-        sortRows(
-          filterRows(applyFilters(dashboard.students, filters), filters.q),
-          filters.sort,
-          filters.order,
-        ),
-        alertFilters,
-      ).map((row) => ({ ...row, id: row.student.id })),
-    [dashboard.students, filters, alertFilters],
-  );
 
   return (
     <DashboardView
@@ -106,7 +83,6 @@ export function CounselorDashboardWrapper({
       summary={summary}
       appliedFilters={filters}
       filterValues={filterValues}
-      tableEpoch={tableEpoch}
       grades={grades}
       page={page}
       pageSize={PAGE_SIZE}
@@ -118,24 +94,14 @@ export function CounselorDashboardWrapper({
       refreshing={refreshing}
       filterOpen={filterOpen}
       onFilterOpenChange={setFilterOpen}
-      // A card whose href equals the current URL would otherwise not
-      // re-render, leaving a stale column funnel in place.
-      onOverviewNavigate={() => {
-        setAlertFilters({});
-        setTableEpoch((epoch) => epoch + 1);
-      }}
       onFilterChange={(patch) =>
         setFilterValues((current) => ({ ...current, ...patch }))
       }
       onApplyFilters={() => {
-        setAlertFilters({});
-        setTableEpoch((epoch) => epoch + 1);
         startNavigation(() => router.push(buildFilterUrl(BASE_PATH, filterValues)));
       }}
       onReset={() => {
         setFilterValues(EMPTY_FILTERS);
-        setAlertFilters({});
-        setTableEpoch((epoch) => epoch + 1);
         startNavigation(() => router.push(BASE_PATH));
       }}
       onPageChange={(next) =>
@@ -147,7 +113,6 @@ export function CounselorDashboardWrapper({
           router.push(buildFilterUrl(BASE_PATH, { ...filters, sort, order }, 1)),
         );
       }}
-      onAlertFiltersChange={setAlertFilters}
       onRefresh={() => startRefresh(() => router.refresh())}
       canManageStudents={canManageStudents}
       reviewRequests={dashboard.reviewRequests}

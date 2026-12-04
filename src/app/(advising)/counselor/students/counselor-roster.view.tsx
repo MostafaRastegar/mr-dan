@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Card, Empty } from "antd";
+import { Card, Empty, Input } from "antd";
 import Title from "antd/es/typography/Title";
+import { TableFilter } from "@/app/_components/table-filter";
 import { ResponsiveTable } from "@/app/_components/responsive-table";
 import type { TableProps } from "antd";
 import { IconUser, IconUsers } from "@tabler/icons-react";
@@ -47,6 +48,8 @@ export function CounselorRosterView({
   myStudents,
   unassigned,
   assignable,
+  search,
+  onSearchChange,
   onPageMy,
   onPageUnassigned,
   fieldOptions,
@@ -56,6 +59,8 @@ export function CounselorRosterView({
   myStudents: Page<StudentSummary>;
   unassigned: Page<StudentSummary>;
   assignable: StudentSummary[];
+  search: string;
+  onSearchChange: (value: string) => void;
   onPageMy: (page: number) => void;
   onPageUnassigned: (page: number) => void;
   fieldOptions: string[];
@@ -111,6 +116,27 @@ export function CounselorRosterView({
         )}
       </Card>
 
+      <TableFilter
+        items={[
+          {
+            key: "q",
+            label: "جستجوی دانش‌آموز (نام یا نام کاربری)",
+            id: "roster-filter-q",
+            control: (
+              <Input
+                id="roster-filter-q"
+                allowClear
+                placeholder="مثلاً مریم"
+                value={search}
+                onChange={(event) => onSearchChange(event.target.value)}
+                className="min-w-56"
+                data-testid={TEST_IDS.TABLE_FILTER("roster", "q")}
+              />
+            ),
+          },
+        ]}
+      />
+
       <Card className="rounded-2xl">
         <h2 className="mb-4 text-lg font-semibold text-ink">دانش‌آموزان من</h2>
         <ResponsiveTable<StudentSummary>
@@ -119,7 +145,11 @@ export function CounselorRosterView({
           size="small"
           columns={columns ?? []}
           dataSource={myStudents.items}
-          emptyText="هنوز دانش‌آموزی ندارید"
+          emptyText={
+            search.trim()
+              ? "دانش‌آموزی با این جستجو پیدا نشد"
+              : "هنوز دانش‌آموزی ندارید"
+          }
           pagination={rosterPager(myStudents.page, myStudents.total, onPageMy)}
         />
       </Card>
@@ -152,7 +182,11 @@ export function CounselorRosterView({
           size="small"
           columns={unassignedColumns}
           dataSource={unassigned.items}
-          emptyText="دانش‌آموز بدون گروهی وجود ندارد"
+          emptyText={
+            search.trim()
+              ? "دانش‌آموزی با این جستجو پیدا نشد"
+              : "دانش‌آموز بدون گروهی وجود ندارد"
+          }
           pagination={rosterPager(unassigned.page, unassigned.total, onPageUnassigned)}
         />
       </Card>

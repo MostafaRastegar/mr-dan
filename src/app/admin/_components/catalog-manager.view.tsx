@@ -15,6 +15,7 @@ import { IconPlus } from "@tabler/icons-react";
 
 import { FormSheet } from "@/app/_components/form-sheet";
 import { ResponsiveTable } from "@/app/_components/responsive-table";
+import { TableFilter } from "@/app/_components/table-filter";
 import type { ColumnType } from "antd/es/table";
 
 import { TEST_IDS } from "@/constants/test-ids";
@@ -37,6 +38,11 @@ interface CatalogManagerViewProps<T extends CatalogRow> {
   pageSize: number;
   loading: boolean;
   onPageChange: (page: number) => void;
+  filterScope: string;
+  search: string;
+  onSearchChange: (value: string) => void;
+  active: string;
+  onActiveChange: (value: string) => void;
   readFailed: boolean;
   submit: (values: FormValues) => void;
   pending: boolean;
@@ -64,6 +70,11 @@ export function CatalogManagerView<T extends CatalogRow>(
     pageSize,
     loading,
     onPageChange,
+    filterScope,
+    search,
+    onSearchChange,
+    active,
+    onActiveChange,
     readFailed,
     submit,
     pending,
@@ -226,13 +237,58 @@ export function CatalogManagerView<T extends CatalogRow>(
           </Form>
           </FormSheet>
 
+          <TableFilter
+            items={[
+              {
+                key: "q",
+                label: "جستجو",
+                id: `${filterScope}-q`,
+                control: (
+                  <Input
+                    id={`${filterScope}-q`}
+                    allowClear
+                    placeholder="بخشی از متن"
+                    value={search}
+                    onChange={(event) => onSearchChange(event.target.value)}
+                    className="min-w-56"
+                    data-testid={TEST_IDS.TABLE_FILTER(filterScope, "q")}
+                  />
+                ),
+              },
+              {
+                key: "active",
+                label: "وضعیت",
+                id: `${filterScope}-active`,
+                control: (
+                  <Select<string>
+                    id={`${filterScope}-active`}
+                    allowClear
+                    placeholder="همه"
+                    value={active || undefined}
+                    options={[
+                      { value: "active", label: "فعال" },
+                      { value: "inactive", label: "غیرفعال" },
+                    ]}
+                    onChange={(value) => onActiveChange(value ?? "")}
+                    className="min-w-40"
+                    data-testid={TEST_IDS.TABLE_FILTER(filterScope, "active")}
+                  />
+                ),
+              },
+            ]}
+          />
+
           <ResponsiveTable<T>
             testId={config.tableTestId}
             rowKey="id"
             columns={columns}
             dataSource={rows as T[]}
             loading={loading}
-            emptyText="موردی ثبت نشده است"
+            emptyText={
+              search.trim() || active
+                ? "موردی با این فیلتر پیدا نشد"
+                : "موردی ثبت نشده است"
+            }
             pagination={{
               current: currentPage,
               pageSize,

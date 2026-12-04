@@ -99,6 +99,7 @@ export class CounselorRosterUseCase {
     actor: Actor;
     myPage?: string | undefined;
     unassignedPage?: string | undefined;
+    q?: string | undefined;
   }): Promise<{
     groups: GroupSummary[];
     myStudents: Page<StudentSummary>;
@@ -113,6 +114,8 @@ export class CounselorRosterUseCase {
       1,
       Number(input.unassignedPage ?? "1") || 1,
     );
+    // The partition is server-side; q narrows within each scope, never across.
+    const q = input.q?.trim() || undefined;
     const [groups, myStudents, unassigned, assignable] = await Promise.all([
       this.groups.listByCounselor(input.actor.id),
       this.users.listStudentsPaged(
@@ -120,12 +123,14 @@ export class CounselorRosterUseCase {
         input.actor.id,
         myPage,
         ROSTER_PAGE_SIZE,
+        q,
       ),
       this.users.listStudentsPaged(
         "unassigned",
         input.actor.id,
         unassignedPage,
         ROSTER_PAGE_SIZE,
+        q,
       ),
       this.users.listAssignableStudents(input.actor.id),
     ]);

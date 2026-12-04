@@ -80,6 +80,7 @@ export interface UserRepositoryPort {
     counselorId: string,
     page: number,
     pageSize: number,
+    q?: string,
   ): Promise<Page<StudentSummary>>;
   assignToGroup(input: {
     studentId: string;
@@ -238,6 +239,12 @@ export interface AdminUserListQuery extends PageQuery {
   q?: string;
 }
 
+/** Catalog admin filters; `q` matches the entity's text column, `active` narrows the slice and the count. */
+export interface CatalogListQuery extends PageQuery {
+  q?: string;
+  active?: boolean;
+}
+
 export interface CatalogRepositoryPort {
   listNeeds(): Promise<Need[]>;
   listExams(): Promise<Exam[]>;
@@ -254,13 +261,13 @@ export interface CatalogRepositoryPort {
 
 /** Admin read/write surface for the catalog entities, including retired rows. */
 export interface CatalogAdminRepositoryPort {
-  listFields(query: PageQuery): Promise<Page<FieldRow>>;
-  listGrades(query: PageQuery): Promise<Page<GradeRow>>;
-  listSubjects(query: PageQuery): Promise<Page<SubjectRow>>;
-  listBooks(query: PageQuery): Promise<Page<BookRow>>;
-  listNeeds(query: PageQuery): Promise<Page<Need>>;
-  listExams(query: PageQuery): Promise<Page<Exam>>;
-  listChapters(query: PageQuery): Promise<Page<Chapter>>;
+  listFields(query: CatalogListQuery): Promise<Page<FieldRow>>;
+  listGrades(query: CatalogListQuery): Promise<Page<GradeRow>>;
+  listSubjects(query: CatalogListQuery): Promise<Page<SubjectRow>>;
+  listBooks(query: CatalogListQuery): Promise<Page<BookRow>>;
+  listNeeds(query: CatalogListQuery): Promise<Page<Need>>;
+  listExams(query: CatalogListQuery): Promise<Page<Exam>>;
+  listChapters(query: CatalogListQuery): Promise<Page<Chapter>>;
 
   findFieldByLabel(label: string): Promise<FieldRow | null>;
   findGradeByLabel(label: string): Promise<GradeRow | null>;
@@ -372,6 +379,11 @@ export interface SchoolProgramRepositoryPort {
 
 export interface StudyPlanRepositoryPort {
   findForStudent(studentId: string): Promise<StudyPlan | null>;
+  /** DB-filtered table slice; never used for header totals. */
+  listEntries(
+    studentId: string,
+    query?: { subject?: string; dayOfWeek?: number },
+  ): Promise<StudyPlanEntry[]>;
   upsertHeader(input: { studentId: string; counselorId: string; testsTarget: number }): Promise<StudyPlan>;
   upsertEntry(input: NewStudyPlanEntry): Promise<StudyPlanEntry>;
   deleteEntry(input: { studentId: string; entryId: string }): Promise<void>;
@@ -436,10 +448,19 @@ export interface ExamBudgetRepositoryPort {
   replaceWeights(examId: string, weights: readonly ExamWeight[]): Promise<ExamWeight[]>;
 }
 
+/** `/exams` karname list filters. Absent/unknown means "no filter". */
+export interface ExamResultListQuery {
+  q?: string;
+  status?: "withSubjects" | "totalsOnly";
+}
+
 /** One student's karname per exam, replaced as a whole. */
 export interface ExamEntryRepositoryPort {
   /** The actor's own saved karnames, newest update first. */
-  listResults(studentId: string): Promise<ExamResultSummary[]>;
+  listResults(
+    studentId: string,
+    query?: ExamResultListQuery,
+  ): Promise<ExamResultSummary[]>;
   /** Same history with subject rows, for the counselor snapshot (student-scoped). */
   listResultsWithRows(studentId: string): Promise<ExamResultDetail[]>;
   findResult(input: {
@@ -457,7 +478,7 @@ export interface ExamEntryRepositoryPort {
 
 /** Admin-managed ترم catalog, the same label lifecycle as `Need`. */
 export interface TermRepositoryPort {
-  listTerms(query: PageQuery): Promise<Page<Term>>;
+  listTerms(query: CatalogListQuery): Promise<Page<Term>>;
   listActiveTerms(): Promise<Term[]>;
   findTermByLabel(label: string): Promise<Term | null>;
   upsertTerm(input: { id?: string; label: string }): Promise<Term>;
@@ -545,9 +566,16 @@ export interface ReviewRequestRepositoryPort {
 }
 
 /** ترمیم grades: the student's goal type decides whether entry is offered. */
+/** `/grades` list filters. Absent/unknown means "no filter". */
+export interface SchoolGradeListQuery {
+  subject?: string;
+  status?: "pass" | "fail";
+}
+
 export interface SchoolGradeRepositoryPort {
   getForStudent(
     studentId: string,
+    query?: SchoolGradeListQuery,
   ): Promise<{ goalType: string | null; rows: SchoolGradeRow[] }>;
   upsert(input: {
     studentId: string;

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { Card, Typography } from "antd";
+import { Card } from "antd";
 import Title from "antd/es/typography/Title";
+import Text from "antd/es/typography/Text";
 
 import type { DayBudget } from "@/modules/advising/application/free-time";
 import { durationMessage } from "@/modules/advising/domain/free-time";
@@ -56,18 +57,25 @@ export function BudgetDayView(props: BudgetDayViewProps): ReactNode {
             <div className="rounded-xl border border-hairline bg-cream/60 p-3">
               <p className="text-sm text-slate-500">وقت آزاد</p>
               <p className="text-lg font-bold text-ink">
-                {day.freeMinutes === null ? "ثبت نشده" : formatClock(day.freeMinutes)}
+                {day.freeMinutes === null
+                  ? "ثبت نشده"
+                  : formatClock(day.freeMinutes)}
               </p>
             </div>
             <div className="rounded-xl border border-hairline bg-cream/60 p-3">
               <p className="text-sm text-slate-500">مصرف‌شده</p>
-              <p className="text-lg font-bold text-ink" data-testid={TEST_IDS.BUDGET.USED}>
+              <p
+                className="text-lg font-bold text-ink"
+                data-testid={TEST_IDS.BUDGET.USED}
+              >
                 {durationMessage(day.usedMinutes, capacity)}
               </p>
             </div>
             <div className="rounded-xl border border-hairline bg-cream/60 p-3">
               <p className="text-sm text-slate-500">باقی‌مانده</p>
-              <p className="text-lg font-bold text-ink">{formatClock(day.remainingMinutes)}</p>
+              <p className="text-lg font-bold text-ink">
+                {formatClock(day.remainingMinutes)}
+              </p>
             </div>
           </div>
 
@@ -85,7 +93,7 @@ export function BudgetDayView(props: BudgetDayViewProps): ReactNode {
         {planForm}
         <Card
           className="rounded-2xl"
-          title={<Typography.Text strong>برنامهٔ این روز</Typography.Text>}
+          title={<Text strong>برنامهٔ این روز</Text>}
         >
           {planList}
         </Card>

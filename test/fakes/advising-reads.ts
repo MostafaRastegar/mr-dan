@@ -304,6 +304,7 @@ function emptyStudyPlan(studentId: string, weekKey: string): StudentStudyPlanVie
     plan: null,
     weekKey,
     entries: [],
+    tableEntries: [],
     schoolProgram: [],
     weeklySchedule: [],
     goalProgress: {
@@ -357,6 +358,7 @@ function filledStudyPlan(studentId: string, weekKey: string): StudentStudyPlanVi
     plan,
     weekKey,
     entries,
+    tableEntries: entries,
     schoolProgram: [],
     weeklySchedule: [],
     goalProgress: {

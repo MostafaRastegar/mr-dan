@@ -68,6 +68,7 @@ function contextOf(input: {
         : null,
       weekKey: CURRENT_WEEK,
       entries: [],
+      tableEntries: [],
       schoolProgram: [],
       weeklySchedule: [],
       goalProgress: NO_PROGRESS,

@@ -12,6 +12,8 @@ export const TEST_IDS = {
     CANCEL: (name: string) => `form-cancel-${name}`,
     ERROR: (name: string) => `form-error-${name}`,
   },
+  /** `<page>` is the route scope, `<field>` the filter field. */
+  TABLE_FILTER: (page: string, field: string) => `table-filter-${page}-${field}`,
   AUTH: {
     LOGIN_FORM: "auth-login-form",
     REGISTER_FORM: "auth-register-form",

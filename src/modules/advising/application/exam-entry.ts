@@ -125,9 +125,19 @@ export class GetExamEntryUseCase {
 export class ListExamResultsUseCase {
   constructor(private readonly entries: ExamEntryRepositoryPort) {}
 
-  async execute(input: { actor: Actor }): Promise<ExamResultSummary[]> {
+  async execute(input: {
+    actor: Actor;
+    q?: string;
+    status?: "withSubjects" | "totalsOnly";
+  }): Promise<ExamResultSummary[]> {
     if (!hasCapability(input.actor.role, "exam:read")) throw new ForbiddenError();
-    return this.entries.listResults(input.actor.id);
+    const q = input.q?.trim() || undefined;
+    // Unknown status values degrade to "no filter", never an error.
+    const status =
+      input.status === "withSubjects" || input.status === "totalsOnly"
+        ? input.status
+        : undefined;
+    return this.entries.listResults(input.actor.id, { q, status });
   }
 }
 

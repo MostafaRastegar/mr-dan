@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Form } from "antd";
 
@@ -104,6 +104,8 @@ export function ExamEntryWrapper(props: {
   mode: ExamEntryMode;
   readFailed: boolean;
   selectedExamId: string;
+  filterQuery: string;
+  filterStatus: string;
 }) {
   const [form] = Form.useForm();
   const mobile = useIsMobile();
@@ -111,6 +113,39 @@ export function ExamEntryWrapper(props: {
   const { state, submit, pending } = useFormAction(saveExamResultAction);
   const formError = useServerFormErrors(state, form);
   const [saved, setSaved] = useState(false);
+  const [filterQuery, setFilterQuery] = useState(props.filterQuery);
+  const [filterStatus, setFilterStatus] = useState(props.filterStatus);
+  const typingRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // The URL is the only filter state; back/forward re-syncs the controls.
+  useEffect(() => {
+    setFilterQuery(props.filterQuery);
+    setFilterStatus(props.filterStatus);
+  }, [props.filterQuery, props.filterStatus]);
+
+  // Typing commits after a short debounce with `replace` (no history spam per
+  // key); select changes push immediately.
+  const pushResultsParam = (
+    patch: { q?: string; status?: string },
+    replace = false,
+  ) => {
+    const search = new URLSearchParams(window.location.search);
+    for (const [key, value] of Object.entries(patch)) {
+      if (value) search.set(key, value);
+      else search.delete(key);
+    }
+    const query = search.toString();
+    const href = query ? `/exams?${query}` : "/exams";
+    if (replace) router.replace(href);
+    else router.push(href);
+  };
+
+  useEffect(
+    () => () => {
+      if (typingRef.current) clearTimeout(typingRef.current);
+    },
+    [],
+  );
 
   const selected = props.view?.selected ?? null;
 
@@ -138,6 +173,20 @@ export function ExamEntryWrapper(props: {
     <ExamEntryViewComponent
       view={props.view}
       results={props.results}
+      filterQuery={filterQuery}
+      filterStatus={filterStatus}
+      onFilterQueryChange={(value) => {
+        setFilterQuery(value);
+        if (typingRef.current) clearTimeout(typingRef.current);
+        typingRef.current = setTimeout(
+          () => pushResultsParam({ q: value.trim() }, true),
+          300,
+        );
+      }}
+      onFilterStatusChange={(value) => {
+        setFilterStatus(value);
+        pushResultsParam({ status: value });
+      }}
       mode={props.mode}
       mobile={mobile}
       saved={saved}

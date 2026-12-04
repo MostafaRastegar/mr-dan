@@ -316,6 +316,41 @@ describe("exam-admin", () => {
     expect(after.items.find((row) => row.id === created.id)?.active).toBe(true);
   });
 
+  it("filters Terms by q and the active tri-state", async () => {
+    const { terms } = setup();
+    const alpha = await terms.create({ actor: admin, label: "Alpha Term" });
+    const beta = await terms.create({ actor: admin, label: "Beta Term" });
+    await terms.retire({ actor: admin, id: beta.id });
+
+    const byName = await terms.list({
+      actor: admin,
+      page: 1,
+      pageSize: 20,
+      q: " alpha ",
+    });
+    expect(byName.items.map((row) => row.id)).toEqual([alpha.id]);
+    expect(byName.total).toBe(1);
+
+    const onlyRetired = await terms.list({
+      actor: admin,
+      page: 1,
+      pageSize: 20,
+      active: false,
+    });
+    expect(onlyRetired.items.map((row) => row.id)).toContain(beta.id);
+    expect(onlyRetired.items.every((row) => !row.active)).toBe(true);
+    expect(onlyRetired.total).toBe(2);
+
+    const onlyActive = await terms.list({
+      actor: admin,
+      page: 1,
+      pageSize: 20,
+      active: true,
+    });
+    expect(onlyActive.total).toBe(3);
+    expect(onlyActive.items.every((row) => row.active)).toBe(true);
+  });
+
   it("keeps catalog:manage on every Term entry point", async () => {
     const { terms } = setup();
     await expect(

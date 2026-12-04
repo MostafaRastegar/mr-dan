@@ -5,10 +5,13 @@
  * `(studentId, term, subject)` so re-saving updates one row.
  */
 
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/shared/prisma";
 import type { SchoolGradeRow } from "@/modules/advising/domain/models";
-import type { SchoolGradeRepositoryPort } from "@/modules/advising/domain/ports";
+import type {
+  SchoolGradeListQuery,
+  SchoolGradeRepositoryPort,
+} from "@/modules/advising/domain/ports";
 
 const GRADE_SELECT = {
   id: true,
@@ -24,19 +27,31 @@ export class PrismaSchoolGradeRepository implements SchoolGradeRepositoryPort {
 
   async getForStudent(
     studentId: string,
+    query?: SchoolGradeListQuery,
   ): Promise<{ goalType: string | null; rows: SchoolGradeRow[] }> {
+    const where: Prisma.SchoolGradeWhereInput = { studentId };
+    if (query?.subject) where.subject = query.subject;
     const [user, rows] = await Promise.all([
       this.client.user.findUnique({
         where: { id: studentId },
         select: { goalType: true },
       }),
       this.client.schoolGrade.findMany({
-        where: { studentId },
+        where,
         select: GRADE_SELECT,
         orderBy: { updatedAt: "desc" },
       }),
     ]);
-    return { goalType: user?.goalType ?? null, rows };
+    // Prisma has no field arithmetic, so the Q1 pass/fail predicate
+    // (`score*2 >= maxScore`) runs on the already student-scoped full read.
+    const filtered = query?.status
+      ? rows.filter((row) =>
+          query.status === "pass"
+            ? row.score * 2 >= row.maxScore
+            : row.score * 2 < row.maxScore,
+        )
+      : rows;
+    return { goalType: user?.goalType ?? null, rows: filtered };
   }
 
   async upsert(input: {

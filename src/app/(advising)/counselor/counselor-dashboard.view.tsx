@@ -1,21 +1,17 @@
 import Link from "next/link";
-import {
-  Alert,
-  Button,
-  Card,
-  Empty,
-  Input,
-  Select,
-  Skeleton,
-  Tag,
-  Typography,
-} from "antd";
+import { Alert, Button, Card, Empty, Input, Select, Skeleton, Tag } from "antd";
 import Title from "antd/es/typography/Title";
+import Text from "antd/es/typography/Text";
+
 import type { TableProps } from "antd";
 import { IconFilter, IconRefresh } from "@tabler/icons-react";
 
 import { FormSheet } from "@/app/_components/form-sheet";
 import { ResponsiveTable } from "@/app/_components/responsive-table";
+import {
+  TableFilter,
+  type TableFilterItem,
+} from "@/app/_components/table-filter";
 import { TEST_IDS } from "@/constants/test-ids";
 import type { ReviewStatsBlock } from "@/modules/advising/application/review-request";
 import { BatchGeneratePanel } from "./_components/batch-generate.vm";
@@ -26,16 +22,11 @@ import {
   type StudentAlertSignal,
 } from "@/modules/advising/application/counselor-dashboard";
 import {
-  ALERT_FILTER_OPTIONS,
   EMPTY_FILTERS,
   SIGNAL_ORDER,
   buildFilterUrl,
   cellState,
   compareSignal,
-  matchesAlertFilter,
-  toAlertFilters,
-  type AlertFilterState,
-  type AlertFilterValue,
   type DashboardSummary,
   type SortField,
   type SortOrder,
@@ -112,36 +103,17 @@ function sortOrderFor(
   return applied.order === "asc" ? "ascend" : "descend";
 }
 
-function alertColumns(applied: TableFilters): NonNullable<
-  TableProps<DashboardTableRow>["columns"]
-> {
+function alertColumns(
+  applied: TableFilters,
+): NonNullable<TableProps<DashboardTableRow>["columns"]> {
   return SIGNAL_ORDER.map((signal) => ({
     title: ALERT_TITLES[signal],
     key: signal,
     width: 132,
     align: "center" as const,
-    filters: ALERT_FILTER_OPTIONS.map((option) => ({
-      text: option.text,
-      value: option.value,
-    })),
-    onFilter: (value, row) =>
-      matchesAlertFilter(row, signal, [value as AlertFilterValue]),
     sorter: compareSignal(signal),
     // Sort is URL state: antd renders the arrow from the applied field/order.
     sortOrder: sortOrderFor(signal, applied),
-    // antd hardcodes tabIndex=-1 on its filter trigger; this focusable button
-    // restores keyboard access (Enter/Space bubbles to the click trigger).
-    filterIcon: (filtered: boolean) => (
-      <button
-        type="button"
-        aria-label={`فیلتر ${ALERT_TITLES[signal]}`}
-        className={`inline-flex h-6 w-6 items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${
-          filtered ? "text-brand-700" : "text-slate-500"
-        }`}
-      >
-        <IconFilter size={14} aria-hidden />
-      </button>
-    ),
     render: (_: unknown, row: DashboardTableRow) => (
       <AlertCell row={row} signal={signal} />
     ),
@@ -155,14 +127,18 @@ function buildColumns(
     {
       title: "دانش‌آموز",
       key: "student",
-      sorter: (a, b) => a.student.fullName.localeCompare(b.student.fullName, "fa"),
+      sorter: (a, b) =>
+        a.student.fullName.localeCompare(b.student.fullName, "fa"),
       sortOrder: sortOrderFor("name", applied),
       render: (_, row) => (
         <div
           data-testid={TEST_IDS.COUNSELOR_DASHBOARD.CARD(row.student.id)}
           className="flex flex-col"
         >
-          <Link href={`${BASE_PATH}/students/${row.student.id}`} className={LINK_CLASS}>
+          <Link
+            href={`${BASE_PATH}/students/${row.student.id}`}
+            className={LINK_CLASS}
+          >
             {row.student.fullName}
           </Link>
           <span className="text-xs text-slate-500">
@@ -170,12 +146,14 @@ function buildColumns(
           </span>
           {row.blockFailed ? (
             <span
-              data-testid={TEST_IDS.COUNSELOR_DASHBOARD.BLOCK_FAILED(row.student.id)}
+              data-testid={TEST_IDS.COUNSELOR_DASHBOARD.BLOCK_FAILED(
+                row.student.id,
+              )}
               className="mt-1 text-xs"
             >
-              <Typography.Text type="danger">
+              <Text type="danger">
                 خواندن اطلاعات عقب‌ماندگی این دانش‌آموز ناموفق بود
-              </Typography.Text>
+              </Text>
             </span>
           ) : null}
         </div>
@@ -199,69 +177,75 @@ function buildColumns(
 }
 
 function filterCount(filters: TableFilters): number {
-  return [filters.q.trim(), filters.status, filters.grade].filter(Boolean).length;
+  return [filters.q.trim(), filters.status, filters.grade].filter(Boolean)
+    .length;
 }
 
-function FilterFields({
-  filters,
-  grades,
-  onFilterChange,
-  suffix,
-}: {
-  filters: TableFilters;
-  grades: readonly string[];
-  onFilterChange: (patch: Partial<TableFilters>) => void;
-  suffix: string;
-}): ReactNode {
-  return (
-    <>
-      <div className="space-y-1.5">
-        <label htmlFor={`counselor-filter-grade${suffix}`} className="text-sm">
-          پایه تحصیلی
-        </label>
+function filterItems(
+  filters: TableFilters,
+  grades: readonly string[],
+  onFilterChange: (patch: Partial<TableFilters>) => void,
+  suffix: string,
+): TableFilterItem[] {
+  return [
+    {
+      key: "grade",
+      label: "پایه تحصیلی",
+      id: `counselor-filter-grade${suffix}`,
+      control: (
         <Select<string>
           id={`counselor-filter-grade${suffix}`}
           size="large"
-          className="!h-11 w-full min-w-40 md:w-auto"
+          className="!h-11 min-w-40"
           value={filters.grade}
           options={[
             { value: "", label: "همه" },
             ...grades.map((grade) => ({ value: grade, label: grade })),
           ]}
           onChange={(grade) => onFilterChange({ grade })}
-          data-testid={suffix ? undefined : TEST_IDS.COUNSELOR_DASHBOARD.FILTER_GRADE}
+          data-testid={
+            suffix ? undefined : TEST_IDS.COUNSELOR_DASHBOARD.FILTER_GRADE
+          }
         />
-      </div>
-      <div className="space-y-1.5">
-        <label htmlFor={`counselor-filter-status${suffix}`} className="text-sm">
-          وضعیت
-        </label>
+      ),
+    },
+    {
+      key: "status",
+      label: "وضعیت",
+      id: `counselor-filter-status${suffix}`,
+      control: (
         <Select<string>
           id={`counselor-filter-status${suffix}`}
           size="large"
-          className="!h-11 w-full min-w-40 md:w-auto"
+          className="!h-11 min-w-40"
           value={filters.status}
           options={STATUS_OPTIONS}
-          onChange={(value) => onFilterChange({ status: value as TableFilters["status"] })}
-          data-testid={suffix ? undefined : TEST_IDS.COUNSELOR_DASHBOARD.FILTER_STATUS}
+          onChange={(value) =>
+            onFilterChange({ status: value as TableFilters["status"] })
+          }
+          data-testid={
+            suffix ? undefined : TEST_IDS.COUNSELOR_DASHBOARD.FILTER_STATUS
+          }
         />
-      </div>
-      <div className="space-y-1.5">
-        <label htmlFor={`counselor-filter-q${suffix}`} className="text-sm">
-          جستجو
-        </label>
+      ),
+    },
+    {
+      key: "q",
+      label: "جستجو",
+      id: `counselor-filter-q${suffix}`,
+      control: (
         <Input
           id={`counselor-filter-q${suffix}`}
           size="large"
-          className="min-h-11 w-full min-w-56 md:w-auto"
+          className="min-h-11 min-w-56"
           placeholder="نام دانش‌آموز"
           value={filters.q}
           onChange={(event) => onFilterChange({ q: event.target.value })}
           data-testid={suffix ? undefined : TEST_IDS.COUNSELOR_DASHBOARD.SEARCH}
         />
-      </div>
-    </>
-  );
+      ),
+    },
+  ];
 }
 
 function StatCard({
@@ -270,20 +254,17 @@ function StatCard({
   label,
   scope,
   value,
-  onNavigate,
 }: {
   card: "students" | "alerted" | "without-plan";
   href: string;
   label: string;
   scope: string;
   value: number;
-  onNavigate: () => void;
 }): ReactNode {
   return (
     <div data-testid={TEST_IDS.COUNSELOR_DASHBOARD.OVERVIEW(card)}>
       <Link
         href={href}
-        onClick={onNavigate}
         aria-label={`نمایش ${label}`}
         data-testid={TEST_IDS.COUNSELOR_DASHBOARD.OVERVIEW_LINK(card)}
         className="block min-h-11 rounded-2xl border border-hairline bg-white p-4 text-inherit no-underline hover:border-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
@@ -311,45 +292,51 @@ function ReviewStatsCard({
         aria-label="درخواست‌های بازبینی"
         data-testid={TEST_IDS.COUNSELOR_DASHBOARD.REVIEW_STATS}
       >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-lg font-semibold text-ink">درخواست‌های بازبینی</h2>
-        <Link href="/counselor/requests" className={LINK_CLASS}>
-          مشاهدهٔ صف
-        </Link>
-      </div>
-      {block.status === "failed" ? (
-        <div
-          data-testid={TEST_IDS.COUNSELOR_DASHBOARD.REVIEW_STATS_FAILED}
-          className="mt-3"
-        >
-          <Alert type="error" showIcon message="خواندن آمار درخواست‌ها ناموفق بود." />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="m-0 text-lg font-semibold text-ink">
+            درخواست‌های بازبینی
+          </h2>
+          <Link href="/counselor/requests" className={LINK_CLASS}>
+            مشاهدهٔ صف
+          </Link>
         </div>
-      ) : block.data.open === 0 && block.data.thisWeek === 0 ? (
-        <div
-          data-testid={TEST_IDS.COUNSELOR_DASHBOARD.REVIEW_STATS_EMPTY}
-          className="mt-3"
-        >
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description="درخواست بازبینی نیست"
-          />
-        </div>
-      ) : (
-        <dl className="m-0 mt-3 grid grid-cols-2 gap-3 text-sm">
-          <div className="rounded-lg border border-hairline bg-cream p-3">
-            <dt className="m-0 text-xs text-slate-500">باز</dt>
-            <dd className="m-0 mt-1 text-2xl font-bold tabular-nums text-ink">
-              {block.data.open.toLocaleString("fa-IR")}
-            </dd>
+        {block.status === "failed" ? (
+          <div
+            data-testid={TEST_IDS.COUNSELOR_DASHBOARD.REVIEW_STATS_FAILED}
+            className="mt-3"
+          >
+            <Alert
+              type="error"
+              showIcon
+              message="خواندن آمار درخواست‌ها ناموفق بود."
+            />
           </div>
-          <div className="rounded-lg border border-hairline bg-cream p-3">
-            <dt className="m-0 text-xs text-slate-500">این هفته</dt>
-            <dd className="m-0 mt-1 text-2xl font-bold tabular-nums text-ink">
-              {block.data.thisWeek.toLocaleString("fa-IR")}
-            </dd>
+        ) : block.data.open === 0 && block.data.thisWeek === 0 ? (
+          <div
+            data-testid={TEST_IDS.COUNSELOR_DASHBOARD.REVIEW_STATS_EMPTY}
+            className="mt-3"
+          >
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description="درخواست بازبینی نیست"
+            />
           </div>
-        </dl>
-      )}
+        ) : (
+          <dl className="m-0 mt-3 grid grid-cols-2 gap-3 text-sm">
+            <div className="rounded-lg border border-hairline bg-cream p-3">
+              <dt className="m-0 text-xs text-slate-500">باز</dt>
+              <dd className="m-0 mt-1 text-2xl font-bold tabular-nums text-ink">
+                {block.data.open.toLocaleString("fa-IR")}
+              </dd>
+            </div>
+            <div className="rounded-lg border border-hairline bg-cream p-3">
+              <dt className="m-0 text-xs text-slate-500">این هفته</dt>
+              <dd className="m-0 mt-1 text-2xl font-bold tabular-nums text-ink">
+                {block.data.thisWeek.toLocaleString("fa-IR")}
+              </dd>
+            </div>
+          </dl>
+        )}
       </div>
     </Card>
   );
@@ -360,7 +347,6 @@ export function CounselorDashboardView({
   summary,
   appliedFilters,
   filterValues,
-  tableEpoch,
   grades,
   page,
   pageSize,
@@ -369,13 +355,11 @@ export function CounselorDashboardView({
   refreshing,
   filterOpen,
   onFilterOpenChange,
-  onOverviewNavigate,
   onFilterChange,
   onApplyFilters,
   onReset,
   onPageChange,
   onSortChange,
-  onAlertFiltersChange,
   onRefresh,
   canManageStudents,
   reviewRequests,
@@ -386,7 +370,6 @@ export function CounselorDashboardView({
   summary: DashboardSummary;
   appliedFilters: TableFilters;
   filterValues: TableFilters;
-  tableEpoch: number;
   grades: readonly string[];
   page: number;
   pageSize: number;
@@ -395,13 +378,11 @@ export function CounselorDashboardView({
   refreshing: boolean;
   filterOpen: boolean;
   onFilterOpenChange: (open: boolean) => void;
-  onOverviewNavigate: () => void;
   onFilterChange: (patch: Partial<TableFilters>) => void;
   onApplyFilters: () => void;
   onReset: () => void;
   onPageChange: (page: number) => void;
   onSortChange: (field: SortField, order: SortOrder) => void;
-  onAlertFiltersChange: (filters: AlertFilterState) => void;
   onRefresh: () => void;
   canManageStudents: boolean;
   reviewRequests: ReviewStatsBlock | null;
@@ -487,7 +468,6 @@ export function CounselorDashboardView({
           label="دانش‌آموزان"
           scope={scope}
           value={summary.students}
-          onNavigate={onOverviewNavigate}
         />
         <StatCard
           card="alerted"
@@ -495,7 +475,6 @@ export function CounselorDashboardView({
           label="دارای هشدار"
           scope={scope}
           value={summary.alerted}
-          onNavigate={onOverviewNavigate}
         />
         <StatCard
           card="without-plan"
@@ -503,7 +482,6 @@ export function CounselorDashboardView({
           label="بدون پلن مطالعه"
           scope={scope}
           value={summary.withoutPlan}
-          onNavigate={onOverviewNavigate}
         />
         <div
           data-testid={TEST_IDS.COUNSELOR_DASHBOARD.OVERVIEW("signals")}
@@ -512,17 +490,24 @@ export function CounselorDashboardView({
           <p className="m-0 text-xs text-slate-500">هشدارها به تفکیک سیگنال</p>
           <dl className="m-0 mt-1 grid gap-0.5 text-sm">
             {SIGNAL_ORDER.map((entry) => (
-              <div key={entry} className="flex items-baseline justify-between gap-2">
+              <div
+                key={entry}
+                className="flex items-baseline justify-between gap-2"
+              >
                 <dt className="m-0 text-slate-600">
                   <Link
-                    href={buildFilterUrl(BASE_PATH, { ...EMPTY_FILTERS, status: entry })}
+                    href={buildFilterUrl(BASE_PATH, {
+                      ...EMPTY_FILTERS,
+                      status: entry,
+                    })}
                     aria-label={
                       entry === "S5"
                         ? "نمایش دانش‌آموزان بدون پلن مطالعه"
                         : `نمایش دانش‌آموزان با ${STUDENT_ALERT_LABELS[entry]}`
                     }
-                    onClick={onOverviewNavigate}
-                    data-testid={TEST_IDS.COUNSELOR_DASHBOARD.OVERVIEW_LINK(entry)}
+                    data-testid={TEST_IDS.COUNSELOR_DASHBOARD.OVERVIEW_LINK(
+                      entry,
+                    )}
                     className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                   >
                     {STUDENT_ALERT_LABELS[entry]}
@@ -540,88 +525,88 @@ export function CounselorDashboardView({
 
       <div data-testid={TEST_IDS.COUNSELOR_DASHBOARD.FILTER_FORM}>
         <Card className="rounded-2xl">
-        <div className="mb-4 flex items-center justify-between gap-2 md:hidden">
-          <h2 className="text-lg font-semibold text-ink">فیلتر دانش‌آموزان</h2>
-          <Button
-            icon={<IconFilter size={16} stroke={2} aria-hidden="true" />}
-            onClick={() => onFilterOpenChange(true)}
-            data-testid={TEST_IDS.COUNSELOR_DASHBOARD.FILTER_OPEN}
-          >
-            فیلتر
-            {filterCount(appliedFilters) ? ` (${filterCount(appliedFilters)})` : ""}
-          </Button>
-        </div>
-        <div className="hidden flex-col gap-3 md:flex md:flex-row md:flex-wrap md:items-end">
-          <FilterFields
-            filters={filterValues}
-            grades={grades}
-            onFilterChange={onFilterChange}
-            suffix=""
-          />
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="mb-4 flex items-center justify-between gap-2 md:hidden">
+            <h2 className="text-lg font-semibold text-ink">
+              فیلتر دانش‌آموزان
+            </h2>
             <Button
-              type="primary"
-              size="large"
-              className="min-h-11"
-              onClick={onApplyFilters}
-              data-testid={TEST_IDS.COUNSELOR_DASHBOARD.FILTER_APPLY}
+              icon={<IconFilter size={16} stroke={2} aria-hidden="true" />}
+              onClick={() => onFilterOpenChange(true)}
+              data-testid={TEST_IDS.COUNSELOR_DASHBOARD.FILTER_OPEN}
             >
-              اعمال
-            </Button>
-            <Button
-              size="large"
-              className="min-h-11"
-              onClick={onReset}
-              data-testid={TEST_IDS.COUNSELOR_DASHBOARD.FILTER_RESET}
-            >
-              ریست
+              فیلتر
+              {filterCount(appliedFilters)
+                ? ` (${filterCount(appliedFilters)})`
+                : ""}
             </Button>
           </div>
-        </div>
-
-        <FormSheet
-          open={filterOpen}
-          onClose={() => onFilterOpenChange(false)}
-          title="فیلتر دانش‌آموزان"
-        >
-          <div className="grid gap-3">
-            <FilterFields
-              filters={filterValues}
-              grades={grades}
-              onFilterChange={onFilterChange}
-              suffix="-m"
+          <div className="hidden md:block">
+            <TableFilter
+              items={filterItems(filterValues, grades, onFilterChange, "")}
+              extra={
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="primary"
+                    size="large"
+                    className="min-h-11"
+                    onClick={onApplyFilters}
+                    data-testid={TEST_IDS.COUNSELOR_DASHBOARD.FILTER_APPLY}
+                  >
+                    اعمال
+                  </Button>
+                  <Button
+                    size="large"
+                    className="min-h-11"
+                    onClick={onReset}
+                    data-testid={TEST_IDS.COUNSELOR_DASHBOARD.FILTER_RESET}
+                  >
+                    ریست
+                  </Button>
+                </div>
+              }
             />
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <Button
-              type="primary"
-              size="large"
-              onClick={() => {
-                onApplyFilters();
-                onFilterOpenChange(false);
-              }}
-              data-testid={TEST_IDS.COUNSELOR_DASHBOARD.FILTER_APPLY_MOBILE}
-            >
-              اعمال
-            </Button>
-            <Button
-              size="large"
-              onClick={() => {
-                onReset();
-                onFilterOpenChange(false);
-              }}
-              data-testid={TEST_IDS.COUNSELOR_DASHBOARD.FILTER_RESET_MOBILE}
-            >
-              ریست
-            </Button>
-          </div>
-        </FormSheet>
+
+          <FormSheet
+            open={filterOpen}
+            onClose={() => onFilterOpenChange(false)}
+            title="فیلتر دانش‌آموزان"
+          >
+            <TableFilter
+              items={filterItems(filterValues, grades, onFilterChange, "-m")}
+            />
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <Button
+                type="primary"
+                size="large"
+                onClick={() => {
+                  onApplyFilters();
+                  onFilterOpenChange(false);
+                }}
+                data-testid={TEST_IDS.COUNSELOR_DASHBOARD.FILTER_APPLY_MOBILE}
+              >
+                اعمال
+              </Button>
+              <Button
+                size="large"
+                onClick={() => {
+                  onReset();
+                  onFilterOpenChange(false);
+                }}
+                data-testid={TEST_IDS.COUNSELOR_DASHBOARD.FILTER_RESET_MOBILE}
+              >
+                ریست
+              </Button>
+            </div>
+          </FormSheet>
         </Card>
       </div>
 
       <Card className="rounded-2xl">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="m-0 text-lg font-semibold text-ink">وضعیت دانش‌آموزان</h2>
+          <h2 className="m-0 text-lg font-semibold text-ink">
+            وضعیت دانش‌آموزان
+          </h2>
           <p className="m-0 text-sm text-slate-600" aria-live="polite">
             {rows.length.toLocaleString("fa-IR")} از{" "}
             {summary.students.toLocaleString("fa-IR")} دانش‌آموز
@@ -629,7 +614,7 @@ export function CounselorDashboardView({
         </div>
 
         <ResponsiveTable<DashboardTableRow>
-          key={`${appliedFilters.q}|${appliedFilters.status}|${appliedFilters.grade}|${tableEpoch}`}
+          key={`${appliedFilters.q}|${appliedFilters.status}|${appliedFilters.grade}`}
           testId={TEST_IDS.COUNSELOR_DASHBOARD.TABLE}
           rowKey="id"
           size="small"
@@ -637,14 +622,9 @@ export function CounselorDashboardView({
           dataSource={rows}
           loading={loading}
           emptyText="دانش‌آموزی با این فیلتر پیدا نشد"
-          onChange={(_pagination, filters, sorter, extra) => {
-            // Column filters and sorting are URL state; paging too. A filter or
-            // sort change lands on page 1 instead of an empty page.
-            if (extra.action === "filter") {
-              onAlertFiltersChange(toAlertFilters(filters));
-              onPageChange(1);
-              return;
-            }
+          onChange={(_pagination, _filters, sorter, extra) => {
+            // Sorting is URL state; paging too. A sort change lands on page 1
+            // instead of an empty page.
             if (extra.action === "sort") {
               const result = Array.isArray(sorter) ? sorter[0] : sorter;
               if (!result) return;
@@ -652,7 +632,7 @@ export function CounselorDashboardView({
               const field: SortField =
                 key === "student"
                   ? "name"
-                  : SIGNAL_ORDER.find((signal) => signal === key) ?? "";
+                  : (SIGNAL_ORDER.find((signal) => signal === key) ?? "");
               const order: SortOrder =
                 result.order === "ascend" ? "asc" : "desc";
               onSortChange(field, order);

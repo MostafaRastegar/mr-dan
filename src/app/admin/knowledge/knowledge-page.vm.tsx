@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button, notification } from "antd";
 import type { ColumnType } from "antd/es/table";
 import { apiDelete, apiGet, apiPost } from "@/lib/api";
@@ -32,24 +33,64 @@ export interface SearchResultItem {
   };
 }
 
-export function KnowledgePageWrapper(): React.ReactNode {
+export function KnowledgePageWrapper({
+  fileType = "",
+  q = "",
+}: {
+  fileType?: string;
+  q?: string;
+}): React.ReactNode {
   const [docs, setDocs] = useState<DocumentRow[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResultItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [docType, setDocType] = useState(fileType);
+  const [docQuery, setDocQuery] = useState(q);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const typingRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const router = useRouter();
+
+  useEffect(
+    () => () => {
+      if (typingRef.current) clearTimeout(typingRef.current);
+    },
+    [],
+  );
+
+  // Filters are server-side; the URL is the only filter state. Typing uses
+  // `replace` (no history entry per key); the type select pushes.
+  const pushFilter = (
+    patch: { type?: string; q?: string },
+    replace = false,
+  ) => {
+    const search = new URLSearchParams(window.location.search);
+    for (const [key, value] of Object.entries(patch)) {
+      if (value) search.set(key, value);
+      else search.delete(key);
+    }
+    const query = search.toString();
+    const href = query ? `/admin/knowledge?${query}` : "/admin/knowledge";
+    if (replace) router.replace(href);
+    else router.push(href);
+  };
 
   const loadDocs = useCallback(async () => {
     try {
-      const data = await apiGet("/api/documents");
+      const search = new URLSearchParams();
+      if (fileType) search.set("type", fileType);
+      if (q) search.set("q", q);
+      const suffix = search.toString();
+      const data = await apiGet(
+        suffix ? `/api/documents?${suffix}` : "/api/documents",
+      );
       setDocs((data as { data?: DocumentRow[] }).data ?? []);
       setLoadFailed(false);
     } catch {
       setLoadFailed(true);
     }
-  }, []);
+  }, [fileType, q]);
 
   const loadStats = useCallback(async () => {
     try {
@@ -60,6 +101,11 @@ export function KnowledgePageWrapper(): React.ReactNode {
       setLoadFailed(true);
     }
   }, []);
+
+  useEffect(() => {
+    setDocType(fileType);
+    setDocQuery(q);
+  }, [fileType, q]);
 
   useEffect(() => {
     loadDocs();
@@ -181,6 +227,20 @@ export function KnowledgePageWrapper(): React.ReactNode {
   return (
     <KnowledgePageView
       docs={docs}
+      docType={docType}
+      docQuery={docQuery}
+      onDocTypeChange={(value) => {
+        setDocType(value);
+        pushFilter({ type: value });
+      }}
+      onDocQueryChange={(value) => {
+        setDocQuery(value);
+        if (typingRef.current) clearTimeout(typingRef.current);
+        typingRef.current = setTimeout(
+          () => pushFilter({ q: value.trim() }, true),
+          300,
+        );
+      }}
       stats={stats}
       searchQuery={searchQuery}
       setSearchQuery={setSearchQuery}

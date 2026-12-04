@@ -328,10 +328,19 @@ export class PrismaUserRepository implements UserRepositoryPort {
     counselorId: string,
     page: number,
     pageSize: number,
+    q?: string,
   ): Promise<Page<StudentSummary>> {
     const where = {
       role: "student" as const,
       counselorId: scope === "mine" ? counselorId : null,
+      ...(q
+        ? {
+            OR: [
+              { fullName: { contains: q, mode: "insensitive" as const } },
+              { username: { contains: q, mode: "insensitive" as const } },
+            ],
+          }
+        : {}),
     };
     const [rows, total] = await Promise.all([
       this.client.user.findMany({

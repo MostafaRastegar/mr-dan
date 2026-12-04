@@ -5,6 +5,11 @@
 import type { DocumentRecord } from "@/modules/rag/domain/models";
 import type { DocumentRepositoryPort } from "@/modules/rag/domain/ports";
 
+export interface ListDocumentsInput {
+  fileType?: string;
+  q?: string;
+}
+
 export interface ListDocumentsOutput {
   documents: DocumentRecord[];
 }
@@ -12,8 +17,10 @@ export interface ListDocumentsOutput {
 export class ListDocumentsUseCase {
   constructor(private readonly documentRepository: DocumentRepositoryPort) {}
 
-  async execute(): Promise<ListDocumentsOutput> {
-    const documents = await this.documentRepository.list();
+  async execute(input: ListDocumentsInput = {}): Promise<ListDocumentsOutput> {
+    const fileType = input.fileType?.trim() || undefined;
+    const q = input.q?.trim() || undefined;
+    const documents = await this.documentRepository.list({ fileType, q });
     return { documents };
   }
 }

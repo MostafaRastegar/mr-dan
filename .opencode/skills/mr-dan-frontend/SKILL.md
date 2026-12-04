@@ -77,12 +77,13 @@ One scale everywhere; no arbitrary values (`mt-[13px]` is a bug).
 - A `"use client"` component exists only for an interactive form/table/chat. It receives data as props, never fetches, and has no `useEffect` for initial data.
 - A protected page reads fresh data on every navigation; there is nothing to invalidate on the client.
 - The client half of a route lives next to its page: `<x>.vm.tsx` (state, exports `<Thing>Wrapper`)
-  + `<x>.view.tsx` (markup, exports `<Thing>View`). Components private to the route go in
-  `<route>/_components/`.
+  - `<x>.view.tsx` (markup, exports `<Thing>View`). Components private to the route go in
+    `<route>/_components/`.
 - Any `"use client"` file over 80 lines must be a `.vm.tsx` with a sibling `.view.tsx`, and the
   view owns no hooks. `test/architecture.test.ts` enforces this for `src/app/**` and `src/components/**`.
 - antd dot-subcomponents are undefined when server-rendered: import the leaf directly
   (`import Title from "antd/es/typography/Title"` → `<Title level={3}>`), never `Typography.Title`.
+  (`import Text from "antd/es/typography/Text"` → `<Text level={3}>`), never `Typography.Text`.
   `Typography.Text` is fine inside client-rendered views.
 
 ## Action result contract (the only shape)
@@ -236,3 +237,5 @@ src/utils/
 ## Pitfalls
 
 - Any list rendered as a table ships with pagination and a filter (name/status); any list request that reads the DB ships with a limit/offset and its filters — an unbounded, unfiltered table is a defect, not a simplification.
+- Client-side row filtering in a `.vm` (`useMemo(... filterRows(applyFilters(...)))`, `counselor-dashboard.vm.tsx:90`) makes the server-filter/URL contract false; read `q`/`status` from `searchParams` in `page.tsx` and filter in the repository.
+- Name the exact query-param key the page reads (`q`, not a label like `title`) in README/doc tables; a deep link with an unknown param is silently ignored — verify against `page.tsx` before writing the cell.

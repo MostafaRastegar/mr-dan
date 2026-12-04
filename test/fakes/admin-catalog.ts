@@ -11,7 +11,7 @@ import type {
   Exam,
   Need,
 } from "@/modules/advising/domain/models";
-import type { PageQuery } from "@/modules/advising/domain/ports";
+import type { CatalogListQuery } from "@/modules/advising/domain/ports";
 import type { Page } from "@/modules/advising/domain/models";
 import {
   PrismaCatalogAdminRepository,
@@ -57,13 +57,21 @@ const DEMO_EXAMS: readonly Exam[] = [
   { id: "exam-2", code: "gomaneh", label: "گزینه دو", active: true },
 ];
 
-function pageOf<T>(rows: readonly T[], query: PageQuery): Page<T> {
+function pageOf<T extends { active: boolean }>(
+  rows: readonly T[],
+  query: CatalogListQuery,
+  text: (row: T) => string,
+): Page<T> {
+  const needle = query.q?.toLowerCase();
+  const filtered = rows
+    .filter((row) => query.active === undefined || row.active === query.active)
+    .filter((row) => !needle || text(row).toLowerCase().includes(needle));
   const start = (query.page - 1) * query.pageSize;
   return {
-    items: rows.slice(start, start + query.pageSize),
+    items: filtered.slice(start, start + query.pageSize),
     page: query.page,
     pageSize: query.pageSize,
-    total: rows.length,
+    total: filtered.length,
   };
 }
 
@@ -72,37 +80,41 @@ class MockCatalogAdminRepository extends PrismaCatalogAdminRepository {
     super();
   }
 
-  override listFields(query: PageQuery) {
-    return this.read(MOCK_CATALOG_FIELDS, query);
+  override listFields(query: CatalogListQuery) {
+    return this.read(MOCK_CATALOG_FIELDS, query, (row) => row.label);
   }
 
-  override listGrades(query: PageQuery) {
-    return this.read(MOCK_CATALOG_GRADES, query);
+  override listGrades(query: CatalogListQuery) {
+    return this.read(MOCK_CATALOG_GRADES, query, (row) => row.label);
   }
 
-  override listSubjects(query: PageQuery) {
-    return this.read(MOCK_CATALOG_SUBJECTS, query);
+  override listSubjects(query: CatalogListQuery) {
+    return this.read(MOCK_CATALOG_SUBJECTS, query, (row) => row.label);
   }
 
-  override listBooks(query: PageQuery) {
-    return this.read(DEMO_BOOKS, query);
+  override listBooks(query: CatalogListQuery) {
+    return this.read(DEMO_BOOKS, query, (row) => row.title);
   }
 
-  override listNeeds(query: PageQuery) {
-    return this.read(DEMO_NEEDS, query);
+  override listNeeds(query: CatalogListQuery) {
+    return this.read(DEMO_NEEDS, query, (row) => row.label);
   }
 
-  override listExams(query: PageQuery) {
-    return this.read(DEMO_EXAMS, query);
+  override listExams(query: CatalogListQuery) {
+    return this.read(DEMO_EXAMS, query, (row) => row.label);
   }
 
-  override listChapters(query: PageQuery) {
-    return this.read(demoChapters(), query);
+  override listChapters(query: CatalogListQuery) {
+    return this.read(demoChapters(), query, (row) => row.title);
   }
 
-  private async read<T>(rows: readonly T[], query: PageQuery): Promise<Page<T>> {
+  private async read<T extends { active: boolean }>(
+    rows: readonly T[],
+    query: CatalogListQuery,
+    text: (row: T) => string,
+  ): Promise<Page<T>> {
     if (this.options.fail) throw new Error("mock: catalog read failed");
-    return pageOf(this.options.empty ? [] : rows, query);
+    return pageOf(this.options.empty ? [] : rows, query, text);
   }
 }
 

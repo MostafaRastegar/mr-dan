@@ -1,7 +1,8 @@
 import type { RefObject } from "react";
-import { Alert, Button, Card, Typography } from "antd";
+import { Alert, Button, Card } from "antd";
 // antd dot-subcomponents (Typography.Title) are undefined in RSC; import the component directly.
 import Title from "antd/es/typography/Title";
+import Text from "antd/es/typography/Text";
 
 interface ApiDocsPanelViewProps {
   containerRef: RefObject<HTMLDivElement | null>;
@@ -23,9 +24,9 @@ export function ApiDocsPanelView({
             <Title level={3} className="!mb-1">
               API reference
             </Title>
-            <Typography.Text type="secondary">
+            <Text type="secondary">
               Interactive Swagger UI over the live OpenAPI 3.0 spec.
-            </Typography.Text>
+            </Text>
           </div>
           <Button href="/api/openapi" target="_blank" rel="noreferrer">
             Raw spec
@@ -47,7 +48,12 @@ export function ApiDocsPanelView({
               </span>
             }
             action={
-              <Button size="small" href="/api/openapi" target="_blank" rel="noreferrer">
+              <Button
+                size="small"
+                href="/api/openapi"
+                target="_blank"
+                rel="noreferrer"
+              >
                 Open spec
               </Button>
             }

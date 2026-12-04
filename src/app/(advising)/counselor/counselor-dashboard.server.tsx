@@ -1,6 +1,11 @@
 import { AppError } from "@/modules/advising/domain/errors";
 import type { Actor } from "@/modules/advising/application/planning-access";
-import type { TableFilters } from "@/modules/advising/presentation/counselor-dashboard-table";
+import {
+  applyFilters,
+  filterRows,
+  sortRows,
+  type TableFilters,
+} from "@/modules/advising/presentation/counselor-dashboard-table";
 import { getContainer } from "@/server/container";
 import {
   CounselorDashboardError,
@@ -25,9 +30,17 @@ export async function CounselorDashboard({
     const dashboard = await getContainer().advising.counselorDashboard.execute({
       actor,
     });
+    // The URL filters narrow the derived rows on the server; `dashboard.students`
+    // stays the full list so the stat cards and grade options never self-narrow.
+    const rows = sortRows(
+      filterRows(applyFilters(dashboard.students, filters), filters.q),
+      filters.sort,
+      filters.order,
+    ).map((row) => ({ ...row, id: row.student.id }));
     return (
       <CounselorDashboardWrapper
         dashboard={dashboard}
+        rows={rows}
         filters={filters}
         page={page}
         canManageStudents={canManageStudents}

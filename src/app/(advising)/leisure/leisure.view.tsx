@@ -1,12 +1,17 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Alert, Card, Empty, Typography } from "antd";
+import { Alert, Card, Empty } from "antd";
 import Title from "antd/es/typography/Title";
+import Text from "antd/es/typography/Text";
 
 import type { LeisureOverview } from "@/modules/advising/application/leisure";
 import { TEST_IDS } from "@/constants/test-ids";
 
-export function LeisureView({ overview }: { overview: LeisureOverview }): ReactNode {
+export function LeisureView({
+  overview,
+}: {
+  overview: LeisureOverview;
+}): ReactNode {
   const { suggestion, book } = overview;
 
   return (
@@ -43,15 +48,15 @@ export function LeisureView({ overview }: { overview: LeisureOverview }): ReactN
         </Card>
       </div>
 
-      <Link href="/budget" className="text-sm font-semibold text-brand-700 hover:text-brand-800">
+      <Link
+        href="/budget"
+        className="text-sm font-semibold text-brand-700 hover:text-brand-800"
+      >
         برنامه‌ریزی وقت آزاد
       </Link>
 
       <div data-testid={TEST_IDS.LEISURE.BOOK}>
-        <Card
-          className="rounded-2xl"
-          title={<Typography.Text strong>پیشنهاد کتاب</Typography.Text>}
-        >
+        <Card className="rounded-2xl" title={<Text strong>پیشنهاد کتاب</Text>}>
           {book ? (
             <div>
               <p className="text-sm font-medium text-ink">{book.title}</p>

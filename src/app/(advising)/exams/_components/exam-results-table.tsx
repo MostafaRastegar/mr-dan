@@ -21,10 +21,12 @@ function day(value: Date | null): string {
  *  Table at md+, cards on mobile. */
 export function ExamResultsTable(props: {
   results: readonly ExamResultSummary[];
+  filter?: ReactNode;
 }): ReactNode {
   return (
     <Card data-testid={TEST_IDS.EXAMS.RESULTS} className="rounded-2xl">
       <h2 className="mb-3 text-lg font-semibold text-ink">کارنامه‌های ثبت‌شده</h2>
+      {props.filter}
 
       {props.results.length === 0 ? (
         <div data-testid={TEST_IDS.EXAMS.RESULTS_EMPTY}>

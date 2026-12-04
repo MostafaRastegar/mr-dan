@@ -16,21 +16,21 @@
       "models": {
         "deep": {
           "name": "deep",
+          "variant": "low",
           "settings": {
             "reasoningEffort": "low"
           }
         },
         "nemo": {
-          "name": "nemo"
+          "name": "nemo",
+          "variant": "low"
         },
         "glm": {
           "name": "glm"
         },
         "mimo": {
           "name": "mimo",
-          "settings": {
-            "reasoningEffort": "none"
-          }
+          "variant": "none"
         }
       }
     }

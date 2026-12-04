@@ -32,13 +32,19 @@ export function BudgetDayWrapper({ day, canWrite }: BudgetDayVMProps) {
     <BudgetDayView
       day={day}
       datePicker={
-        <DatePicker
-          onChange={pickDate}
-          allowClear={false}
-          placeholder="انتخاب روز"
-          aria-label="انتخاب روز"
-          data-testid={TEST_IDS.BUDGET.DAY_PICKER}
-        />
+        <div className="space-y-1.5">
+          <label htmlFor="budget-day-picker" className="text-sm font-medium">
+            روز
+          </label>
+          <DatePicker
+            id="budget-day-picker"
+            onChange={pickDate}
+            allowClear={false}
+            placeholder="انتخاب روز"
+            aria-label="انتخاب روز"
+            data-testid={TEST_IDS.BUDGET.DAY_PICKER}
+          />
+        </div>
       }
       freeTimeForm={
         <FreeTimeForm

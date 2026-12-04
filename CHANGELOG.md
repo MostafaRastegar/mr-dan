@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-04 — table-filters (فیلترهای جدول‌ها)
+
+### Added
+- Quick-access filters on every table, rendered label-above-field (vertical rhythm, RTL and mobile included): knowledge (`fileType`, `filename`), schedule (`subject`, `day` — totals computed from the full set), exams (`title` q + «وضعیت» via child-row presence), grades (`subject` + «قبول»/«مردود» at the boundary `score × 2 ≥ maxScore`), homework/requests (existing args via URL), counselor roster (`q`, partition-safe), and the eight admin catalog pages (`q` + `active`, `count` and slice agree).
+- Empty, loading, error and success states covered for every filter surface.
+
+### Changed
+- ALL filtering is URL-param → use case → adapter; zero client-side filtering, so filters compose with pagination and survive reload.
+- Adapter-level scoping: the grade pass/fail boundary applies in-adapter on the student-scoped set; no schema change, no migration.
+
+### Evidence
+- `pnpm typecheck` 0 · `pnpm lint` (oxlint) 0 · architecture 16/16 · `pnpm test` 0 (655/655) · `E2E_ENABLED=true pnpm exec playwright test tests/e2e/table-filters.spec.ts` 0 (7/7) · manual smoke human-approved.
+- Paths: plan `.opencode/plans/table-filters.md`, review `.opencode/reviews/table-filters.md`, behavior doc `docs/behaviors/table-filters.md`.
+
 ## 2026-12-03 — advisor-plan-entry-tests (phase 5.11 amendment)
 
 ### Added

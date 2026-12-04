@@ -6,17 +6,16 @@ import { CatalogManagerWrapper } from "@/app/admin/_components/catalog-manager.v
 import { createExamAction, reactivateExamAction, retireExamAction, updateExamAction } from "./exams.actions";
 import { ExamOccurrencesSection } from "./exam-occurrences.view";
 import { CreateOccurrenceSection } from "./_components/create-occurrence-section";
-
 export default async function AdminExamsPage(props: {
   searchParams: AdminSearchParams;
 }) {
   const { user } = await requireCapability("catalog:manage");
-  const { page, pageSize } = await props.searchParams;
+  const { page, pageSize, q, active } = await props.searchParams;
+  const activeFilter = active === "active" ? true : active === "inactive" ? false : undefined;
   const { data, readFailed } = await readAdminPage(() =>
-    getContainer().advising.admin.exams.list({ page: Number(page), pageSize: Number(pageSize) }),
+    getContainer().advising.admin.exams.list({ page: Number(page), pageSize: Number(pageSize), q, active: activeFilter }),
   );
   const actor = { id: user.id, role: user.role };
-
   return (
     <>
       <ExamOccurrencesSection actor={actor} />
@@ -24,6 +23,8 @@ export default async function AdminExamsPage(props: {
       <CatalogManagerWrapper
         config={EXAM_CONFIG}
         page={data}
+        q={q ?? ""}
+        activeFilter={active === "active" || active === "inactive" ? active : ""}
         basePath="/admin/catalog/exams"
         readFailed={readFailed}
         actions={{

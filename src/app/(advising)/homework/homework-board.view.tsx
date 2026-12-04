@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Button, Card, Empty } from "antd";
+import { Button, Card, Empty, Select } from "antd";
 import Title from "antd/es/typography/Title";
 import { ResponsiveTable } from "@/app/_components/responsive-table";
-import type { HomeworkItem } from "@/modules/advising/domain/models";
+import { TableFilter } from "@/app/_components/table-filter";
+import type { HomeworkFilter, HomeworkItem } from "@/modules/advising/domain/models";
 import type { SubjectOption } from "@/modules/advising/domain/catalog";
 import { labelOf } from "@/modules/advising/domain/catalog";
 import { HOMEWORK_PRIORITY_LABEL } from "@/modules/advising/domain/models";
@@ -15,6 +16,8 @@ import { TEST_IDS } from "@/constants/test-ids";
 
 interface HomeworkBoardViewProps {
   items: HomeworkItem[];
+  filter: HomeworkFilter;
+  onFilterChange: (filter: HomeworkFilter) => void;
   onPageChange: (page: number) => void;
   currentPage: number;
   total: number;
@@ -43,6 +46,8 @@ const STATUS_LABEL: Record<string, string> = {
 export function HomeworkBoardView(props: HomeworkBoardViewProps): ReactNode {
   const {
     items,
+    filter,
+    onFilterChange,
     onPageChange,
     currentPage,
     total,
@@ -122,9 +127,39 @@ export function HomeworkBoardView(props: HomeworkBoardViewProps): ReactNode {
       </div>
 
       <Card className="rounded-2xl">
+        <TableFilter
+          items={[
+            {
+              key: "filter",
+              label: "وضعیت",
+              id: "homework-filter-status",
+              control: (
+                <Select<HomeworkFilter>
+                  id="homework-filter-status"
+                  allowClear
+                  value={filter}
+                  options={[
+                    { value: "all", label: "همه" },
+                    { value: "pending", label: "در انتظار" },
+                    { value: "done", label: "انجام‌شده" },
+                  ]}
+                  onChange={(value) => onFilterChange(value ?? "all")}
+                  className="min-w-40"
+                  data-testid={TEST_IDS.TABLE_FILTER("homework", "filter")}
+                />
+              ),
+            },
+          ]}
+        />
         {items.length === 0 ? (
           <div data-testid={TEST_IDS.HOMEWORK.EMPTY}>
-            <Empty description="هیچ تکلیفی ثبت نشده است" />
+            <Empty
+              description={
+                filter === "all"
+                  ? "هیچ تکلیفی ثبت نشده است"
+                  : "تکلیفی با این فیلتر پیدا نشد"
+              }
+            />
           </div>
         ) : (
           <ResponsiveTable

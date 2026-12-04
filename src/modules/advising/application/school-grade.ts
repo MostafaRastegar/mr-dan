@@ -26,10 +26,23 @@ export class GetSchoolGradesUseCase {
     private readonly terms: TermRepositoryPort,
   ) {}
 
-  async execute(input: { actor: Actor }): Promise<SchoolGradeView> {
+  async execute(input: {
+    actor: Actor;
+    subject?: string;
+    status?: "pass" | "fail";
+  }): Promise<SchoolGradeView> {
     if (!hasCapability(input.actor.role, "grade:read")) throw new ForbiddenError();
 
-    const { goalType, rows } = await this.grades.getForStudent(input.actor.id);
+    const subject = input.subject?.trim() || undefined;
+    // Unknown status values degrade to "no filter", never an error.
+    const status =
+      input.status === "pass" || input.status === "fail"
+        ? input.status
+        : undefined;
+    const { goalType, rows } = await this.grades.getForStudent(input.actor.id, {
+      subject,
+      status,
+    });
     const [subjectRows, termRows] = await Promise.all([
       this.catalogs.listSubjects(),
       this.terms.listActiveTerms(),

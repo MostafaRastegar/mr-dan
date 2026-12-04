@@ -29,6 +29,7 @@ import {
   type ReviewStatusFilter,
 } from "@/modules/advising/presentation/review-queue-query";
 import { ResponsiveTable } from "@/app/_components/responsive-table";
+import { TableFilter } from "@/app/_components/table-filter";
 import { TEST_IDS } from "@/constants/test-ids";
 
 const STATUS_COLOR: Record<ReviewRequestStatus, string> = {
@@ -219,16 +220,27 @@ export function ReviewQueueView(props: ReviewQueueViewProps): ReactNode {
         )}
       </header>
 
-      <div className="max-w-xs">
-        <Select<ReviewStatusFilter>
-          value={filters.status}
-          options={[...REVIEW_STATUS_OPTIONS]}
-          onChange={onStatusChange}
-          className="w-full"
-          aria-label="وضعیت درخواست"
-          data-testid={TEST_IDS.REVIEW_QUEUE.FILTER}
-        />
-      </div>
+      <TableFilter
+        testId={TEST_IDS.TABLE_FILTER("requests", "status")}
+        items={[
+          {
+            key: "status",
+            label: "وضعیت",
+            id: "requests-filter-status",
+            control: (
+              <Select<ReviewStatusFilter>
+                id="requests-filter-status"
+                allowClear
+                value={filters.status}
+                options={[...REVIEW_STATUS_OPTIONS]}
+                onChange={(value) => onStatusChange(value ?? "all")}
+                className="min-w-48"
+                data-testid={TEST_IDS.REVIEW_QUEUE.FILTER}
+              />
+            ),
+          },
+        ]}
+      />
 
       {error ? <Alert type="error" showIcon message={error} /> : null}
 

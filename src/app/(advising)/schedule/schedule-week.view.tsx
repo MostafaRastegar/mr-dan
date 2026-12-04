@@ -6,9 +6,11 @@ import { Alert,
   Card,
   Empty,
   InputNumber,
+  Select,
 } from "antd";
 import Title from "antd/es/typography/Title";
 import { ResponsiveTable } from "@/app/_components/responsive-table";
+import { TableFilter } from "@/app/_components/table-filter";
 import type { Chapter, SubjectRow } from "@/modules/advising/domain/models";
 import { DAYS_OF_WEEK } from "@/modules/advising/domain/models";
 import { labelOf } from "@/modules/advising/domain/catalog";
@@ -117,6 +119,11 @@ function TestsCell({
 
 interface ScheduleWeekViewProps {
   rows: ScheduleRow[];
+  hasAnyRows: boolean;
+  subjectFilter: string;
+  dayFilter: string;
+  onSubjectFilterChange: (value: string) => void;
+  onDayFilterChange: (value: string) => void;
   chapters: Chapter[];
   labels: Record<string, string>;
   weekKey: string;
@@ -140,6 +147,11 @@ interface ScheduleWeekViewProps {
 export function ScheduleWeekView(props: ScheduleWeekViewProps): ReactNode {
   const {
     rows,
+    hasAnyRows,
+    subjectFilter,
+    dayFilter,
+    onSubjectFilterChange,
+    onDayFilterChange,
     chapters,
     labels,
     weekKey,
@@ -266,7 +278,51 @@ export function ScheduleWeekView(props: ScheduleWeekViewProps): ReactNode {
       ) : null}
 
       <Card className="rounded-2xl">
-        {rows.length === 0 ? (
+        <TableFilter
+          items={[
+            {
+              key: "subject",
+              label: "درس",
+              id: "schedule-filter-subject",
+              control: (
+                <Select<string>
+                  id="schedule-filter-subject"
+                  allowClear
+                  placeholder="همه"
+                  value={subjectFilter || undefined}
+                  options={subjects.map((row) => ({
+                    value: row.slug,
+                    label: row.label,
+                  }))}
+                  onChange={(value) => onSubjectFilterChange(value ?? "")}
+                  className="min-w-40"
+                  data-testid={TEST_IDS.TABLE_FILTER("schedule", "subject")}
+                />
+              ),
+            },
+            {
+              key: "day",
+              label: "روز",
+              id: "schedule-filter-day",
+              control: (
+                <Select<string>
+                  id="schedule-filter-day"
+                  allowClear
+                  placeholder="همه"
+                  value={dayFilter || undefined}
+                  options={DAYS_OF_WEEK.map((day) => ({
+                    value: String(day.day),
+                    label: day.label,
+                  }))}
+                  onChange={(value) => onDayFilterChange(value ?? "")}
+                  className="min-w-40"
+                  data-testid={TEST_IDS.TABLE_FILTER("schedule", "day")}
+                />
+              ),
+            },
+          ]}
+        />
+        {!hasAnyRows ? (
           <div data-testid={TEST_IDS.SCHEDULE.EMPTY}>
             <Empty description="هنوز برنامه‌ای برای شما نوشته نشده است" />
           </div>

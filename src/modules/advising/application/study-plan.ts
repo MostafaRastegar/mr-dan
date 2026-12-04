@@ -44,6 +44,8 @@ export type StudentStudyPlanView = {
   plan: StudyPlan | null;
   weekKey: string;
   entries: StudyPlanEntry[];
+  /** Filtered table slice; `entries` stays the full set for header totals. */
+  tableEntries: StudyPlanEntry[];
   schoolProgram: SchoolProgramEntry[];
   weeklySchedule: WeeklyScheduleEntry[];
   goalProgress: ReturnType<typeof goalProgress>;
@@ -90,6 +92,9 @@ export class GetStudentStudyPlanUseCase {
     actor: Actor;
     studentId: string;
     weekKey?: string;
+    /** Table-only filters; header totals always come from the full set. */
+    subjectFilter?: string;
+    dayFilter?: number;
   }): Promise<StudentStudyPlanView> {
     const owner = await this.users.findById(input.studentId);
     if (!owner || owner.role !== "student") throw new ForbiddenError();
@@ -113,6 +118,19 @@ export class GetStudentStudyPlanUseCase {
     ]);
 
     const entries = plan?.entries ?? [];
+    const subject = input.subjectFilter?.trim() || undefined;
+    const dayOfWeek =
+      typeof input.dayFilter === "number" &&
+      Number.isInteger(input.dayFilter) &&
+      input.dayFilter >= 0 &&
+      input.dayFilter <= 6
+        ? input.dayFilter
+        : undefined;
+    // Unfiltered means "today's read": skip the extra query entirely.
+    const tableEntries =
+      subject === undefined && dayOfWeek === undefined
+        ? entries
+        : await this.plans.listEntries(input.studentId, { subject, dayOfWeek });
     const targets: GoalTargets = plan
       ? { studyMinutesTarget: planMinutesTotal(entries), testsTarget: plan.testsTarget }
       : { studyMinutesTarget: 0, testsTarget: 0 };
@@ -173,6 +191,7 @@ export class GetStudentStudyPlanUseCase {
       plan,
       weekKey,
       entries,
+      tableEntries,
       schoolProgram: school,
       weeklySchedule: schedule,
       goalProgress: progress,

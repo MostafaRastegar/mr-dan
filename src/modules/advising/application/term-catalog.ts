@@ -32,9 +32,16 @@ export class ManageTermsUseCase {
     actor: Actor;
     page?: number;
     pageSize?: number;
+    q?: string;
+    active?: boolean;
   }): Promise<Page<Term>> {
     assertCatalogManage(input.actor);
-    return this.repo.listTerms(clampPage(input));
+    const q = input.q?.trim();
+    return this.repo.listTerms({
+      ...clampPage(input),
+      ...(q ? { q } : {}),
+      ...(typeof input.active === "boolean" ? { active: input.active } : {}),
+    });
   }
 
   async create(input: { actor: Actor; label: string }): Promise<{ id: string }> {

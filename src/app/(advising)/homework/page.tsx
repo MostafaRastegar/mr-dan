@@ -10,20 +10,23 @@ export const metadata = { title: "تکالیف — mr-dan" };
 export default async function HomeworkPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; filter?: string }>;
 }) {
   const { user } = await requireCapability("homework:read");
-  const { page } = await searchParams;
+  const { page, filter: rawFilter } = await searchParams;
+  const filter =
+    rawFilter === "pending" || rawFilter === "done" ? rawFilter : "all";
   const container = getContainer();
   const catalog = await container.advising.catalogOptions.execute();
   const items = await container.advising.listHomework.execute({
     actor: { id: user.id, role: user.role },
-    filter: "all",
+    filter,
     page,
   });
   return (
     <HomeworkBoardWrapper
       pageData={items}
+      filter={filter}
       canWrite={hasCapability(user.role, "homework:write")}
       todayKey={iranDayKey(new Date())}
       labels={catalog.subjectLabels}

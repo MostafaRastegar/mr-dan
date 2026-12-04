@@ -16,6 +16,7 @@ const pageSubtitle = "کارنامهٔ آزمون‌های آزمایشی و د�
 import Link from "next/link";
 
 import { FormSheet } from "@/app/_components/form-sheet";
+import { TableFilter } from "@/app/_components/table-filter";
 import { TEST_IDS } from "@/constants/test-ids";
 import { ExamResultsTable } from "./_components/exam-results-table";
 import { labelOf } from "@/modules/advising/domain/catalog";
@@ -90,6 +91,10 @@ function EmptyState(props: { description: string; testId: string }): ReactNode {
 export function ExamEntryView(props: {
   view: ExamEntryView | null;
   results: readonly ExamResultSummary[];
+  filterQuery: string;
+  filterStatus: string;
+  onFilterQueryChange: (value: string) => void;
+  onFilterStatusChange: (value: string) => void;
   mode: ExamEntryMode;
   mobile: boolean;
   saved: boolean;
@@ -114,6 +119,48 @@ export function ExamEntryView(props: {
   }) => void;
 }): ReactNode {
   const { view, readFailed } = props;
+  const resultsFilter = (
+    <TableFilter
+      items={[
+        {
+          key: "status",
+          label: "وضعیت",
+          id: "exams-filter-status",
+          control: (
+            <Select<string>
+              id="exams-filter-status"
+              allowClear
+              placeholder="همه"
+              value={props.filterStatus || undefined}
+              options={[
+                { value: "withSubjects", label: "دارای دروس" },
+                { value: "totalsOnly", label: "فقط تراز" },
+              ]}
+              onChange={(value) => props.onFilterStatusChange(value ?? "")}
+              className="min-w-40"
+              data-testid={TEST_IDS.TABLE_FILTER("exams", "status")}
+            />
+          ),
+        },
+        {
+          key: "title",
+          label: "عنوان آزمون",
+          id: "exams-filter-title",
+          control: (
+            <Input
+              id="exams-filter-title"
+              allowClear
+              placeholder="جستجوی عنوان"
+              value={props.filterQuery}
+              onChange={(event) => props.onFilterQueryChange(event.target.value)}
+              className="min-w-56"
+              data-testid={TEST_IDS.TABLE_FILTER("exams", "title")}
+            />
+          ),
+        },
+      ]}
+    />
+  );
   if (readFailed || !view) {
     return (
       <EmptyState
@@ -145,7 +192,10 @@ export function ExamEntryView(props: {
             رفتن به پروفایل
           </Link>
         </Empty>
-        <ExamResultsTable results={props.results} />
+        <ExamResultsTable
+          results={props.results}
+          filter={resultsFilter}
+        />
       </div>
     );
   }
@@ -382,7 +432,10 @@ export function ExamEntryView(props: {
         </p>
       ) : null}
 
-      <ExamResultsTable results={props.results} />
+      <ExamResultsTable
+        results={props.results}
+        filter={resultsFilter}
+      />
 
       {props.mode === "closed" ? null : props.mobile ? (
         <FormSheet

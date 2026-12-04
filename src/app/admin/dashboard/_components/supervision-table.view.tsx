@@ -3,6 +3,7 @@ import { Input, Select, Tag } from "antd";
 import type { TableProps } from "antd";
 
 import { ResponsiveTable } from "@/app/_components/responsive-table";
+import { TableFilter } from "@/app/_components/table-filter";
 import { TEST_IDS } from "@/constants/test-ids";
 import type {
   SupervisionCounselor,
@@ -66,36 +67,42 @@ export function SupervisionTableView({
 }): ReactNode {
   const filtersActive = name.trim() !== "" || status !== "all";
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
-        <div className="space-y-1.5">
-          <label htmlFor={NAME_FILTER_ID} className="text-sm">
-            مشاور
-          </label>
-          <Input
-            id={NAME_FILTER_ID}
-            value={name}
-            onChange={(event) => onNameChange(event.target.value)}
-            placeholder="جستجوی نام مشاور"
-            allowClear
-            className="min-h-11 min-w-56"
-            data-testid={TEST_IDS.ADMIN.DASHBOARD_SUPERVISION_FILTER_NAME}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor={STATUS_FILTER_ID} className="text-sm">
-            وضعیت
-          </label>
-          <Select<SupervisionStatusFilter>
-            id={STATUS_FILTER_ID}
-            value={status}
-            options={[...COUNSELOR_STATUS_OPTIONS]}
-            onChange={onStatusChange}
-            className="min-h-11 min-w-56"
-            data-testid={TEST_IDS.ADMIN.DASHBOARD_SUPERVISION_FILTER_STATUS}
-          />
-        </div>
-      </div>
+    <>
+      <TableFilter
+        items={[
+          {
+            key: "name",
+            label: "مشاور",
+            id: NAME_FILTER_ID,
+            control: (
+              <Input
+                id={NAME_FILTER_ID}
+                value={name}
+                onChange={(event) => onNameChange(event.target.value)}
+                placeholder="جستجوی نام مشاور"
+                allowClear
+                className="min-h-11 min-w-56"
+                data-testid={TEST_IDS.ADMIN.DASHBOARD_SUPERVISION_FILTER_NAME}
+              />
+            ),
+          },
+          {
+            key: "status",
+            label: "وضعیت",
+            id: STATUS_FILTER_ID,
+            control: (
+              <Select<SupervisionStatusFilter>
+                id={STATUS_FILTER_ID}
+                value={status}
+                options={[...COUNSELOR_STATUS_OPTIONS]}
+                onChange={onStatusChange}
+                className="min-h-11 min-w-56"
+                data-testid={TEST_IDS.ADMIN.DASHBOARD_SUPERVISION_FILTER_STATUS}
+              />
+            ),
+          },
+        ]}
+      />
       <ResponsiveTable<SupervisionCounselor>
         testId={TEST_IDS.ADMIN.DASHBOARD_SUPERVISION_TABLE}
         rowKey="id"
@@ -117,6 +124,6 @@ export function SupervisionTableView({
           hideOnSinglePage: true,
         }}
       />
-    </div>
+    </>
   );
 }

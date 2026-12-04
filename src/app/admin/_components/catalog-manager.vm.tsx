@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Form } from "antd";
 
@@ -25,6 +25,8 @@ interface CatalogManagerWrapperProps<T extends CatalogRow> {
   config: CatalogConfig;
   page: Page<T>;
   basePath: string;
+  q: string;
+  activeFilter: string;
   actions: CatalogActions;
   readFailed?: boolean;
 }
@@ -32,12 +34,36 @@ interface CatalogManagerWrapperProps<T extends CatalogRow> {
 export function CatalogManagerWrapper<T extends CatalogRow>(
   props: CatalogManagerWrapperProps<T>,
 ): React.ReactNode {
-  const { config, page, basePath, actions, readFailed = false } = props;
+  const {
+    config,
+    page,
+    basePath,
+    q,
+    activeFilter,
+    actions,
+    readFailed = false,
+  } = props;
   const router = useRouter();
   const [form] = Form.useForm();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [search, setSearch] = useState(q);
+  const [active, setActive] = useState(activeFilter);
+  const typingRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [navigating, startNavigation] = useTransition();
+
+  // The URL is the only filter state; back/forward re-syncs the controls.
+  useEffect(() => {
+    setSearch(q);
+    setActive(activeFilter);
+  }, [q, activeFilter]);
+
+  useEffect(
+    () => () => {
+      if (typingRef.current) clearTimeout(typingRef.current);
+    },
+    [],
+  );
 
   const create = useFormAction(actions.create);
   const update = useFormAction(actions.update);
@@ -90,7 +116,30 @@ export function CatalogManagerWrapper<T extends CatalogRow>(
   };
 
   const goToPage = (nextPage: number) => {
-    startNavigation(() => router.push(`${basePath}?page=${nextPage}`));
+    startNavigation(() => {
+      const qs = new URLSearchParams(window.location.search);
+      qs.set("page", String(nextPage));
+      router.push(`${basePath}?${qs.toString()}`);
+    });
+  };
+
+  // A new needle or status invalidates the offset; the server re-slices.
+  // Typing uses `replace` (no history entry per key); selects push.
+  const pushFilter = (
+    patch: { q?: string; active?: string },
+    replace = false,
+  ) => {
+    const qs = new URLSearchParams(window.location.search);
+    qs.delete("page");
+    for (const [key, value] of Object.entries(patch)) {
+      if (value) qs.set(key, value);
+      else qs.delete(key);
+    }
+    const next = qs.toString();
+    const href = next ? `${basePath}?${next}` : basePath;
+    startNavigation(() =>
+      replace ? router.replace(href) : router.push(href),
+    );
   };
 
   return (
@@ -105,6 +154,21 @@ export function CatalogManagerWrapper<T extends CatalogRow>(
       pageSize={page.pageSize}
       loading={navigating}
       onPageChange={goToPage}
+      filterScope={`catalog-${basePath.split("/").pop() ?? ""}`}
+      search={search}
+      onSearchChange={(value) => {
+        setSearch(value);
+        if (typingRef.current) clearTimeout(typingRef.current);
+        typingRef.current = setTimeout(
+          () => pushFilter({ q: value.trim() }, true),
+          300,
+        );
+      }}
+      active={active}
+      onActiveChange={(value) => {
+        setActive(value);
+        pushFilter({ active: value });
+      }}
       readFailed={readFailed}
       submit={submit}
       pending={create.pending || update.pending}

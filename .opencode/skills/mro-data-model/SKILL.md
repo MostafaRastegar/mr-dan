@@ -78,6 +78,10 @@ metadata), relational data in PostgreSQL.
 
 - No soft-delete column anywhere: filter by `active` (catalogs), `status`
   (runs), `completedAt`, or `expiresAt` instead.
+- List reads take optional filter args defined on the port — `DocumentListQuery`,
+  `ExamResultListQuery`, `SchoolGradeListQuery`, `CatalogListQuery`,
+  `listStudentsPaged(..., q?)`, `StudyPlanRepositoryPort.listEntries(studentId, query?)`
+  — and the Prisma adapter applies them; no filter default may narrow a result.
 - Read the schema first; never invent a field or relation.
 - Select only needed columns; batch or join to avoid N+1.
 - Every mutation re-checks the session and ownership server-side (see

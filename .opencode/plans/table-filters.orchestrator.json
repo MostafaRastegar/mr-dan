@@ -1,24 +1,193 @@
 {
   "feature": "table-filters",
-  "phase": "plan",
+  "phase": "done",
   "effort": "standard",
   "effort_promoted_from": "quick",
   "promotion_trigger": "ESCALATE: API contract (filter args in use cases for server-paged tables: catalog-manager x7, counselor-roster)",
   "plan": ".opencode/plans/table-filters.md",
-  "plan_sha256": "ed8d719175aef43fb77b857b8e530d1dc67e7739",
+  "plan_sha256": "6b60fd637cff1c8b9584d6f05281e70410c3abb6",
+  "plan_sha256_superseded": "ed8d719175aef43fb77b857b8e530d1dc67e7739",
   "review": ".opencode/reviews/table-filters.md",
   "test_log": ".opencode/reviews/table-filters.tests.log",
-  "readme": { "path": "README.md", "state": "unchanged" },
-  "changelog": { "path": "CHANGELOG.md", "state": "pending" },
-  "skills": ["mr-dan-frontend", "mr-dan-form-design", "mr-dan-api", "mr-dan-persistence"],
-  "sessions": { "architect": null, "implementer": null, "reviewer": null, "test": null },
-  "acceptance": { "total": 0, "confirmed": 0, "pending": 0, "deferred": 0 },
-  "changed_files": [],
-  "test_exit_codes": [],
-  "review_round": 0,
-  "severity_history": [],
-  "approvals": { "plan": null, "ui": null, "manual_smoke": null, "final": null },
-  "budget": { "turns_per_phase": 20, "review_rounds": 2 },
+  "readme": {
+    "path": "README.md",
+    "state": "updated"
+  },
+  "changelog": {
+    "path": "CHANGELOG.md",
+    "state": "written"
+  },
+  "skills": [
+    "mr-dan-frontend",
+    "mr-dan-form-design",
+    "mr-dan-api",
+    "mr-dan-persistence"
+  ],
+  "sessions": {
+    "architect": "ses_dbeb8751bffeSeo1W42lIUz8M4",
+    "implementer": "ses_dbeb0065fffeIuTzSayte7cwoG",
+    "reviewer": null,
+    "test": null
+  },
+  "acceptance": {
+    "total": 12,
+    "confirmed": 12,
+    "pending": 0,
+    "deferred": 0
+  },
+  "changed_files": [
+    ".opencode/opencode.json",
+    "README.md",
+    "docs/behaviors/table-filters.md",
+    "src/app/(advising)/budget/budget-day.vm.tsx",
+    "src/app/(advising)/counselor/counselor-dashboard.view.tsx",
+    "src/app/(advising)/counselor/requests/requests.view.tsx",
+    "src/app/(advising)/counselor/students/counselor-roster.view.tsx",
+    "src/app/(advising)/counselor/students/counselor-roster.vm.tsx",
+    "src/app/(advising)/counselor/students/page.tsx",
+    "src/app/(advising)/exams/_components/exam-results-table.tsx",
+    "src/app/(advising)/exams/exam-entry.view.tsx",
+    "src/app/(advising)/exams/exam-entry.vm.tsx",
+    "src/app/(advising)/exams/page.tsx",
+    "src/app/(advising)/grades/grades.view.tsx",
+    "src/app/(advising)/grades/grades.vm.tsx",
+    "src/app/(advising)/grades/page.tsx",
+    "src/app/(advising)/homework/homework-board.view.tsx",
+    "src/app/(advising)/homework/homework-board.vm.tsx",
+    "src/app/(advising)/homework/page.tsx",
+    "src/app/(advising)/profile/_components/study-profile-form.view.tsx",
+    "src/app/(advising)/schedule/page.tsx",
+    "src/app/(advising)/schedule/schedule-week.view.tsx",
+    "src/app/(advising)/schedule/schedule-week.vm.tsx",
+    "src/app/_components/table-filter.tsx",
+    "src/app/admin/_components/catalog-manager.view.tsx",
+    "src/app/admin/_components/catalog-manager.vm.tsx",
+    "src/app/admin/_components/users-table.view.tsx",
+    "src/app/admin/_read.ts",
+    "src/app/admin/catalog/books/page.tsx",
+    "src/app/admin/catalog/chapters/page.tsx",
+    "src/app/admin/catalog/exams/[examId]/_components/budget-rows-editor.view.tsx",
+    "src/app/admin/catalog/exams/page.tsx",
+    "src/app/admin/catalog/fields/page.tsx",
+    "src/app/admin/catalog/grades/page.tsx",
+    "src/app/admin/catalog/needs/page.tsx",
+    "src/app/admin/catalog/subjects/page.tsx",
+    "src/app/admin/catalog/terms/page.tsx",
+    "src/app/admin/dashboard/_components/supervision-table.view.tsx",
+    "src/app/admin/knowledge/knowledge-page.view.tsx",
+    "src/app/admin/knowledge/knowledge-page.vm.tsx",
+    "src/app/admin/knowledge/page.tsx",
+    "src/app/api/documents/route.ts",
+    "src/constants/test-ids.ts",
+    "src/modules/advising/application/catalog-admin.test.ts",
+    "src/modules/advising/application/catalog-admin.ts",
+    "src/modules/advising/application/counselor-dashboard.test.ts",
+    "src/modules/advising/application/exam-admin.test.ts",
+    "src/modules/advising/application/exam-entry.test.ts",
+    "src/modules/advising/application/exam-entry.ts",
+    "src/modules/advising/application/groups.test.ts",
+    "src/modules/advising/application/groups.ts",
+    "src/modules/advising/application/school-grade.test.ts",
+    "src/modules/advising/application/school-grade.ts",
+    "src/modules/advising/application/study-plan.test.ts",
+    "src/modules/advising/application/study-plan.ts",
+    "src/modules/advising/application/term-catalog.ts",
+    "src/modules/advising/domain/ports.ts",
+    "src/modules/advising/infrastructure/prisma-catalog-admin-repository.ts",
+    "src/modules/advising/infrastructure/prisma-exam-entry-repository.ts",
+    "src/modules/advising/infrastructure/prisma-school-grade-repository.ts",
+    "src/modules/advising/infrastructure/prisma-study-plan-repository.ts",
+    "src/modules/advising/infrastructure/prisma-term-repository.ts",
+    "src/modules/advising/infrastructure/prisma-user-repository.ts",
+    "src/modules/rag/application/list-documents.test.ts",
+    "src/modules/rag/application/list-documents.ts",
+    "src/modules/rag/domain/ports.ts",
+    "src/modules/rag/infrastructure/prisma-document-repository.ts",
+    "test/fakes/admin-catalog.ts",
+    "test/fakes/advising-reads.ts",
+    "test/fakes/advising.ts",
+    "test/fakes/advisor-program.ts",
+    "test/fakes/catalog-admin.ts",
+    "test/fakes/counselor-dashboard.ts",
+    "test/fakes/in-memory-exam-data.ts",
+    "test/fakes/rag-documents.ts",
+    "tests/e2e/table-filters.spec.ts"
+  ],
+  "test_exit_codes": [
+    {
+      "command": "pnpm typecheck",
+      "exit": 0
+    },
+    {
+      "command": "pnpm exec oxlint src test",
+      "exit": 0
+    },
+    {
+      "command": "pnpm test architecture",
+      "exit": 0
+    },
+    {
+      "command": "pnpm test",
+      "exit": 0
+    },
+    {
+      "command": "pnpm test src/modules/rag/application/list-documents.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "pnpm test src/modules/advising/application/study-plan.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "pnpm test src/modules/advising/application/exam-entry.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "pnpm test src/modules/advising/application/school-grade.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "pnpm test groups",
+      "exit": 0
+    },
+    {
+      "command": "pnpm test catalog-admin",
+      "exit": 0
+    },
+    {
+      "command": "E2E_ENABLED=true pnpm exec playwright test tests/e2e/table-filters.spec.ts",
+      "exit": 0
+    }
+  ],
+  "review_round": 2,
+  "severity_history": [
+    {
+      "round": 1,
+      "critical": 1,
+      "high": 2,
+      "medium": 6,
+      "low": 5
+    },
+    {
+      "round": 2,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "note": "waived by explicit human approval (case closed); CRITICAL was the human smoke gate, resolved"
+    }
+  ],
+  "approvals": {
+    "plan": "2026-12-04T00:00:00Z",
+    "ui": null,
+    "manual_smoke": "2026-12-04T00:00:00Z",
+    "final": "2026-12-04T00:00:00Z"
+  },
+  "review_level": "reviewed",
+  "budget": {
+    "turns_per_phase": 20,
+    "review_rounds": 2
+  },
   "log": ".opencode/plans/table-filters.log.jsonl",
   "blockers": "none"
 }
