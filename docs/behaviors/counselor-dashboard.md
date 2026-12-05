@@ -1,5 +1,5 @@
 ---
-last_verified: 2026-12-02
+last_verified: 2026-12-04
 source_files: src/modules/advising/application/counselor-dashboard.ts, src/modules/advising/application/counselor-dashboard.test.ts, src/modules/advising/presentation/counselor-dashboard-table.ts, src/modules/advising/presentation/counselor-dashboard-table.test.ts, src/app/(advising)/counselor/page.tsx, src/app/(advising)/counselor/counselor-dashboard.server.tsx, src/app/(advising)/counselor/counselor-dashboard.vm.tsx, src/app/(advising)/counselor/counselor-dashboard.view.tsx, src/server/container.ts, test/fakes/counselor-dashboard.ts, src/constants/test-ids.ts, tests/e2e/access-control.spec.ts
 ---
 
@@ -91,8 +91,9 @@ refreshes itself every three minutes or on demand.
   unless they assigned students to themselves (per-student supervision stays on
   the student detail page).
 - No unassigned-student strip; assignment stays on `/counselor/students`.
-- No server paging or server filtering: the use case returns up to 50 rows and
-  search/status/grade/sort/page run client-side on that list.
+- No server paging: the use case returns up to 50 rows, and the server component
+  narrows and sorts them from the URL before the table pages them. The stat
+  cards, grade options and signal counters stay on the full list.
 - No push, email or Telegram reminder; freshness is pull-only.
 - No mutation, no export, no bulk action.
 

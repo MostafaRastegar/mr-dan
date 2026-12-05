@@ -1,5 +1,5 @@
 ---
-last_verified: 2026-11-27
+last_verified: 2026-12-04
 source_files: src/modules/advising/application/study-plan.ts, src/modules/advising/application/weekly-goal.ts, src/modules/advising/domain/study-plan.ts, src/modules/advising/domain/study-blocks.ts, src/app/(advising)/schedule/page.tsx, src/app/(advising)/schedule/schedule-week.vm.tsx, src/app/(advising)/schedule/schedule-week.view.tsx, src/app/(advising)/schedule/study-log.actions.ts, src/app/(advising)/dashboard/_components/study-plan.view.tsx, src/app/(advising)/dashboard/_components/weekly-goal.view.tsx, src/modules/advising/infrastructure/prisma-weekly-goal-repository.ts
 ---
 

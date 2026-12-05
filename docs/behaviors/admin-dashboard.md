@@ -1,5 +1,5 @@
 ---
-last_verified: 2026-12-02
+last_verified: 2026-12-04
 source_files: src/modules/advising/domain/ports.ts, src/modules/advising/application/admin-dashboard.ts, src/modules/advising/application/admin-dashboard.test.ts, src/modules/advising/infrastructure/prisma-admin-metrics.ts, src/modules/advising/presentation/admin-dashboard-table.ts, src/modules/advising/presentation/admin-dashboard-table.test.ts, src/server/container.ts, test/fakes/admin-dashboard.ts, test/advising/admin-dashboard-integration.test.ts, test/architecture.test.ts, src/app/admin/dashboard/page.tsx, src/app/admin/dashboard/loading.tsx, src/app/admin/dashboard/admin-dashboard.server.tsx, src/app/admin/dashboard/admin-dashboard.vm.tsx, src/app/admin/dashboard/admin-dashboard.view.tsx, src/app/admin/dashboard/_components/supervision-table.vm.tsx, src/app/admin/dashboard/_components/supervision-table.view.tsx, src/constants/test-ids.ts, src/app/admin/layout.tsx, tests/e2e/access-control.spec.ts, README.md, docs/plan/phases.md, docs/behaviors/admin-dashboard.md
 ---
 
@@ -95,7 +95,7 @@ The page has no buttons, no form, no export and no mutation of any kind.
   supervision gap counts, counselor-table join/sort/flag, supervision failure
   isolation, status/name filters and paging with page clamping, gap counters
   unaffected by the table filter) and
-  `src/modules/advising/presentation/admin-dashboard-table.test.ts` (URL param
+  `src/modules/advising/presentation/admin-dashboard-table.test.ts` (URL state
   parsing with unknown-value degrade, URL builder emitting only non-defaults).
 - Integration: `test/advising/admin-dashboard-integration.test.ts` (real
   Postgres: role counts, failed-run ordering `startedAt desc`, limit, status

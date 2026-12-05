@@ -1,5 +1,5 @@
 ---
-last_verified: 2026-12-02
+last_verified: 2026-12-04
 source_files: src/modules/advising/application/dashboard.ts, src/app/(advising)/dashboard/dashboard.actions.ts, src/app/(advising)/dashboard/page.tsx, src/app/(advising)/dashboard/dashboard.vm.tsx, src/app/(advising)/dashboard/dashboard.view.tsx, src/app/(advising)/dashboard/_components/*.view.tsx, src/server/container.ts, src/modules/advising/domain/weekly-goal.ts, src/modules/advising/domain/study-blocks.ts, src/modules/advising/domain/free-time.ts
 ---
 

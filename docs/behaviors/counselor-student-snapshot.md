@@ -1,5 +1,5 @@
 ---
-last_verified: 2026-12-02
+last_verified: 2026-12-04
 source_files: src/modules/advising/application/student-context.ts, src/modules/advising/application/student-context.test.ts, src/app/(advising)/counselor/students/[studentId]/student-detail.read.test.ts, src/modules/advising/domain/models.ts, src/modules/advising/domain/ports.ts, src/modules/advising/infrastructure/prisma-exam-entry-repository.ts, src/modules/advising/infrastructure/prisma-exam-budget-repository.ts, test/advising/student-context-integration.test.ts, src/app/(advising)/counselor/students/[studentId]/student-detail.read.ts, src/app/(advising)/counselor/students/[studentId]/counselor-student.view.tsx, src/app/(advising)/counselor/students/[studentId]/_components/supervision-sections.view.tsx, src/app/(advising)/counselor/students/[studentId]/_components/exam-history-section.view.tsx, src/app/(advising)/counselor/students/[studentId]/_components/grades-section.view.tsx, src/app/(advising)/counselor/students/[studentId]/_components/weekly-history-section.view.tsx, src/server/container.ts, src/server/container.test.ts, src/constants/test-ids.ts
 ---
 

@@ -1,5 +1,5 @@
 ---
-last_verified: 2026-11-27
+last_verified: 2026-12-04
 source_files: src/modules/advising/domain/capabilities.ts, src/modules/advising/application/planning-access.ts, src/modules/advising/application/schedule.ts, src/modules/advising/application/weekly-goal.ts, src/modules/advising/application/school-program.ts, src/modules/advising/application/study-plan.ts, src/server/container.ts, src/modules/advising/presentation/schedule-schemas.ts, src/app/(advising)/schedule/schedule.actions.ts, src/app/(advising)/schedule/page.tsx, src/app/(advising)/counselor/students/[studentId]/counselor-student.view.tsx, src/app/(advising)/dashboard/page.tsx, src/app/(advising)/layout.tsx, test/architecture.test.ts, src/app/(advising)/counselor/students/[studentId]/_components/schedule-editor.vm.tsx, src/app/(advising)/counselor/students/[studentId]/_components/schedule-editor.view.tsx
 ---
 

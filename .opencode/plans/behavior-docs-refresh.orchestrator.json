@@ -1,0 +1,99 @@
+{
+  "feature": "behavior-docs-refresh",
+  "phase": "done",
+  "effort": "standard",
+  "plan": ".opencode/plans/behavior-docs-refresh.md",
+  "plan_sha256": "391ae117d3400e692bc4de0b1ee55ad6a9aa073c",
+  "review": ".opencode/reviews/behavior-docs-refresh.md",
+  "test_log": ".opencode/reviews/behavior-docs-refresh.tests.log",
+  "readme": {
+    "path": "README.md",
+    "state": "unchanged"
+  },
+  "changelog": {
+    "path": "CHANGELOG.md",
+    "state": "pending"
+  },
+  "skills": [
+    "mro-behavior-docs",
+    "mro-bootstrap"
+  ],
+  "sessions": {
+    "architect": "ses_dbd73785cfferNWYf3mcNIdkJE",
+    "implementer": null,
+    "reviewer": null,
+    "test": null
+  },
+  "acceptance": {
+    "total": 7,
+    "confirmed": 7,
+    "pending": 0,
+    "deferred": 0
+  },
+  "changed_files": [
+    "docs/behaviors/ — 17 docs (16 frontmatter bump, 2 claim edits)"
+  ],
+  "test_exit_codes": [
+    {
+      "command": "node .opencode/scripts/mro-doctor.mjs --docs",
+      "exit": 0
+    },
+    {
+      "command": "node .opencode/scripts/mro-doctor.mjs",
+      "exit": 0
+    },
+    {
+      "command": "pnpm test:e2e -- table-filters",
+      "exit": 0,
+      "note": "49 skipped, E2E_ENABLED unset"
+    },
+    {
+      "command": "pnpm test counselor-dashboard.test.ts + admin-dashboard-table.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "secret-audit",
+      "exit": 0,
+      "note": "no patterns"
+    }
+  ],
+  "review_round": 0,
+  "severity_history": [
+    {
+      "round": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "note": "review waived by human (quick/minimal); implementer verdict table in review file substituted"
+    }
+  ],
+  "approvals": {
+    "plan": "2026-12-04T00:00:00Z",
+    "ui": null,
+    "manual_smoke": null,
+    "final": "2026-12-05T00:00:00Z"
+  },
+  "budget": {
+    "turns_per_phase": 20,
+    "review_rounds": 2
+  },
+  "log": ".opencode/plans/behavior-docs-refresh.log.jsonl",
+  "blockers": "none",
+  "facts": {
+    "doctor_docs_exit": 1,
+    "stale_count": 314,
+    "invalid_count": 0,
+    "staleness_kind": "mtime-only (docs older than sources moved by ui-redesign a21c83e and table-filters 9dfd317)",
+    "doctor_flags": [
+      "--docs",
+      "--init (permission-rejected in orchestrator session)",
+      "--write"
+    ],
+    "last_two_features": [
+      "ui-redesign (visual only, no href/label/role/testid changes)",
+      "table-filters (real behavior change: server-side filtering on many surfaces)"
+    ]
+  },
+  "review_level": "minimal"
+}

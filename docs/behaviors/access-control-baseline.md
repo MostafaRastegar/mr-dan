@@ -1,5 +1,5 @@
 ---
-last_verified: 2026-11-27
+last_verified: 2026-12-04
 source_files: src/server/advising-guards.ts, src/modules/advising/domain/models.ts, src/modules/advising/domain/capabilities.ts, scripts/create-user.ts, src/modules/advising/application/planning-access.ts, src/modules/advising/application/schedule.ts, src/app/(advising)/schedule/page.tsx, src/app/(advising)/homework/page.tsx, src/app/(advising)/nutrition/page.tsx, src/app/(advising)/leisure/page.tsx, src/app/(advising)/layout.tsx
 ---
 

@@ -1,5 +1,5 @@
 ---
-last_verified: 2026-11-30
+last_verified: 2026-12-04
 source_files: tests/e2e/advising-auth.spec.ts, tests/e2e/advising-planning.spec.ts, tests/e2e/knowledge-flow.spec.ts, src/app/(advising)/advising-nav.view.tsx, README.md
 ---
 

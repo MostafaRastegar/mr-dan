@@ -1,5 +1,5 @@
 ---
-last_verified: 2026-11-30
+last_verified: 2026-12-04
 source_files: prisma/schema.prisma, prisma/migrations/20261123080240_add_advising_schedule_homework_study/, src/modules/advising/domain/{models,ports,errors,capabilities,subjects,schedule}.ts, src/modules/advising/application/{planning-access,schedule,homework,study,study-metrics}.ts, src/modules/advising/infrastructure/prisma-schedule-repository.ts, src/modules/advising/infrastructure/prisma-homework-repository.ts, src/modules/advising/infrastructure/prisma-study-session-repository.ts, src/modules/advising/presentation/{schedule-schemas,homework-schemas,study-schemas,pomodoro-timer,planning-format,messages}.ts, src/server/container.ts, src/server/advising-guards.ts, src/constants/test-ids.ts, src/app/(advising)/schedule/** , src/app/(advising)/homework/**, src/app/(advising)/study/**, src/app/(advising)/layout.tsx, test/fakes/planning.ts, test/advising/planning-integration.test.ts, test/architecture.test.ts, tests/e2e/advising-planning.spec.ts
 ---
 
