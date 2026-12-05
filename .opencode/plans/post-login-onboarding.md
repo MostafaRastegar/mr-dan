@@ -1,17 +1,19 @@
-# Plan: post-login-onboarding (rev 5 — full study-profile parity in the wizard, weekly school-program step, exams as banner+link not a step)
+# Plan: post-login-onboarding (rev 6 — ExamsNudgeBanner gated on profile completeness)
 
 Skills loaded: `mro-project-stack`, `mro-data-model`, `mr-dan-frontend`,
 `mr-dan-feature-workflow` (carried from rev 4: `mr-dan-persistence`,
 `mr-dan-architecture`).
 Effort: **full** (schema/migration + shared action semantics trigger).
+Stage: UI mock implemented + demo approved 2026-12-05 («عالی شده»); rev 6
+adds the profile-completeness gate to `ExamsNudgeBanner` and keeps the backend
+stage unblocked.
 
 Rev 5 basis: rev 4 (4-step wizard, physical removed) implemented at Stage UI
-mock level and demoed. Human re-demo feedback round 2 = three new requirements:
-(1) the study/school steps capture an incomplete subset of what the profile
-forms collect — extend them to full parity; (2) the student's weekly school
-schedule must be asked in the wizard because counselors need it; (3)
-exam/transcript data is very important but may live outside the wizard as a
-nudge banner with a link — decide step vs. banner.
+mock level and demoed. Human re-demo feedback round 2 = three new requirements
+(full study/school parity, weekly school-program step, exam/transcript as
+banner+link). Rev 6 adds one more (2026-12-05): the exams/transcript nudge
+must NOT render while the 5 profile steps are incomplete; it renders only
+after the profile is fully complete, then nudges toward exam/transcript entry.
 
 Prior findings: `.opencode/reviews/phase-5-3-nutrition-leisure.md` (MEDIUM, fixed —
 `form.resetFields()` beside `router.refresh()` blanks the form after a successful save;
@@ -36,6 +38,9 @@ presentation, not in a use case).
 6. (rev 5) Counselors receive the data they need to plan: the wizard collects
    the **complete** study profile and the student's weekly school schedule, and
    a nudge banner pushes students toward exam/transcript entry.
+7. (rev 6) The exams/transcript nudge is suppressed entirely while the profile
+   is incomplete; it appears only after `onboardedAt` is set, and disappears
+   once both exams and grades are filled. It never affects the flag.
 
 ## Approach
 
@@ -191,6 +196,35 @@ Semantics:
 - Test-ids: `exams-nudge-banner`, `exams-nudge-link-exams`,
   `exams-nudge-link-grades`.
 
+### Decision 10 (rev 6) — ExamsNudgeBanner gating = profile completeness
+
+Human re-demo approval (2026-12-05, «عالی شده») plus one new requirement: the
+exams/transcript nudge must not compete with the profile wizard.
+
+- The banner renders iff `onboardedAt !== null` (all 5 profile sections done)
+  AND (`examCount === 0` OR `gradeCount === 0`). While the profile is
+  incomplete the banner is suppressed entirely — the wizard and its own nag
+  are the only surfaces.
+- After completion, if both exams and grades are filled, the banner disappears
+  (existing derived condition, unchanged).
+- **Flag semantics are untouched.** Exams still never gate `onboardedAt`
+  (Decision 9). The new gating is banner-only: the banner *reads* `onboardedAt`
+  (via a `profileComplete` prop) to know the profile is complete, but never
+  writes it and never affects flag-setting. Do not confuse banner gating with
+  flag gating.
+- Implementation: add `profileComplete?: boolean` (default `true` for backward
+  compat) to `ExamsNudgeBanner`; render gate `if (!profileComplete) return null`
+  before computing links. Add pure helper
+  `examsNudgeVisible(profileComplete, hasExams, hasGrades)` in
+  `profile-onboarding.ts`. Layout passes
+  `profileComplete={onboarding?.onboardedAt !== null}` and only needs exam/grade
+  reads when the profile is complete (optimisation, optional).
+- No new model, no migration, no flag change. Test-ids unchanged
+  (`exams-nudge-banner`, `exams-nudge-link-exams`, `exams-nudge-link-grades`).
+- The component never references `onboardedAt` directly (it takes
+  `profileComplete`), so `grep onboardedAt src/components/advising/exams-nudge-banner.view.tsx`
+  stays 0.
+
 ## Stage UI (mock) — rev 5 is a RESHAPE of the implemented 4-step mock
 
 Existing implemented state (grep-verified rev 4): `/onboarding` triad with
@@ -232,6 +266,12 @@ Reshape, enumerated:
   add a fake variant with one filled to demo the single-link state. Rendered
   in `(advising)/layout.tsx` beside `OnboardingNag` behind the same `UI_MOCK`
   wiring in `container.ts`.
+- **ExamsNudgeBanner gate (rev 6)**: the mock banner now also takes
+  `profileComplete` from the onboarding mock (`onboardedAt !== null`); while
+  the profile is incomplete (default/empty fakes) the banner is suppressed,
+  and it shows only in the `onboarded` fake variant when exams/grades are
+  empty. Update `test/fakes/onboarding.ts` to expose `profileComplete` on the
+  mock read and add `examsNudgeVisible` cases to `onboarding.test.ts`.
 - **Unchanged**: `goal-step` (slim), `school-step`, `sleep-step`,
   `mock-step-action.ts`, skip button, loading/error, callout/profile-banner
   components (text «X از ۵»).
@@ -242,13 +282,15 @@ Reference implementations: study-step = `profile/_components/study-profile-form.
 program-step = `schedule/_components/school-program-form.*`; triad/states per
 `mr-dan-frontend`.
 
-### Demo gate (human — re-demo required)
+### Demo gate (human — approved 2026-12-05)
 
 `pnpm dev` with `UI_MOCK=1`: 5-step wizard incl. the full study form and the
 weekly schedule step, each step saved independently, progress «X از ۵»,
 prefill on revisit, skip, callout, layout banner, profile banner,
-`exams-nudge-banner` with both links, mobile 360px. **Written human approval
-before backend/migration.**
+`exams-nudge-banner` with both links, mobile 360px. **Approved by human
+2026-12-05 («عالی شده»).** Rev 6's profile-completeness gate is a small
+reshape within this approved UI stage and is verified by AC-20 / its fakes
+test; no new demo gate blocks the backend stage.
 
 ## Stage Backend
 
@@ -275,8 +317,9 @@ before backend/migration.**
   `updateStudyProfileAction` (defense in depth; the wizard now sends the full
   set).
 - `ExamsNudgeBanner`: real reads = `listStudentExamResults` /
-  `listSchoolGrades` (existing student-scoped use cases) behind a small
-  presentation selector; condition purely derived; no write path.
+  `listSchoolGrades` (existing student-scoped use cases) + `onboardedAt` from
+  the onboarding read as the profile-completeness gate; condition purely
+  derived; reads `onboardedAt` but never writes it; no write path.
 - `OnboardingNag` in `(advising)/layout.tsx` + `ExamsNudgeBanner`; dashboard
   callout «X از ۵»; profile banner.
 - Admin filter + counselor scope as Decisions 7–8 (unchanged).
@@ -284,11 +327,12 @@ before backend/migration.**
 ## Batches
 
 1. **UI reshape (mock)** — 5 steps (full study form, program step), fakes
-   updated, `exams-nudge-banner` mock; grep predicates only.
-2. **Demo gate** — human re-approval checkpoint (no code).
+   updated, `exams-nudge-banner` mock + profile-completeness gate; grep predicates only.
+2. **Demo gate** — human approval received 2026-12-05 («عالی شده»); rev 6
+   reshape verified by AC-20 + fakes test (no separate gate).
 3. **Backend wiring** — onboardedAt migration, redirect map, 5-section flag
    helper (program reader + new caller), partial-submit semantics, exams
-   banner real reads, admin filter, counselor scope, unit tests.
+   banner real reads + profile gate, admin filter, counselor scope, unit tests.
 4. **Docs + e2e** — README, behavior doc, contract file, gated e2e.
 
 **Q1 resolution (human, 2026-12):** all data is test-only; legacy flag-null
@@ -303,14 +347,14 @@ Create:
 - `src/app/(advising)/onboarding/_components/program-step.{vm,view}.tsx` (rev 5)
 - `src/modules/advising/application/profile-onboarding.ts` (+ `profile-onboarding.test.ts`)
 - `src/components/advising/onboarding-nag.view.tsx` (banner, flag-gated)
-- `src/components/advising/exams-nudge-banner.view.tsx` (rev 5, derived-only)
+- `src/components/advising/exams-nudge-banner.view.tsx` (rev 5, derived-only, rev 6 + `profileComplete` prop)
 - `docs/behaviors/profile-onboarding.md`, `docs/contracts/post-login-onboarding.md`
 - `tests/e2e/onboarding.spec.ts` (gated `E2E_ENABLED=true`)
 
 Modify:
 - `prisma/schema.prisma` (`User.onboardedAt DateTime?`)
 - `src/app/(auth)/auth.actions.ts` (login decision)
-- `src/modules/advising/application/{profile.ts,study-profile.ts,profile-onboarding.ts,school-program.ts}` (presence keep; helper; 5 sections; program caller)
+- `src/modules/advising/application/{profile.ts,study-profile.ts,profile-onboarding.ts,school-program.ts}` (presence keep; helper; 5 sections; program caller; `examsNudgeVisible`)
 - `src/app/(advising)/advising.actions.ts`, `src/app/(advising)/profile/study-profile.actions.ts`, `src/app/(advising)/schedule/school-program.actions.ts` (presence plumbing / helper caller)
 - `src/modules/advising/domain/{models.ts,ports.ts}` (`onboardedAt` view, `markOnboardedOnce`, `onboarded` filter, `AdminUserRow.onboardedAt`) + prisma adapters
 - `src/modules/advising/infrastructure/*` (counselor-scope WHERE; `listUsers` filter)
@@ -353,9 +397,12 @@ Modify:
   the `/profile` form behavior is unchanged); present-but-empty still clears.
   — verify: `pnpm test src/modules/advising/application/profile.test.ts src/modules/advising/application/study-profile.test.ts`
 - Exams nudge invariant: `ExamsNudgeBanner` visibility is derived ONLY from
-  the student's `StudentExamResult`/`SchoolGrade` row counts, is stateless,
-  and NEVER reads or writes `onboardedAt`; it renders for students only.
-  — verify: `pnpm test src/modules/advising/application/profile-onboarding.test.ts` (derived-selector cases) + `grep -rn exams-nudge "src/components/advising" | grep -c onboardedAt` = 0
+  (a) profile completeness (`onboardedAt !== null`, passed in as
+  `profileComplete`) AND (b) the student's `StudentExamResult`/`SchoolGrade`
+  row counts; it is stateless, never writes `onboardedAt`, never affects
+  flag-setting, and is suppressed entirely while the profile is incomplete.
+  Renders for students only.
+  — verify: `pnpm test src/modules/advising/application/profile-onboarding.test.ts` (derived-selector cases incl. suppression) + `grep -rn "onboardedAt" src/components/advising/exams-nudge-banner.view.tsx | wc -l` = 0
 - Edge: fresh register → flag null, 0/5, nextStep = step 1 (`goal`).
   — verify: `pnpm test src/modules/advising/application/profile-onboarding.test.ts`
 - Edge: partially complete step (`schoolMode` filled, `needId` null) →
@@ -382,15 +429,15 @@ Modify:
 
 ## Acceptance Criteria — Stage UI (mock)
 
-- [ ] AC-1 [ui]: While `UI_MOCK=1`, the re-demo shows: a 5-step wizard (`goal|school|study|program|sleep`) with no «اطلاعات بدنی» step, each step independently submittable (mock save advances to the next incomplete step and the step's values/rows are kept), progress «X از ۵» in callout and steps, prefilled fields and school-program rows on revisit, working skip, banner/callout/profile-banner keyed off the mock flag, and `exams-nudge-banner` in both fake variants (both-links and single-link). — verify: manual: pnpm dev + UI_MOCK=1, walk all 5 steps + skip + flag flip + exams-nudge variants
-- [x] AC-2 [ui]: No physical step remains anywhere in the wizard; the physical form is untouched in `/profile/nutrition`. — evidence: `grep -rn physical "src/app/(advising)/onboarding" | wc -l` = 0
+- [x] AC-1 [ui]: While `UI_MOCK=1`, the re-demo shows: a 5-step wizard (`goal|school|study|program|sleep`) with no «اطلاعات بدنی» step, each step independently submittable (mock save advances to the next incomplete step and the step's values/rows are kept), progress «X از ۵» in callout and steps, prefilled fields and school-program rows on revisit, working skip, banner/callout/profile-banner keyed off the mock flag, and `exams-nudge-banner` in both fake variants (both-links and single-link). — verify: manual: pnpm dev + UI_MOCK=1, walk all 5 steps + skip + flag flip + exams-nudge variants evidence: human demo approved 2026-12-05 («عالی شده»); 5-step wizard + skip + flag flip + exams-nudge both/single-link variants observed
+- [x] AC-2 [ui]: No physical step remains anywhere in the wizard; the physical form is untouched in `/profile/nutrition`. — verify: `grep -rn physical "src/app/(advising)/onboarding" | wc -l` evidence: 0
 - [ ] AC-3 [ui]: The wizard renders exactly the 5 steps with stable test-ids `onboarding-step-goal|school|study|program|sleep` and per-step submits `onboarding-submit-<key>`. — verify: `grep -rn 'ONBOARDING.STEP(' "src/app/(advising)/onboarding/_components"` lists exactly goal, school, study, program, sleep and no `physical`
-- [x] AC-4 [ui]: While in the UI-mock stage, no schema/migration/real Server Action exists for this feature (AGENTS.md UI-first gate). — evidence: `git diff HEAD --stat -- prisma/ | wc -l` = 0 and `grep -rl "use server" "src/app/(advising)/onboarding" | wc -l` = 0
-- [x] AC-5 [ui]: Mock data reaches the views through the real ports/types (fake behind the same interface in `container.ts`), and the onboarding read no longer depends on the nutrition read. — evidence: `grep -n "UI_MOCK" src/server/container.ts` shows the `mocked`/`UI_MOCK_*` wiring; `grep -c nutrition src/modules/advising/application/profile-onboarding.ts` = 0
+- [x] AC-4 [ui]: While in the UI-mock stage, no schema/migration/real Server Action exists for this feature (AGENTS.md UI-first gate). — verify: `git diff HEAD --stat -- prisma/ | wc -l` and `grep -rl "use server" "src/app/(advising)/onboarding" | wc -l` evidence: both 0
+- [x] AC-5 [ui]: Mock data reaches the views through the real ports/types (fake behind the same interface in `container.ts`), and the onboarding read no longer depends on the nutrition read. — verify: `grep -n "UI_MOCK" src/server/container.ts` and `grep -c nutrition src/modules/advising/application/profile-onboarding.ts` evidence: wiring present; 0
 - [ ] AC-6 [ui]: The mock status fake derives progress from the new 5-section list with the same flag semantics (`empty` → 0/5, default → goal done → opens on `school`). — verify: `pnpm test test/fakes/onboarding.test.ts`
 - [ ] AC-18 [ui]: The `study` step form contains exactly the fields of `studyProfileSchema` — `schoolMode`, `needId`, `takesMockExams`, `otherOccupied0..6`, `homeworkAverageHours` — with Persian RTL labels matching the `/profile` study form. — verify: `grep -c "otherOccupied" "src/app/(advising)/onboarding/_components/study-step.view.tsx"` ≥ 7 and `grep -c "homeworkAverageHours\|needId" "src/app/(advising)/onboarding/_components/study-step.{vm,view}.tsx"` ≥ 2
 - [ ] AC-19 [ui]: The `program` step adds/deletes weekly school-schedule rows (dayOfWeek شنبه…جمعه, subject from the catalog, hours) with test-ids `onboarding-step-program` / `onboarding-submit-program`, persisted in the mock store across step navigation (visual walkthrough is part of AC-1's demo). — verify: `pnpm test test/fakes/onboarding.test.ts` (row persists across step-navigation calls)
-- [ ] AC-20 [ui]: `exams-nudge-banner` renders for a student with empty exam/grade mock reads, shows links to `/exams` and `/grades` (test-ids `exams-nudge-link-exams|grades`), shows only the missing link when one source is filled, and disappears when both are filled (both fake variants demoed under AC-1). — verify: `pnpm test test/fakes/onboarding.test.ts`
+- [x] AC-20 [ui]: `exams-nudge-banner` renders only when the profile is complete (`onboardedAt !== null`) AND (exam count == 0 OR grade count == 0): suppressed entirely while the profile is incomplete, shows links to `/exams` and `/grades` (test-ids `exams-nudge-link-exams|grades`) for the missing sources only, and disappears when both are filled (both fake variants demoed under AC-1). — verify: `pnpm test test/fakes/onboarding.test.ts` evidence: pnpm test exit 0 (662 passed); examsNudgeVisible cases incl. suppression + profile-complete/both-filled pass; grep onboardedAt src/components/advising/exams-nudge-banner.view.tsx = 0
 
 ## Acceptance Criteria — Stage Backend
 
@@ -405,7 +452,7 @@ Modify:
 - [ ] AC-15 [backend]: When a counselor lists students under any filter/page, no un-onboarded student is ever returned; direct detail access redirects with the honest notice and assignment fails with the same domain error. — verify: `pnpm test src/modules/advising/application/groups.test.ts` + gated e2e `-g "counselor scope"`
 - [ ] AC-16 [backend]: When a wizard step submits alone, stored sibling fields survive: a sleep-only `updateProfileAction` submit keeps `grade`/`fieldOfStudy`/`goalType`; present-but-empty still clears; the `study` step submits the full `studyProfileSchema` so no occupied-hours data is lost. — verify: `pnpm test src/modules/advising/application/profile.test.ts src/modules/advising/application/study-profile.test.ts`
 - [ ] AC-21 [backend]: When the wizard `program` step saves a row, the row lands in `SchoolProgramEntry` via the existing student-only use cases (403-equivalent `ForbiddenError` for non-students preserved), the counselor student detail still lists it, and no new Prisma model/migration is created for the schedule. — verify: `pnpm test src/modules/advising/application/school-program.test.ts src/modules/advising/application/profile-onboarding.test.ts`
-- [ ] AC-22 [backend]: The exams nudge reads only `StudentExamResult`/`SchoolGrade` counts (student scope), never touches `onboardedAt`, and sets no flag on any path. — verify: `pnpm test src/modules/advising/application/profile-onboarding.test.ts` (selector cases) and `grep -rn "onboardedAt" src/components/advising/exams-nudge-banner.view.tsx | wc -l` = 0
+- [ ] AC-22 [backend]: The exams nudge reads only `StudentExamResult`/`SchoolGrade` counts (student scope) plus the profile-completeness flag (read-only), never writes `onboardedAt`, sets no flag on any path, and is suppressed while the profile is incomplete. — verify: `pnpm test src/modules/advising/application/profile-onboarding.test.ts` (selector cases incl. suppression) and `grep -rn "onboardedAt" src/components/advising/exams-nudge-banner.view.tsx | wc -l` = 0
 - [ ] AC-17 [backend]: Full gate green after implementation. — verify: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`
 
 ## Manual Smoke Test Scenario
@@ -419,13 +466,13 @@ As a human on a fresh dev DB (`pnpm dev`, real backend):
    average) → step 4 «برنامهٔ هفتگی مدرسه»: add two rows (e.g. شنبه ریاضی ۲
    ساعت) → save; step counts done.
 4. Click «رد کردن» on step 5 → `/dashboard`; banner + callout «X از ۵» visible;
-   `exams-nudge-banner` visible with both links; tour freely.
+   `exams-nudge-banner` is NOT visible (profile incomplete); tour freely.
 5. Logout → login → back on `/onboarding` (pull-back, flag still null).
 6. Complete the four remaining steps (physical form is never asked for) →
    «پروفایل شما کامل شد» → dashboard, no onboarding nag anywhere; the exams
-   nudge is still there (exams not filled); `/exams` and `/grades` forms work
-   as today; after entering one exam result the nudge narrows to the grades
-   link, after a grade row it disappears.
+   nudge now appears (exams not filled) — it was suppressed until this point;
+   `/exams` and `/grades` forms work as today; after entering one exam result
+   the nudge narrows to the grades link, after a grade row it disappears.
 7. As counselor, open that student → «برنامهٔ مدرسه» accordion shows the
    wizard-entered rows.
 8. As admin on `/admin/users`: filter «وضعیت آنبوردینگ» → «onboard-نشده» shows
@@ -443,7 +490,8 @@ verify: manual: steps 1–8 observed in browser; covers AC-8/9/10/11/12/14/15/21
   counselor-readable); physical info explicitly out of onboarding (stays in
   `/profile/nutrition`); exam/transcript explicitly out of onboarding — the
   `exams-nudge-banner` nudge with links to `/exams`+`/grades` while either is
-  empty, and it never affects the onboarding flag; skip = session-only; flag
+  empty **and only after the profile is complete (`onboardedAt` set)**; it
+  never affects the onboarding flag; skip = session-only; flag
   `onboardedAt` set when all 5 steps are done; nag surfaces while null;
   `/admin/users` filter row; counselor rule.
 - New env: none (`UI_MOCK` already documented). New config keys: none.
@@ -459,7 +507,7 @@ verify: manual: steps 1–8 observed in browser; covers AC-8/9/10/11/12/14/15/21
   `src/modules/advising/infrastructure/` (counselor-scope WHERE),
   `src/app/(advising)/counselor/students/[studentId]/page.tsx`.
 - `docs/contracts/post-login-onboarding.md` (review_level: full).
-- CHANGELOG draft (write only after final approval): «ورود به داشبورد نقش هدایت می‌شود؛ دانش‌آموز تازه‌وارد تا تکمیل پروفایل در هر ورود به ویزارد پنج‌گامی برمی‌گردد (هدف تحصیلی، مدرسه و پایه، مشخصات تحصیلی کامل، برنامهٔ هفتگی مدرسه، ساعت خواب) که هر گام جداگانه ذخیره و در بازگشت پیش‌پر می‌شود و برنامهٔ مدرسه همان ردیف‌های /schedule است؛ اطلاعات بدنی و آزمون/کارنامه جزو آنبوردینگ نیستند و نوار یادآور آزمون/کارنامه تا پر شدن داده‌ها با لینک به /exams و /grades نمایش داده می‌شود؛ تکمیل آخرین گام فلگ onboardedAt را یک‌بار برمی‌گرداند و همهٔ هشدارها خاموش می‌شوند؛ ادمین دانش‌آموزان onboard-نشده را در /admin/users فیلتر می‌کند و لیست مشاور فقط شامل دانش‌آموزان onboard-شده است.»
+- CHANGELOG draft (write only after final approval): «ورود به داشبورد نقش هدایت می‌شود؛ دانش‌آموز تازه‌وارد تا تکمیل پروفایل در هر ورود به ویزارد پنج‌گامی برمی‌گردد (هدف تحصیلی، مدرسه و پایه، مشخصات تحصیلی کامل، برنامهٔ هفتگی مدرسه، ساعت خواب) که هر گام جداگانه ذخیره و در بازگشت پیش‌پر می‌شود و برنامهٔ مدرسه همان ردیف‌های /schedule است؛ اطلاعات بدنی و آزمون/کارنامه جزو آنبوردینگ نیستند و نوار یادآور آزمون/کارنامه فقط پس از تکمیل پروفایل (onboardedAt) و تا پر شدن داده‌ها با لینک به /exams و /grades نمایش داده می‌شود؛ تکمیل آخرین گام فلگ onboardedAt را یک‌بار برمی‌گرداند و همهٔ هشدارها خاموش می‌شوند؛ ادمین دانش‌آموزان onboard-نشده را در /admin/users فیلتر می‌کند و لیست مشاور فقط شامل دانش‌آموزان onboard-شده است.»
 
 ## Open questions
 
@@ -475,3 +523,6 @@ verify: manual: steps 1–8 observed in browser; covers AC-8/9/10/11/12/14/15/21
    link, not a wizard step; exams never gate `onboardedAt`.** The human can
    veto at the re-demo gate; a veto means inserting a 6th step, not
    reopening the flag semantics.
+5. ~~ExamsNudgeBanner gating (rev 6)~~ — **DECIDED (Decision 10): profile
+   completeness (`onboardedAt !== null`); banner-only, never affects
+   `onboardedAt`. Closed.**

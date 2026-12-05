@@ -1,9 +1,9 @@
 {
   "feature": "post-login-onboarding",
-  "phase": "plan",
+  "phase": "ui-approved",
   "effort": "full",
   "plan": ".opencode/plans/post-login-onboarding.md",
-  "plan_sha256": "beeb52b9f36196c145db7827f282bd859ec28c5a",
+  "plan_sha256": "a9818cb3a71fa6e56a1b93a8408dbdfa09187053",
   "review": ".opencode/reviews/post-login-onboarding.md",
   "test_log": ".opencode/reviews/post-login-onboarding.tests.log",
   "readme": {
@@ -22,25 +22,27 @@
     "mro-behavior-docs"
   ],
   "sessions": {
-    "architect": "ses_dba941ed5ffeqUtSGGqPBNP7hP",
-    "implementer": "ses_dbad74fbdffeyRWhVYqnn5bKmZ",
+    "architect": "ses_db94571b3ffeGAWc7oL73V9C7T",
+    "implementer": "ses_db9358b90ffevSUnM0Fps7KARL",
     "reviewer": null,
     "test": null
   },
   "acceptance": {
     "total": 22,
-    "confirmed": 3,
-    "pending": 19,
+    "confirmed": 4,
+    "pending": 18,
     "deferred": 0
   },
   "changed_files": [
-    "src/app/(advising)/onboarding/** (4-step wizard: goal/school/study/sleep; physical-step deleted)",
-    "src/modules/advising/application/profile-onboarding.ts (4 sections)",
-    "src/components/advising/onboarding-nag.view.tsx",
-    "src/app/(advising)/dashboard/dashboard.view.tsx",
-    "src/server/container.ts",
+    "src/app/(advising)/onboarding/_components/program-step.{vm,view}.tsx (new)",
+    "src/components/advising/exams-nudge-banner.view.tsx (new)",
+    "src/modules/advising/application/profile-onboarding.ts",
+    "src/app/(advising)/onboarding/{page,onboarding.vm,onboarding.view}.tsx",
+    "src/app/(advising)/onboarding/_components/study-step.{vm,view}.tsx",
+    "src/app/(advising)/layout.tsx",
+    "src/constants/test-ids.ts",
     "test/fakes/onboarding.ts",
-    "test/fakes/onboarding.test.ts (new)"
+    "test/fakes/onboarding.test.ts"
   ],
   "test_exit_codes": [
     {
@@ -63,8 +65,8 @@
   "review_round": 0,
   "severity_history": [],
   "approvals": {
-    "plan": "2026-12-05T12:40:00Z",
-    "ui": null,
+    "plan": "2026-12-05T15:00:00Z",
+    "ui": "2026-12-05T18:45:00Z",
     "manual_smoke": null,
     "final": null
   },
@@ -73,6 +75,6 @@
     "review_rounds": 2
   },
   "log": ".opencode/plans/post-login-onboarding.log.jsonl",
-  "blockers": "none; awaiting plan rev 5 + human approval",
+  "blockers": "none; awaiting human go-ahead for Stage Backend (migration/schema)",
   "review_level": "full"
 }
