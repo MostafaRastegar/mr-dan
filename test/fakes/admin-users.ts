@@ -40,6 +40,12 @@ export class FakeAdminUsersRepository implements AdminUsersRepositoryPort {
     const sorted = [...this.rows.values()]
       .filter((row) => !query.counselorId || row.counselorId === query.counselorId)
       .filter((row) => !query.role || row.role === query.role)
+      .filter((row) => {
+        if (!query.onboarded || query.onboarded === "all") return true;
+        return query.onboarded === "pending"
+          ? !row.onboardedAt
+          : Boolean(row.onboardedAt);
+      })
       .filter(
         (row) =>
           !needle ||
@@ -144,6 +150,7 @@ const DEMO_ADMIN_USERS: readonly AdminUserRow[] = [
     counselorId: "u-karimi",
     counselorUsername: "karimi",
     createdAt: "2026-11-25T09:00:00.000Z",
+    onboardedAt: "2026-11-25T10:00:00.000Z",
   },
   {
     id: "u-reza",
@@ -164,6 +171,7 @@ const DEMO_ADMIN_USERS: readonly AdminUserRow[] = [
     counselorId: "u-ahmadi",
     counselorUsername: "ahmadi",
     createdAt: "2026-11-23T09:00:00.000Z",
+    onboardedAt: "2026-11-24T09:00:00.000Z",
   },
   {
     id: "u-ops",

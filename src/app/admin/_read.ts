@@ -12,6 +12,7 @@ export type AdminSearchParams = Promise<{
   role?: string;
   q?: string;
   active?: string;
+  onboarded?: string;
 }>;
 
 export async function readAdminPage<T>(

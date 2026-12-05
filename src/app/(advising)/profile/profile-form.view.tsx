@@ -12,6 +12,7 @@ import {
 import { TEST_IDS } from "@/constants/test-ids";
 import type { StudyProfileView } from "@/modules/advising/application/study-profile";
 import { StudyProfileForm } from "./_components/study-profile-form.vm";
+import { OnboardingNag } from "@/components/advising/onboarding-nag.view";
 
 interface ProfileFormViewProps {
   form: FormInstance;
@@ -34,6 +35,7 @@ interface ProfileFormViewProps {
   studyProfile: StudyProfileView;
   fieldOptions: string[];
   gradeOptions: string[];
+  onboarding: { doneCount: number } | null;
 }
 
 export function ProfileFormView(props: ProfileFormViewProps): ReactNode {
@@ -53,6 +55,9 @@ export function ProfileFormView(props: ProfileFormViewProps): ReactNode {
 
   return (
     <div className="flex flex-col gap-6">
+      {props.onboarding ? (
+        <OnboardingNag doneCount={props.onboarding.doneCount} />
+      ) : null}
       <div>
         <Title level={3} className="!mb-1">
           پروفایل

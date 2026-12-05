@@ -237,6 +237,7 @@ export interface AdminUserListQuery extends PageQuery {
   counselorId?: string;
   role?: Role;
   q?: string;
+  onboarded?: "all" | "onboarded" | "pending";
 }
 
 /** Catalog admin filters; `q` matches the entity's text column, `active` narrows the slice and the count. */

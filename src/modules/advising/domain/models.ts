@@ -86,6 +86,8 @@ export interface UserAccount {
 export interface ProfileView extends UserAccount {
   groupName: string | null;
   counselorName: string | null;
+  /** Set once the last onboarding section is complete; null while pending. */
+  onboardedAt?: string | null;
 }
 
 export interface StudentSummary {
@@ -144,6 +146,8 @@ export interface AdminUserRow {
   counselorId: string | null;
   counselorUsername: string | null;
   createdAt: string;
+  /** Student onboarding timestamp; null/undefined means not onboarded. */
+  onboardedAt?: string | null;
 }
 
 export interface AdminCounselorOption {

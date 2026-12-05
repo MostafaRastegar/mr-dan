@@ -1,9 +1,9 @@
 {
   "feature": "post-login-onboarding",
-  "phase": "plan-approved",
+  "phase": "plan",
   "effort": "full",
   "plan": ".opencode/plans/post-login-onboarding.md",
-  "plan_sha256": "3e3ff8a8ff17771869393ac858da1031ea23eb53",
+  "plan_sha256": "beeb52b9f36196c145db7827f282bd859ec28c5a",
   "review": ".opencode/reviews/post-login-onboarding.md",
   "test_log": ".opencode/reviews/post-login-onboarding.tests.log",
   "readme": {
@@ -22,23 +22,48 @@
     "mro-behavior-docs"
   ],
   "sessions": {
-    "architect": null,
-    "implementer": null,
+    "architect": "ses_dba941ed5ffeqUtSGGqPBNP7hP",
+    "implementer": "ses_dbad74fbdffeyRWhVYqnn5bKmZ",
     "reviewer": null,
     "test": null
   },
   "acceptance": {
-    "total": 17,
-    "confirmed": 0,
-    "pending": 17,
+    "total": 22,
+    "confirmed": 3,
+    "pending": 19,
     "deferred": 0
   },
-  "changed_files": [],
-  "test_exit_codes": [],
+  "changed_files": [
+    "src/app/(advising)/onboarding/** (4-step wizard: goal/school/study/sleep; physical-step deleted)",
+    "src/modules/advising/application/profile-onboarding.ts (4 sections)",
+    "src/components/advising/onboarding-nag.view.tsx",
+    "src/app/(advising)/dashboard/dashboard.view.tsx",
+    "src/server/container.ts",
+    "test/fakes/onboarding.ts",
+    "test/fakes/onboarding.test.ts (new)"
+  ],
+  "test_exit_codes": [
+    {
+      "command": "pnpm typecheck",
+      "exit": 0
+    },
+    {
+      "command": "pnpm lint",
+      "exit": 0
+    },
+    {
+      "command": "pnpm test",
+      "exit": 0
+    },
+    {
+      "command": "pnpm build",
+      "exit": 0
+    }
+  ],
   "review_round": 0,
   "severity_history": [],
   "approvals": {
-    "plan": "2026-12-05T00:00:00Z",
+    "plan": "2026-12-05T12:40:00Z",
     "ui": null,
     "manual_smoke": null,
     "final": null
@@ -48,6 +73,6 @@
     "review_rounds": 2
   },
   "log": ".opencode/plans/post-login-onboarding.log.jsonl",
-  "blockers": "none; human deferred implementation to a later session",
+  "blockers": "none; awaiting plan rev 5 + human approval",
   "review_level": "full"
 }

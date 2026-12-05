@@ -88,6 +88,10 @@ import {
 import { GetLeisureSuggestionUseCase } from "@/modules/advising/application/leisure";
 import { GetDashboardOverviewUseCase } from "@/modules/advising/application/dashboard";
 import { GetCatalogOptionsUseCase } from "@/modules/advising/application/catalog-options";
+import {
+  GetOnboardingStatusUseCase,
+  type OnboardingStatusReader,
+} from "@/modules/advising/application/profile-onboarding";
 import { ToggleMealSlotUseCase } from "@/modules/advising/application/nutrition";
 import {
   ChangeUserRoleUseCase,
@@ -189,6 +193,7 @@ import { adminUsersMock } from "../../test/fakes/admin-users";
 import { adminCatalogMock } from "../../test/fakes/admin-catalog";
 import { InMemoryBatchGeneration } from "../../test/fakes/in-memory-batch-generation";
 import { InMemoryDashboardOverview } from "../../test/fakes/dashboard";
+import { InMemoryOnboardingStatus } from "../../test/fakes/onboarding";
 import {
   InMemoryCatalogOptions,
   InMemoryCounselorRoster,
@@ -226,6 +231,8 @@ type Container = {
     resolveSession: ResolveSessionUseCase;
     /** Always wired; the `UI_MOCK=1` branch swaps in the read fake. */
     getProfile: Pick<GetProfileUseCase, "execute">;
+    /** Onboarding progress + stored flag; `UI_MOCK=1` swaps in the fake. */
+    onboarding: OnboardingStatusReader;
     updateProfile: UpdateProfileUseCase;
     createGroup: CreateGroupUseCase;
     assignStudent: AssignStudentToGroupUseCase;
@@ -330,7 +337,7 @@ const globalForContainer = globalThis as unknown as {
  * Bump when the container's shape changes: the cache lives on `globalThis`
  * across HMR, so adding keys stays invisible to an already-running dev server.
  */
-const CONTAINER_VERSION = 27;
+const CONTAINER_VERSION = 28;
 
 function build(): Container {
   const documentRepository = new PrismaDocumentRepository();
@@ -526,13 +533,24 @@ function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container[
       saveSchoolGrade: new SaveSchoolGradeUseCase(schoolGrades, termRepository),
     };
   const terms = mock?.terms ?? new ManageTermsUseCase(termRepository);
+  const resolvedProfile = mockReads?.getProfile ?? new GetProfileUseCase(users);
+  const resolvedNutrition =
+    mockReads?.getNutritionOverview ?? getNutritionOverview;
+  const onboarding: OnboardingStatusReader = mocked
+    ? new InMemoryOnboardingStatus({
+        empty: process.env.UI_MOCK_EMPTY === "1",
+        fail: process.env.UI_MOCK_FAIL === "1",
+        onboarded: process.env.UI_MOCK_ONBOARDED === "1",
+      })
+    : new GetOnboardingStatusUseCase(resolvedProfile);
 
   return {
     registerUser: new RegisterUserUseCase(users, sessions, crypto),
     loginUser: new LoginUserUseCase(users, sessions, crypto),
     logoutUser: new LogoutUserUseCase(sessions, crypto),
     resolveSession: new ResolveSessionUseCase(sessions, users, crypto),
-    getProfile: mockReads?.getProfile ?? new GetProfileUseCase(users),
+    getProfile: resolvedProfile,
+    onboarding,
     updateProfile: new UpdateProfileUseCase(users, sessions, crypto),
     createGroup: new CreateGroupUseCase(groups),
     assignStudent: new AssignStudentToGroupUseCase(users, groups),
@@ -546,11 +564,10 @@ function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container[
     createHomework: new CreateHomeworkUseCase(homework),
     setHomeworkCompletion: new SetHomeworkCompletionUseCase(homework),
     deleteHomework: new DeleteHomeworkUseCase(homework),
-    getDayBudget: mockReads?.getDayBudget ?? getDayBudget,
-    setFreeTimeBudget: new SetFreeTimeBudgetUseCase(budget),
+    getDayBudget: mockReads?.getDayBudget ?? getDayBudget,    setFreeTimeBudget: new SetFreeTimeBudgetUseCase(budget),
     planHomeworkTime: new PlanHomeworkTimeUseCase(homework, plans),
     deleteHomeworkPlan: new DeleteHomeworkPlanUseCase(plans),
-    getNutritionOverview: mockReads?.getNutritionOverview ?? getNutritionOverview,
+    getNutritionOverview: resolvedNutrition,
     updatePhysicalProfile: new UpdatePhysicalProfileUseCase(users),
     saveMealPlan,
     toggleMealSlot: new ToggleMealSlotUseCase(saveMealPlan, mealPlans),

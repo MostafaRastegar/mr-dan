@@ -43,10 +43,19 @@ const ROLE_OPTIONS = (Object.keys(ROLE_LABELS) as Role[]).map((role) => ({
 
 const ROLE_FILTER_OPTIONS = [{ value: "", label: "همه" }, ...ROLE_OPTIONS];
 
+const ONBOARDED_OPTIONS = [
+  { value: "all", label: "همه" },
+  { value: "onboarded", label: "onboard-شده" },
+  { value: "pending", label: "onboard-نشده" },
+];
+
 function activeFilterCount(filters: UsersFilterValues): number {
-  return [filters.role, filters.counselorId, filters.q.trim()].filter(
-    Boolean,
-  ).length;
+  return [
+    filters.role,
+    filters.counselorId,
+    filters.q.trim(),
+    filters.onboarded !== "all" ? "onboarded" : "",
+  ].filter(Boolean).length;
 }
 
 
@@ -54,6 +63,7 @@ export interface UsersFilterValues {
   role: string;
   counselorId: string;
   q: string;
+  onboarded: string;
 }
 
 type RoleTarget = { userId: string; username: string; role: Role };
@@ -216,6 +226,17 @@ export function UsersTableView(props: UsersTableViewProps): ReactNode {
       ),
     },
     {
+      key: "onboardedAt",
+      title: "آنبوردینگ",
+      render: (_: unknown, row) => (
+        <span className="whitespace-nowrap">
+          {row.onboardedAt
+            ? new Date(row.onboardedAt).toLocaleDateString("fa-IR")
+            : "—"}
+        </span>
+      ),
+    },
+    {
       key: "actions",
       title: "عملیات",
       render: (_: unknown, row) =>
@@ -323,6 +344,22 @@ export function UsersTableView(props: UsersTableViewProps): ReactNode {
                     },
                   ]),
               {
+                key: "onboarded",
+                label: "وضعیت آنبوردینگ",
+                id: "admin-filter-onboarded",
+                control: (
+                  <Select<string>
+                    id="admin-filter-onboarded"
+                    size="large"
+                    className="min-h-11 min-w-40"
+                    value={filters.onboarded}
+                    options={ONBOARDED_OPTIONS}
+                    onChange={(onboarded) => onFilterChange({ onboarded })}
+                    data-testid={TEST_IDS.ADMIN.FILTER_ONBOARDED}
+                  />
+                ),
+              },
+              {
                 key: "q",
                 label: "جستجو",
                 id: "admin-filter-q",
@@ -422,6 +459,21 @@ export function UsersTableView(props: UsersTableViewProps): ReactNode {
                       ),
                     },
                   ]),
+              {
+                key: "onboarded",
+                label: "وضعیت آنبوردینگ",
+                id: "admin-filter-onboarded-m",
+                control: (
+                  <Select<string>
+                    id="admin-filter-onboarded-m"
+                    size="large"
+                    className="min-h-11 min-w-40"
+                    value={filters.onboarded}
+                    options={ONBOARDED_OPTIONS}
+                    onChange={(onboarded) => onFilterChange({ onboarded })}
+                  />
+                ),
+              },
               {
                 key: "q",
                 label: "جستجو",

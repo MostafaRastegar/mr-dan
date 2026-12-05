@@ -4,21 +4,14 @@ import { getContainer } from "@/server/container";
 import { readAdminOptions, readAdminPage, type AdminSearchParams } from "@/app/admin/_read";
 import { UsersTableWrapper } from "@/app/admin/_components/users-table.vm";
 
-export default async function AdminUsersPage({
-  searchParams,
-}: {
-  searchParams: AdminSearchParams;
-}) {
+export default async function AdminUsersPage(props: { searchParams: AdminSearchParams }) {
   const { user } = await requireCapability("user:read");
-  const sp = await searchParams;
+  const sp = await props.searchParams;
   const admin = getContainer().advising.admin;
   const { data, readFailed } = await readAdminPage(() =>
     admin.listUsers.execute({
-      page: Number(sp.page),
-      pageSize: Number(sp.pageSize),
-      counselorId: sp.counselor,
-      role: sp.role,
-      q: sp.q,
+      page: Number(sp.page), pageSize: Number(sp.pageSize),
+      counselorId: sp.counselor, role: sp.role, q: sp.q, onboarded: sp.onboarded,
     }),
   );
   const counselors = await readAdminOptions(() => admin.listCounselors.execute());
@@ -26,7 +19,10 @@ export default async function AdminUsersPage({
     <UsersTableWrapper
       page={data}
       basePath="/admin/users"
-      filters={{ role: sp.role ?? "", counselorId: sp.counselor ?? "", q: sp.q ?? "" }}
+      filters={{
+        role: sp.role ?? "", counselorId: sp.counselor ?? "",
+        q: sp.q ?? "", onboarded: sp.onboarded ?? "all",
+      }}
       counselorOptions={counselors.options}
       counselorOptionsFailed={counselors.failed}
       readFailed={readFailed}

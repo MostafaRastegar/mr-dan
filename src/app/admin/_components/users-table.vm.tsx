@@ -73,8 +73,9 @@ export function UsersTableWrapper(
       role: filters.role,
       counselorId: filters.counselorId,
       q: filters.q,
+      onboarded: filters.onboarded,
     });
-  }, [filters.role, filters.counselorId, filters.q]);
+  }, [filters.role, filters.counselorId, filters.q, filters.onboarded]);
 
   useEffect(() => {
     if (!support.state?.ok) return;
@@ -113,6 +114,9 @@ export function UsersTableWrapper(
     }
     const q = filterValues.q.trim();
     if (q) query.set("q", q);
+    if (filterValues.onboarded && filterValues.onboarded !== "all") {
+      query.set("onboarded", filterValues.onboarded);
+    }
     query.set("pageSize", String(page.pageSize));
     if (nextPage) query.set("page", String(nextPage));
     return `${basePath}?${query.toString()}`;

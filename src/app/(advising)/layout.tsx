@@ -11,6 +11,8 @@ import {
 import { AdvisingRail } from "./advising-nav.view";
 import type { AdvisingNavGroup } from "./advising-nav.vm";
 import { NAV_GROUPS, type NavGroup } from "./advising-nav.config";
+import { getContainer } from "@/server/container";
+import { OnboardingNag } from "@/components/advising/onboarding-nag.view";
 import {
   ADMIN_DOCS_LINK,
   ADMIN_LINKS,
@@ -64,6 +66,14 @@ export default async function AdvisingLayout({
       )
     : filteredGroups;
 
+  const onboarding =
+    user.role === "student"
+      ? await getContainer().advising.onboarding.execute({
+          actor: { id: user.id, role: user.role },
+        })
+      : null;
+  const showNag = onboarding !== null && onboarding.onboardedAt === null;
+
   return (
     <div className="min-h-dvh bg-cream text-ink">
       <a
@@ -103,6 +113,7 @@ export default async function AdvisingLayout({
             isAdmin ? "max-w-6xl" : "max-w-4xl"
           } px-4 pb-24 pt-5 md:px-6 md:pb-8 md:pt-8`}
         >
+          {showNag ? <OnboardingNag doneCount={onboarding.doneCount} /> : null}
           {children}
         </main>
       </div>

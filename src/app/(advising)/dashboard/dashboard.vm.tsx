@@ -16,11 +16,13 @@ import { DashboardView } from "./dashboard.view";
 interface DashboardWrapperProps {
   overview: DashboardReadModel;
   labels: Record<string, string>;
+  onboarding: { doneCount: number } | null;
 }
 
 export function DashboardWrapper({
   overview,
   labels,
+  onboarding,
 }: DashboardWrapperProps) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -109,6 +111,7 @@ export function DashboardWrapper({
       onSaveTests={onSaveTests}
       error={error}
       labels={labels}
+      onboarding={onboarding}
     />
   );
 }

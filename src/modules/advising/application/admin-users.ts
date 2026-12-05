@@ -46,14 +46,20 @@ export class ListUsersUseCase {
     counselorId?: string;
     role?: string;
     q?: string;
+    onboarded?: string;
   }): Promise<Page<AdminUserRow>> {
     const role = roleFilter(input?.role);
     const q = input?.q?.trim() || undefined;
+    const onboarded =
+      input?.onboarded === "onboarded" || input?.onboarded === "pending"
+        ? input.onboarded
+        : undefined;
     return this.users.listUsers({
       ...clampPage(input),
       ...(input?.counselorId ? { counselorId: input.counselorId } : {}),
       ...(role ? { role } : {}),
       ...(q ? { q } : {}),
+      ...(onboarded ? { onboarded } : {}),
     });
   }
 }

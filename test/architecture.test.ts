@@ -230,7 +230,7 @@ describe("architecture", () => {
     const withLocalUi = pages.filter((p) =>
       p.imports.some((i) => vmTarget(i, p.path) !== null),
     );
-    expect(withLocalUi).toHaveLength(27);
+    expect(withLocalUi).toHaveLength(28);
     const violations = withLocalUi.flatMap((page) => {
       const targets = page.imports
         .map((i) => vmTarget(i, page.path))
@@ -344,6 +344,7 @@ describe("architecture", () => {
       "app/(auth)/register/page.tsx": "auth-redirect",
       "app/(advising)/chat/page.tsx": "session",
       "app/(advising)/dashboard/page.tsx": "session",
+      "app/(advising)/onboarding/page.tsx": "session",
       "app/(advising)/profile/page.tsx": "session",
       "app/(advising)/exams/page.tsx": "capability:exam:read",
       "app/(advising)/grades/page.tsx": "capability:grade:read",
