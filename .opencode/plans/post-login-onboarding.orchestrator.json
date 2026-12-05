@@ -1,0 +1,53 @@
+{
+  "feature": "post-login-onboarding",
+  "phase": "plan-approved",
+  "effort": "full",
+  "plan": ".opencode/plans/post-login-onboarding.md",
+  "plan_sha256": "3e3ff8a8ff17771869393ac858da1031ea23eb53",
+  "review": ".opencode/reviews/post-login-onboarding.md",
+  "test_log": ".opencode/reviews/post-login-onboarding.tests.log",
+  "readme": {
+    "path": "README.md",
+    "state": "unchanged"
+  },
+  "changelog": {
+    "path": "CHANGELOG.md",
+    "state": "pending"
+  },
+  "skills": [
+    "mr-dan-frontend",
+    "mr-dan-feature-workflow",
+    "mr-dan-frontend-debugging",
+    "mr-dan-persistence",
+    "mro-behavior-docs"
+  ],
+  "sessions": {
+    "architect": null,
+    "implementer": null,
+    "reviewer": null,
+    "test": null
+  },
+  "acceptance": {
+    "total": 17,
+    "confirmed": 0,
+    "pending": 17,
+    "deferred": 0
+  },
+  "changed_files": [],
+  "test_exit_codes": [],
+  "review_round": 0,
+  "severity_history": [],
+  "approvals": {
+    "plan": "2026-12-05T00:00:00Z",
+    "ui": null,
+    "manual_smoke": null,
+    "final": null
+  },
+  "budget": {
+    "turns_per_phase": 20,
+    "review_rounds": 2
+  },
+  "log": ".opencode/plans/post-login-onboarding.log.jsonl",
+  "blockers": "none; human deferred implementation to a later session",
+  "review_level": "full"
+}
