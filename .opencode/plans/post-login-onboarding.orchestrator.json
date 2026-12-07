@@ -1,6 +1,6 @@
 {
   "feature": "post-login-onboarding",
-  "phase": "ui-approved",
+  "phase": "done",
   "effort": "full",
   "plan": ".opencode/plans/post-login-onboarding.md",
   "plan_sha256": "a9818cb3a71fa6e56a1b93a8408dbdfa09187053",
@@ -12,7 +12,7 @@
   },
   "changelog": {
     "path": "CHANGELOG.md",
-    "state": "pending"
+    "state": "written"
   },
   "skills": [
     "mr-dan-frontend",
@@ -23,7 +23,7 @@
   ],
   "sessions": {
     "architect": "ses_db94571b3ffeGAWc7oL73V9C7T",
-    "implementer": "ses_db9358b90ffevSUnM0Fps7KARL",
+    "implementer": "ses_daffebb8dffe7cuTVKUsNPhQy1",
     "reviewer": null,
     "test": null
   },
@@ -62,19 +62,41 @@
       "exit": 0
     }
   ],
-  "review_round": 0,
-  "severity_history": [],
+  "review_round": 2,
+  "severity_history": [
+    {
+      "round": 1,
+      "critical": 1,
+      "high": 4,
+      "medium": 5,
+      "low": 4
+    },
+    {
+      "round": 2,
+      "critical": 1,
+      "high": 0,
+      "medium": 3,
+      "low": 4
+    },
+    {
+      "round": 3,
+      "critical": 0,
+      "high": 0,
+      "medium": 3,
+      "low": 4
+    }
+  ],
   "approvals": {
     "plan": "2026-12-05T15:00:00Z",
     "ui": "2026-12-05T19:30:00Z",
-    "manual_smoke": null,
-    "final": null
+    "manual_smoke": "2026-12-07T20:00:00Z",
+    "final": "2026-12-07T21:30:00Z"
   },
   "budget": {
     "turns_per_phase": 20,
     "review_rounds": 2
   },
   "log": ".opencode/plans/post-login-onboarding.log.jsonl",
-  "blockers": "none; awaiting human go-ahead for Stage Backend (migration/schema)",
+  "blockers": "none",
   "review_level": "full"
 }

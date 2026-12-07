@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { Alert } from "antd";
 import type { StudyBlock } from "@/modules/advising/domain/study-blocks";
 import type { DashboardReadModel } from "@/modules/advising/application/dashboard";
@@ -23,7 +22,6 @@ interface DashboardViewProps {
   onSaveTests: (subject: string, count: number) => void;
   error: string | null;
   labels: Record<string, string>;
-  onboarding: { doneCount: number } | null;
 }
 
 export function DashboardView(props: DashboardViewProps): ReactNode {
@@ -39,7 +37,6 @@ export function DashboardView(props: DashboardViewProps): ReactNode {
     onSaveTests,
     error,
     labels,
-    onboarding,
   } = props;
 
   if (error) {
@@ -72,28 +69,6 @@ export function DashboardView(props: DashboardViewProps): ReactNode {
           امروز چه کار داری؟ تکالیف، برنامه مطالعه و وقت آزادت همین‌جاست.
         </p>
       </section>
-
-      {onboarding ? (
-        <section
-          data-testid={TEST_IDS.ONBOARDING.CALLOUT}
-          className="flex flex-col gap-3 rounded-2xl border border-accent-400 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div>
-            <p className="m-0 text-sm font-semibold text-ink">
-              {onboarding.doneCount} از ۴ گام کامل شد
-            </p>
-            <p className="m-0 text-sm text-slate-600">
-              پروفایلت را تکمیل کن تا مشاوره بگیری.
-            </p>
-          </div>
-          <Link
-            href="/onboarding"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-          >
-            تکمیل پروفایل
-          </Link>
-        </section>
-      ) : null}
 
       <HomeworkTodayView
         labels={labels}

@@ -20,10 +20,12 @@ import type {
 } from "@/modules/advising/domain/models";
 import type {
   CatalogRepositoryPort,
+  SchoolProgramRepositoryPort,
   StudentExamResultRepositoryPort,
   SupplementaryCourseRepositoryPort,
   UserRepositoryPort,
 } from "@/modules/advising/domain/ports";
+import { completeOnboardingIfNeeded } from "./profile-onboarding";
 
 const OTHER_OCCUPIED_MAX = 720;
 const HOMEWORK_AVERAGE_MAX = 720;
@@ -76,6 +78,7 @@ export class UpdateStudyProfileUseCase {
   constructor(
     private readonly users: UserRepositoryPort,
     private readonly catalogs: CatalogRepositoryPort,
+    private readonly program?: SchoolProgramRepositoryPort,
   ) {}
 
   async execute(input: UpdateStudyProfileInput): Promise<UserAccount> {
@@ -126,7 +129,15 @@ export class UpdateStudyProfileUseCase {
       patch.homeworkAverageMinutes = input.homeworkAverageHours === null ? null : input.homeworkAverageHours * 60;
     }
 
-    return this.users.updateProfile(ownerId, patch as never);
+    const updated = await this.users.updateProfile(ownerId, patch as never);
+    if (this.program) {
+      await completeOnboardingIfNeeded({
+        userId: ownerId,
+        users: this.users,
+        program: this.program,
+      });
+    }
+    return updated;
   }
 }
 

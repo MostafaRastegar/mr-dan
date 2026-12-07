@@ -8,7 +8,7 @@ import {
   useServerFormErrors,
   type FormValues,
 } from "@/utils/use-form-action";
-import { mockOnboardingStepAction } from "./mock-step-action";
+import { updateProfileAction } from "@/app/(advising)/advising.actions";
 import { SleepStepView } from "./sleep-step.view";
 
 export function SleepStep({
@@ -19,7 +19,7 @@ export function SleepStep({
   onDone: (values: Record<string, unknown>) => void;
 }) {
   const [form] = Form.useForm();
-  const { state, submit, pending } = useFormAction(mockOnboardingStepAction);
+  const { state, submit, pending } = useFormAction(updateProfileAction);
   const formError = useServerFormErrors(state, form);
   const lastValues = useRef<Record<string, unknown>>({});
   const fired = useRef(false);

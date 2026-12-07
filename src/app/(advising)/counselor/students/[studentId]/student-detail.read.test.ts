@@ -8,13 +8,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const advising = vi.hoisted(() => ({
   getStudentContext: { execute: vi.fn() },
+  getProfile: { execute: vi.fn() },
 }));
 
 vi.mock("@/server/container", () => ({
   getContainer: () => ({ advising }),
 }));
 
-import { ForbiddenError } from "@/modules/advising/domain/errors";
+import { ForbiddenError, StudentNotOnboardedError } from "@/modules/advising/domain/errors";
 import { readStudentDetail } from "./student-detail.read";
 
 const actor = { id: "c1", role: "counselor" as const };
@@ -46,6 +47,10 @@ function makeContext() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  advising.getProfile.execute.mockResolvedValue({
+    role: "student",
+    onboardedAt: "2026-01-01T00:00:00.000Z",
+  });
   advising.getStudentContext.execute.mockResolvedValue(makeContext());
 });
 
@@ -103,5 +108,17 @@ describe("readStudentDetail", () => {
     await expect(readStudentDetail(actor, studentId)).rejects.toBeInstanceOf(
       ForbiddenError,
     );
+  });
+
+  it("refuses an un-onboarded student before the context read", async () => {
+    advising.getProfile.execute.mockResolvedValue({
+      role: "student",
+      onboardedAt: null,
+    });
+
+    await expect(readStudentDetail(actor, studentId)).rejects.toBeInstanceOf(
+      StudentNotOnboardedError,
+    );
+    expect(advising.getStudentContext.execute).not.toHaveBeenCalled();
   });
 });

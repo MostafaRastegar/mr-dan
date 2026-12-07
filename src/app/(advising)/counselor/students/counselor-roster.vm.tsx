@@ -16,6 +16,7 @@ export function CounselorRosterWrapper({
   unassigned,
   assignable,
   query,
+  notice,
   fieldOptions,
   gradeOptions,
 }: {
@@ -24,6 +25,7 @@ export function CounselorRosterWrapper({
   unassigned: Page<StudentSummary>;
   assignable: StudentSummary[];
   query: string;
+  notice: "not-onboarded" | null;
   fieldOptions: string[];
   gradeOptions: string[];
 }) {
@@ -81,6 +83,7 @@ export function CounselorRosterWrapper({
       }}
       onPageMy={(page) => push({ myPage: page })}
       onPageUnassigned={(page) => push({ unPage: page })}
+      notice={notice}
       fieldOptions={fieldOptions}
       gradeOptions={gradeOptions}
     />

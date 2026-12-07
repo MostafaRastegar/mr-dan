@@ -74,6 +74,8 @@ export interface UserRepositoryPort {
   create(input: NewUser & { passwordHash: string }): Promise<UserAccount>;
   updateProfile(id: string, patch: ProfilePatch): Promise<UserAccount>;
   updatePassword(id: string, passwordHash: string): Promise<void>;
+  /** Sets `onboardedAt` only while it is null; returns whether it wrote. */
+  markOnboardedOnce(id: string): Promise<boolean>;
   listAssignableStudents(counselorId: string): Promise<StudentSummary[]>;
   listStudentsPaged(
     scope: "mine" | "unassigned",

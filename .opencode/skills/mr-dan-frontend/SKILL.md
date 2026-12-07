@@ -239,3 +239,4 @@ src/utils/
 - Any list rendered as a table ships with pagination and a filter (name/status); any list request that reads the DB ships with a limit/offset and its filters — an unbounded, unfiltered table is a defect, not a simplification.
 - Client-side row filtering in a `.vm` (`useMemo(... filterRows(applyFilters(...)))`, `counselor-dashboard.vm.tsx:90`) makes the server-filter/URL contract false; read `q`/`status` from `searchParams` in `page.tsx` and filter in the repository.
 - Name the exact query-param key the page reads (`q`, not a label like `title`) in README/doc tables; a deep link with an unknown param is silently ignored — verify against `page.tsx` before writing the cell.
+- Changing the landing/redirect map (`route-map.ts`) requires re-pointing existing e2e URL assertions in the same change; `advising-auth.spec.ts:35,51` still asserting `/profile` after login lands `/onboarding` leaves the suite known-red.

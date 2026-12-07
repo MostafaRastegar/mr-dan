@@ -212,6 +212,10 @@ async function setup(input: { students?: string[]; eligible?: string[] } = {}) {
   const students = input.students ?? ["s1", "s2"];
   for (const id of students) await addUser(users, id, "student", "c1");
   await addUser(users, "sx", "student", "c2");
+  // The counselor scope only lists onboarded students; mark the fixture pool.
+  for (const id of [...students, "sx"]) {
+    await users.markOnboardedOnce(id);
+  }
 
   const eligible = new Set(input.eligible ?? students);
   const details = new Map<string, ExamResultDetail[]>();

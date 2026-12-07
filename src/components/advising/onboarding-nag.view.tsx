@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { IconSparkles } from "@tabler/icons-react";
 
 import { TEST_IDS } from "@/constants/test-ids";
@@ -6,8 +9,13 @@ import { TEST_IDS } from "@/constants/test-ids";
 /**
  * Slim nag shown on every advising surface while the student's onboarding
  * flag is null. One component, one condition (`onboardedAt === null`).
+ * Suppressed on `/onboarding` itself (the wizard is the onboarding surface).
  */
 export function OnboardingNag({ doneCount }: { doneCount: number }) {
+  const pathname = usePathname();
+  if (pathname === "/onboarding" || pathname.startsWith("/onboarding/")) {
+    return null;
+  }
   return (
     <div
       role="status"

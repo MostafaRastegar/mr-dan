@@ -8,6 +8,7 @@
 import {
   ForbiddenError,
   NotFoundError,
+  StudentNotOnboardedError,
   ValidationError,
 } from "../domain/errors";
 import { hasCapability, type Capability } from "../domain/capabilities";
@@ -73,6 +74,7 @@ export class AssignStudentToGroupUseCase {
     if (student.role !== "student") {
       throw new ValidationError("فقط دانش‌آموز را می‌توان به گروه تخصیص داد");
     }
+    if (!student.onboardedAt) throw new StudentNotOnboardedError();
     if (student.counselorId && student.counselorId !== input.actor.id) {
       throw new ForbiddenError();
     }

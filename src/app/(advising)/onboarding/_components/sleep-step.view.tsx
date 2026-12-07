@@ -7,7 +7,7 @@ import type { FormValues } from "@/utils/use-form-action";
 
 interface SleepStepViewProps {
   form: FormInstance;
-  state: ActionState<{ saved: true }> | null;
+  state: ActionState<unknown> | null;
   submit: (values: FormValues) => void;
   pending: boolean;
   formError: string | null;
@@ -26,6 +26,12 @@ export function SleepStepView(props: SleepStepViewProps): ReactNode {
       initialValues={initialValues}
       data-testid={TEST_IDS.ONBOARDING.STEP("sleep")}
     >
+      <Form.Item name="fullName" hidden>
+        <Input />
+      </Form.Item>
+      <Form.Item name="email" hidden>
+        <Input />
+      </Form.Item>
       <div className="grid gap-x-4 sm:grid-cols-2">
         <Form.Item
           name="sleepTime"

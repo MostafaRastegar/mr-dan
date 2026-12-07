@@ -94,6 +94,51 @@ describe("profile", () => {
     expect(updated.schoolName).toBe("دبیرستان نمونه");
   });
 
+  it("AC-16: a step-only submit omitting grade/field/goal keeps stored values", async () => {
+    const { user, token } = await registerUser();
+    await fakes.users.updateProfile(user.id, {
+      grade: "دوازدهم",
+      fieldOfStudy: "ریاضی فیزیک",
+      goalType: "konkur",
+    });
+
+    const updated = await new UpdateProfileUseCase(
+      fakes.users,
+      fakes.sessions,
+      fakes.crypto,
+    ).execute({
+      userId: user.id,
+      token,
+      fullName: "دانش‌آموز یک",
+      sleepMinutes: 1380,
+      wakeMinutes: 420,
+    });
+
+    expect(updated.grade).toBe("دوازدهم");
+    expect(updated.fieldOfStudy).toBe("ریاضی فیزیک");
+    expect(updated.goalType).toBe("konkur");
+    expect(updated.sleepMinutes).toBe(1380);
+    expect(updated.wakeMinutes).toBe(420);
+  });
+
+  it("AC-16: a present-but-empty grade clears the stored value", async () => {
+    const { user, token } = await registerUser();
+    await fakes.users.updateProfile(user.id, { grade: "دوازدهم" });
+
+    const updated = await new UpdateProfileUseCase(
+      fakes.users,
+      fakes.sessions,
+      fakes.crypto,
+    ).execute({
+      userId: user.id,
+      token,
+      fullName: "دانش‌آموز یک",
+      grade: "",
+    });
+
+    expect(updated.grade).toBeNull();
+  });
+
   it("password change without old password fails with invalid_input", async () => {
     const { user, token } = await registerUser();
 

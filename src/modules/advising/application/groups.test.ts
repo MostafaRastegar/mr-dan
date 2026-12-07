@@ -20,8 +20,9 @@ async function createUser(
   username: string,
   role: Role,
   fullName = username,
+  onboarded = true,
 ) {
-  return fakes.users.create({
+  const user = await fakes.users.create({
     username,
     email: null,
     role,
@@ -33,6 +34,12 @@ async function createUser(
     counselorId: null,
     passwordHash: await fakes.crypto.hashPassword(PASSWORD),
   });
+  // Counselor surfaces only list onboarded students; default the fixture to
+  // onboarded so the roster tests exercise the real path.
+  if (role === "student" && onboarded) {
+    await fakes.users.markOnboardedOnce(user.id);
+  }
+  return user;
 }
 
 function createGroup(actor: { id: string; role: Role }, name = "گروه یک") {
@@ -246,6 +253,38 @@ describe("groups", () => {
     const row = fakes.users.rowByUsername("student1");
     expect(row?.counselorId).toBe(owner.id);
     expect(row?.groupId).toBe(ownerGroup.id);
+  });
+});
+
+describe("counselor scope excludes un-onboarded students", () => {
+  it("never lists, offers, or assigns a flag-null student", async () => {
+    const counselor = await createUser("scope-counselor", "counselor");
+    const pending = await createUser(
+      "scope-pending",
+      "student",
+      "Pending Student",
+      false,
+    );
+    const ready = await createUser("scope-ready", "student", "Ready Student");
+    const group = await createGroup({ id: counselor.id, role: counselor.role });
+    await assign({ id: counselor.id, role: counselor.role }, ready.id, group.id);
+
+    const roster = await new CounselorRosterUseCase(
+      fakes.users,
+      fakes.groups,
+    ).execute({ actor: { id: counselor.id, role: counselor.role } });
+
+    const listed = [
+      ...roster.myStudents.items,
+      ...roster.unassigned.items,
+      ...roster.assignable,
+    ].map((row) => row.id);
+    expect(listed).not.toContain(pending.id);
+    expect(listed).toContain(ready.id);
+
+    await expect(
+      assign({ id: counselor.id, role: counselor.role }, pending.id, group.id),
+    ).rejects.toMatchObject({ code: "forbidden" });
   });
 });
 

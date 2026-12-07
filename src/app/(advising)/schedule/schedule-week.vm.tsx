@@ -131,6 +131,7 @@ export function ScheduleWeekWrapper(props: ScheduleWeekVMProps) {
       testsDone={program.goalProgress.testsDone}
       testsBySubject={program.testsBySubject}
       schoolProgramEntries={schoolProgramEntries}
+      hasPlan={program.plan !== null}
       error={error}
       onSaveMinutes={saveMinutes}
       onSaveTests={saveTests}

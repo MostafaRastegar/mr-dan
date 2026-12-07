@@ -542,7 +542,7 @@ function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container[
         fail: process.env.UI_MOCK_FAIL === "1",
         onboarded: process.env.UI_MOCK_ONBOARDED === "1",
       })
-    : new GetOnboardingStatusUseCase(resolvedProfile);
+    : new GetOnboardingStatusUseCase(resolvedProfile, schoolProgram);
 
   return {
     registerUser: new RegisterUserUseCase(users, sessions, crypto),
@@ -551,7 +551,12 @@ function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container[
     resolveSession: new ResolveSessionUseCase(sessions, users, crypto),
     getProfile: resolvedProfile,
     onboarding,
-    updateProfile: new UpdateProfileUseCase(users, sessions, crypto),
+    updateProfile: new UpdateProfileUseCase(
+      users,
+      sessions,
+      crypto,
+      schoolProgram,
+    ),
     createGroup: new CreateGroupUseCase(groups),
     assignStudent: new AssignStudentToGroupUseCase(users, groups),
     counselorRoster:
@@ -599,7 +604,11 @@ function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container[
     getStudyProfile:
       mockReads?.getStudyProfile ??
       new GetStudyProfileUseCase(users, catalogs, studentExamResults, supplementaryCourses),
-    updateStudyProfile: new UpdateStudyProfileUseCase(users, catalogs),
+    updateStudyProfile: new UpdateStudyProfileUseCase(
+      users,
+      catalogs,
+      schoolProgram,
+    ),
     saveExamResult: new SaveExamResultUseCase(users, catalogs, studentExamResults),
     addSupplementaryCourse: new AddSupplementaryCourseUseCase(users, supplementaryCourses),
     deleteSupplementaryCourse: new DeleteSupplementaryCourseUseCase(users, supplementaryCourses),

@@ -8,7 +8,7 @@ import {
   useServerFormErrors,
   type FormValues,
 } from "@/utils/use-form-action";
-import { mockOnboardingStepAction } from "./mock-step-action";
+import { updateProfileAction } from "@/app/(advising)/advising.actions";
 import { SchoolStepView } from "./school-step.view";
 
 export function SchoolStep({
@@ -23,7 +23,7 @@ export function SchoolStep({
   onDone: (values: Record<string, unknown>) => void;
 }) {
   const [form] = Form.useForm();
-  const { state, submit, pending } = useFormAction(mockOnboardingStepAction);
+  const { state, submit, pending } = useFormAction(updateProfileAction);
   const formError = useServerFormErrors(state, form);
   const lastValues = useRef<Record<string, unknown>>({});
   const fired = useRef(false);

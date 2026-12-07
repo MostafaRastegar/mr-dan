@@ -26,13 +26,11 @@ export function ProfileFormWrapper({
   studyProfile,
   fieldOptions,
   gradeOptions,
-  onboarding,
 }: {
   profile: ProfileView;
   studyProfile: StudyProfileView;
   fieldOptions: string[];
   gradeOptions: string[];
-  onboarding: { doneCount: number } | null;
 }) {
   const [form] = Form.useForm();
   const router = useRouter();
@@ -70,7 +68,6 @@ export function ProfileFormWrapper({
       studyProfile={studyProfile}
       fieldOptions={fieldOptions}
       gradeOptions={gradeOptions}
-      onboarding={onboarding}
     />
   );
 }

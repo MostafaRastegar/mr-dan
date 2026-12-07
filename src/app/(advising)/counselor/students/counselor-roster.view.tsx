@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Card, Empty, Input } from "antd";
+import { Alert, Card, Empty, Input } from "antd";
 import Title from "antd/es/typography/Title";
 import { TableFilter } from "@/app/_components/table-filter";
 import { ResponsiveTable } from "@/app/_components/responsive-table";
@@ -52,6 +52,7 @@ export function CounselorRosterView({
   onSearchChange,
   onPageMy,
   onPageUnassigned,
+  notice,
   fieldOptions,
   gradeOptions,
 }: {
@@ -63,6 +64,7 @@ export function CounselorRosterView({
   onSearchChange: (value: string) => void;
   onPageMy: (page: number) => void;
   onPageUnassigned: (page: number) => void;
+  notice: "not-onboarded" | null;
   fieldOptions: string[];
   gradeOptions: string[];
 }): ReactNode {
@@ -83,6 +85,13 @@ export function CounselorRosterView({
       <Title level={3} className="!mb-0">
         پنل مشاور
       </Title>
+      {notice === "not-onboarded" ? (
+        <Alert
+          type="warning"
+          showIcon
+          message="این دانش‌آموز پروفایل خود را کامل نکرده است و قابل مشاوره نیست"
+        />
+      ) : null}
       <Card className="rounded-2xl">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-semibold text-ink">

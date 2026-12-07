@@ -411,6 +411,11 @@ export const TEST_IDS = {
     ROW: (id: string) => `grades-row-${id}`,
     EDIT: (id: string) => `grades-edit-${id}`,
   },
+  EXAMS_NUDGE: {
+    BANNER: "exams-nudge-banner",
+    LINK_EXAMS: "exams-nudge-link-exams",
+    LINK_GRADES: "exams-nudge-link-grades",
+  },
   ONBOARDING: {
     PAGE: "onboarding-page",
     STEP: (key: string) => `onboarding-step-${key}`,
@@ -421,5 +426,7 @@ export const TEST_IDS = {
     ERROR: "onboarding-error",
     CALLOUT: "onboarding-callout",
     BANNER: "onboarding-banner",
+    LINK_EXAMS: "onboarding-link-exams",
+    LINK_GRADES: "onboarding-link-grades",
   },
 } as const;

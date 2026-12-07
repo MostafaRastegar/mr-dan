@@ -79,3 +79,5 @@ FakeCache        → Map with a controllable TTL
 
 - A `verify:` command that selects zero tests is green and worthless — after writing a test-title selector, run the exact command and confirm it selects >0.
 - Integration tests against one shared dev DB must run serially (set `fileParallelism: false` on the integration project) and must never assert a delta on a global counter (users/students) — any other test file or live session writing between the two reads breaks the delta; assert against namespaced rows instead.
+- Evidence for an AC must name the new field/flag; a cited green file with 0 matches for the changed identifier (`admin-users.test.ts`, 0 × `onboarded`) proves nothing — grep the cited file for it before ticking.
+- A `test.skip`-gated spec (`E2E_ENABLED` unset in `tests/e2e/onboarding.spec.ts:10,164`) is not executed evidence — run the suite or mark the AC unverified, never tick it on a skip.

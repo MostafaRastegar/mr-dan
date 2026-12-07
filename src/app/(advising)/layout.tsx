@@ -12,7 +12,9 @@ import { AdvisingRail } from "./advising-nav.view";
 import type { AdvisingNavGroup } from "./advising-nav.vm";
 import { NAV_GROUPS, type NavGroup } from "./advising-nav.config";
 import { getContainer } from "@/server/container";
+import { logger } from "@/shared/logger";
 import { OnboardingNag } from "@/components/advising/onboarding-nag.view";
+import { ExamsNudgeBanner } from "@/components/advising/exams-nudge-banner.view";
 import {
   ADMIN_DOCS_LINK,
   ADMIN_LINKS,
@@ -66,13 +68,41 @@ export default async function AdvisingLayout({
       )
     : filteredGroups;
 
+  const container = getContainer();
+  const actor = { id: user.id, role: user.role };
   const onboarding =
     user.role === "student"
-      ? await getContainer().advising.onboarding.execute({
-          actor: { id: user.id, role: user.role },
-        })
+      ? await container.advising.onboarding.execute({ actor })
       : null;
   const showNag = onboarding !== null && onboarding.onboardedAt === null;
+  const profileComplete = onboarding !== null && onboarding.onboardedAt !== null;
+
+  let examCount = 0;
+  let gradeCount = 0;
+  if (user.role === "student" && profileComplete) {
+    try {
+      const results = await container.advising.examData.listExamResults.execute({
+        actor,
+      });
+      examCount = results.length;
+    } catch (error) {
+      logger.warn(
+        { err: error, studentId: user.id, read: "listExamResults" },
+        "advising layout: exam count read failed",
+      );
+    }
+    try {
+      const grades = await container.advising.examData.getSchoolGrades.execute({
+        actor,
+      });
+      gradeCount = grades.rows.length;
+    } catch (error) {
+      logger.warn(
+        { err: error, studentId: user.id, read: "getSchoolGrades" },
+        "advising layout: grade count read failed",
+      );
+    }
+  }
 
   return (
     <div className="min-h-dvh bg-cream text-ink">
@@ -114,6 +144,13 @@ export default async function AdvisingLayout({
           } px-4 pb-24 pt-5 md:px-6 md:pb-8 md:pt-8`}
         >
           {showNag ? <OnboardingNag doneCount={onboarding.doneCount} /> : null}
+          {user.role === "student" ? (
+            <ExamsNudgeBanner
+              examCount={examCount}
+              gradeCount={gradeCount}
+              profileComplete={profileComplete}
+            />
+          ) : null}
           {children}
         </main>
       </div>

@@ -23,7 +23,8 @@ metadata), relational data in PostgreSQL.
 - `User` — advising account, self-owned; `role` student | counselor | admin |
   operator and `goalType` konkur | termim | both (zod-validated strings, not PG
   enums); self-relation `counselorId` → `students` (`onDelete: SetNull`) is the
-  counselor↔student link; no soft delete.
+  counselor↔student link; `onboardedAt` is a one-way lifecycle flag (set once when
+  all 5 onboarding sections are complete, never cleared); no soft delete.
 - `Session` — login session; `tokenHash` unique (sha256); expires via
   `expiresAt`; cascades on user delete.
 - `Group` — counselor-owned (`counselorId` cascade); students join via

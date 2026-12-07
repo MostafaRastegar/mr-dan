@@ -28,7 +28,11 @@ import {
   type Gender,
 } from "@/modules/advising/domain/energy";
 import type { UserRepositoryPort } from "@/modules/advising/domain/ports";
-import { EmailTakenError, UsernameTakenError } from "@/modules/advising/domain/errors";
+import {
+  AppError,
+  EmailTakenError,
+  UsernameTakenError,
+} from "@/modules/advising/domain/errors";
 
 const USER_SELECT = {
   id: true,
@@ -50,6 +54,7 @@ const USER_SELECT = {
   takesMockExams: true,
   otherOccupiedMinutes: true,
   homeworkAverageMinutes: true,
+  onboardedAt: true,
 } as const;
 
 type UserRow = {
@@ -72,6 +77,7 @@ type UserRow = {
   takesMockExams: boolean | null;
   otherOccupiedMinutes: number[] | null;
   homeworkAverageMinutes: number | null;
+  onboardedAt: Date | null;
 };
 
 const PHYSICAL_SELECT = {
@@ -138,6 +144,7 @@ function mapUser(row: UserRow): UserAccount {
     otherOccupiedMinutes: row.otherOccupiedMinutes,
     homeworkAverageMinutes: row.homeworkAverageMinutes,
     createdAt: row.createdAt,
+    onboardedAt: row.onboardedAt ? row.onboardedAt.toISOString() : null,
   };
 }
 
@@ -291,10 +298,31 @@ export class PrismaUserRepository implements UserRepositoryPort {
     });
   }
 
+  async markOnboardedOnce(id: string): Promise<boolean> {
+    try {
+      // `where.onboardedAt: null` makes the write idempotent: a second call
+      // (concurrent or repeated) updates 0 rows and never overwrites the date.
+      const result = await this.client.user.updateMany({
+        where: { id, onboardedAt: null },
+        data: { onboardedAt: new Date() },
+      });
+      return result.count > 0;
+    } catch (error) {
+      throw new AppError(
+        "onboarding_flag_failed",
+        500,
+        "ثبت وضعیت آنبوردینگ ناموفق بود",
+        error,
+      );
+    }
+  }
+
   async listAssignableStudents(counselorId: string): Promise<StudentSummary[]> {
     const rows = await this.client.user.findMany({
       where: {
         role: "student",
+        // Only students who finished onboarding are offerable to a counselor.
+        onboardedAt: { not: null },
         OR: [{ counselorId }, { counselorId: null }],
       },
       select: {
@@ -332,6 +360,8 @@ export class PrismaUserRepository implements UserRepositoryPort {
   ): Promise<Page<StudentSummary>> {
     const where = {
       role: "student" as const,
+      // Never list an un-onboarded student, under either scope or any filter.
+      onboardedAt: { not: null },
       counselorId: scope === "mine" ? counselorId : null,
       ...(q
         ? {

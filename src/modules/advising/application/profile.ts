@@ -9,9 +9,11 @@ import { UnauthorizedError, ValidationError } from "../domain/errors";
 import type { ProfileView, UserAccount } from "../domain/models";
 import type {
   AuthCryptoPort,
+  SchoolProgramRepositoryPort,
   SessionRepositoryPort,
   UserRepositoryPort,
 } from "../domain/ports";
+import { completeOnboardingIfNeeded } from "./profile-onboarding";
 
 export class GetProfileUseCase {
   constructor(private readonly users: UserRepositoryPort) {}
@@ -26,17 +28,18 @@ export type UpdateProfileInput = {
   token: string;
   fullName: string;
   email?: string;
-  grade?: string;
-  fieldOfStudy?: string;
-  goalType?: string;
-  schoolName?: string;
-  sleepMinutes?: number;
-  wakeMinutes?: number;
+  /** `undefined` = keep the stored value; `null` = clear it. */
+  grade?: string | null;
+  fieldOfStudy?: string | null;
+  goalType?: string | null;
+  schoolName?: string | null;
+  sleepMinutes?: number | null;
+  wakeMinutes?: number | null;
   currentPassword?: string;
   newPassword?: string;
 };
 
-function normalizeOptional(value?: string): string | null {
+function normalizeOptional(value?: string | null): string | null {
   const trimmed = value?.trim() ?? "";
   return trimmed.length > 0 ? trimmed : null;
 }
@@ -46,6 +49,8 @@ export class UpdateProfileUseCase {
     private readonly users: UserRepositoryPort,
     private readonly sessions: SessionRepositoryPort,
     private readonly crypto: AuthCryptoPort,
+    /** Optional so unit tests that only exercise the profile patch stay terse. */
+    private readonly program?: SchoolProgramRepositoryPort,
   ) {}
 
   async execute(input: UpdateProfileInput): Promise<UserAccount> {
@@ -71,16 +76,26 @@ export class UpdateProfileUseCase {
       nextPasswordHash = await this.crypto.hashPassword(input.newPassword);
     }
 
-    const updated = await this.users.updateProfile(input.userId, {
+    const patch: Parameters<UserRepositoryPort["updateProfile"]>[1] = {
       fullName: input.fullName.trim(),
       email: normalizeOptional(input.email)?.toLowerCase() ?? null,
-      grade: normalizeOptional(input.grade),
-      fieldOfStudy: normalizeOptional(input.fieldOfStudy),
-      goalType: normalizeOptional(input.goalType),
-      schoolName: normalizeOptional(input.schoolName),
-      sleepMinutes: input.sleepMinutes ?? null,
-      wakeMinutes: input.wakeMinutes ?? null,
-    });
+    };
+    if (input.grade !== undefined) patch.grade = normalizeOptional(input.grade);
+    if (input.fieldOfStudy !== undefined) {
+      patch.fieldOfStudy = normalizeOptional(input.fieldOfStudy);
+    }
+    if (input.goalType !== undefined) {
+      patch.goalType = normalizeOptional(input.goalType);
+    }
+    if (input.schoolName !== undefined) {
+      patch.schoolName = normalizeOptional(input.schoolName);
+    }
+    if (input.sleepMinutes !== undefined) {
+      patch.sleepMinutes = input.sleepMinutes;
+    }
+    if (input.wakeMinutes !== undefined) patch.wakeMinutes = input.wakeMinutes;
+
+    const updated = await this.users.updateProfile(input.userId, patch);
 
     if (nextPasswordHash) {
       await this.users.updatePassword(input.userId, nextPasswordHash);
@@ -88,6 +103,14 @@ export class UpdateProfileUseCase {
         input.userId,
         this.crypto.hashToken(input.token),
       );
+    }
+
+    if (this.program) {
+      await completeOnboardingIfNeeded({
+        userId: input.userId,
+        users: this.users,
+        program: this.program,
+      });
     }
 
     return updated;

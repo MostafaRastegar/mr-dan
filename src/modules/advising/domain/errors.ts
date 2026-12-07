@@ -33,6 +33,16 @@ export class ForbiddenError extends AppError {
   }
 }
 
+/** Counselor surfaces refuse a student who never finished onboarding. */
+export class StudentNotOnboardedError extends ForbiddenError {
+  constructor(cause?: unknown) {
+    super(
+      "این دانش‌آموز پروفایل خود را کامل نکرده است و قابل مشاوره نیست",
+      cause,
+    );
+  }
+}
+
 export class ScheduleConflictError extends AppError {
   constructor(cause?: unknown) {
     super("schedule_conflict", 409, "این بازه با یک درس دیگر همان روز تداخل دارد", cause);

@@ -12,25 +12,17 @@ export default async function DashboardPage() {
   if (user.role === "operator") redirect("/profile");
 
   const container = getContainer();
-  const [overview, catalog, onboarding] = await Promise.all([
+  const [overview, catalog] = await Promise.all([
     container.advising.dashboardOverview.execute({
       actor: { id: user.id, role: user.role },
     }),
     container.advising.catalogOptions.execute(),
-    container.advising.onboarding.execute({
-      actor: { id: user.id, role: user.role },
-    }),
   ]);
-  const onboardingCallout =
-    user.role === "student" && onboarding.onboardedAt === null
-      ? { doneCount: onboarding.doneCount }
-      : null;
 
   return (
     <DashboardWrapper
       overview={overview}
       labels={catalog.subjectLabels}
-      onboarding={onboardingCallout}
     />
   );
 }

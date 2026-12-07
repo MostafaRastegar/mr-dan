@@ -36,7 +36,7 @@ async function registerStudent(page: Page, prefix: string): Promise<void> {
   await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
   await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
   await page.getByTestId(TEST_IDS.FORM.SUBMIT("register")).click();
-  await expect(page).toHaveURL(/\/profile/);
+  await expect(page).toHaveURL(/\/onboarding$/);
 }
 
 /** Iran calendar day (`UTC+03:30`) as `YYYY-MM-DD`. */

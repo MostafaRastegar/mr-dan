@@ -1,10 +1,5 @@
 /**
  * In-memory onboarding read model for the `UI_MOCK=1` branch (UI gate only).
- *
- * Default demo: 1 of 4 sections complete (goal), so `/onboarding` opens on step
- * 2 (school) and the nag surfaces render. `UI_MOCK_ONBOARDED=1` flips the stored
- * flag so the demo can show the no-nag state. `empty` demos 0/4 and `fail` demos
- * the route error state.
  */
 
 import {
@@ -42,8 +37,7 @@ export class InMemoryOnboardingStatus implements OnboardingStatusReader {
     }
     const sections: OnboardingSection[] = ONBOARDING_SECTIONS.map((section) => ({
       ...section,
-      // `empty` = nothing done (0/4); default demo = only the goal section done.
-      done: !this.options.empty && section.key === "goal",
+      done: !this.options.empty && section.key === "school",
     }));
     const doneCount = sections.filter((section) => section.done).length;
     const firstOpen = sections.findIndex((section) => !section.done);
@@ -53,5 +47,50 @@ export class InMemoryOnboardingStatus implements OnboardingStatusReader {
       nextStep: firstOpen === -1 ? null : ((firstOpen + 1) as 1 | 2 | 3 | 4),
       onboardedAt: null,
     };
+  }
+}
+
+// --- Program row mock store (UI gate only) ---
+
+export interface OnboardingProgramRow {
+  id: string;
+  dayOfWeek: number;
+  subject: string;
+  hours: number;
+}
+
+export class InMemoryOnboardingProgram {
+  private rows: OnboardingProgramRow[] = [];
+  private seq = 0;
+
+  constructor(initial: OnboardingProgramRow[] = []) {
+    this.rows = initial.map((row) => ({ ...row }));
+  }
+
+  list(): OnboardingProgramRow[] {
+    return this.rows.map((row) => ({ ...row }));
+  }
+
+  add(row: Partial<OnboardingProgramRow>): OnboardingProgramRow {
+    const next: OnboardingProgramRow = {
+      id: row.id ?? `mock-prog-${++this.seq}`,
+      dayOfWeek: row.dayOfWeek ?? 0,
+      subject: row.subject ?? "",
+      hours: row.hours ?? 1,
+    };
+    this.rows.push(next);
+    return { ...next };
+  }
+
+  delete(id: string): void {
+    this.rows = this.rows.filter((row) => row.id !== id);
+  }
+
+  clear(): void {
+    this.rows = [];
+  }
+
+  get length(): number {
+    return this.rows.length;
   }
 }

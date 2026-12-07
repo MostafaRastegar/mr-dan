@@ -8,18 +8,22 @@ import {
   useServerFormErrors,
   type FormValues,
 } from "@/utils/use-form-action";
-import { mockOnboardingStepAction } from "./mock-step-action";
+import { updateStudyProfileAction } from "@/app/(advising)/profile/study-profile.actions";
 import { StudyStepView } from "./study-step.view";
 
 export function StudyStep({
   initialValues,
+  needOptions,
+  examOptions,
   onDone,
 }: {
   initialValues: Record<string, unknown>;
+  needOptions: { id: string; label: string }[];
+  examOptions: { id: string; label: string }[];
   onDone: (values: Record<string, unknown>) => void;
 }) {
   const [form] = Form.useForm();
-  const { state, submit, pending } = useFormAction(mockOnboardingStepAction);
+  const { state, submit, pending } = useFormAction(updateStudyProfileAction);
   const formError = useServerFormErrors(state, form);
   const lastValues = useRef<Record<string, unknown>>({});
   const fired = useRef(false);
@@ -44,6 +48,8 @@ export function StudyStep({
       pending={pending}
       formError={formError}
       initialValues={initialValues}
+      needOptions={needOptions}
+      examOptions={examOptions}
     />
   );
 }

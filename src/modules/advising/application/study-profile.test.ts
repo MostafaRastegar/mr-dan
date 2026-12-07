@@ -95,6 +95,28 @@ describe("UpdateStudyProfileUseCase", () => {
     expect(row?.grade).toBe("دهم");
   });
 
+  it("AC-16: omitting all seven occupied fields keeps stored minutes", async () => {
+    const users = makeUsers();
+    await seedUser(users, actor.id);
+    const catalogs = makeCatalogs();
+    const useCase = new UpdateStudyProfileUseCase(users, catalogs);
+
+    await useCase.execute({
+      actor,
+      otherOccupiedHours: [1, 2, 3, 4, 5, 6, 7],
+    });
+    expect((await users.findById(actor.id))?.otherOccupiedMinutes).toEqual([
+      60, 120, 180, 240, 300, 360, 420,
+    ]);
+
+    // A submit that carries none of the occupied fields must not zero them.
+    await useCase.execute({ actor, schoolMode: "in_person" });
+
+    expect((await users.findById(actor.id))?.otherOccupiedMinutes).toEqual([
+      60, 120, 180, 240, 300, 360, 420,
+    ]);
+  });
+
   it("unknown user → NotFoundError", async () => {
     const users = makeUsers();
     const catalogs = makeCatalogs();

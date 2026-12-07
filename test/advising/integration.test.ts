@@ -13,6 +13,8 @@ import { prisma } from "@/shared/prisma";
 import { PrismaGroupRepository } from "@/modules/advising/infrastructure/prisma-group-repository";
 import { PrismaSessionRepository } from "@/modules/advising/infrastructure/prisma-session-repository";
 import { PrismaUserRepository } from "@/modules/advising/infrastructure/prisma-user-repository";
+import { PrismaAdminUsersRepository } from "@/modules/advising/infrastructure/prisma-admin-users-repository";
+import { ListUsersUseCase } from "@/modules/advising/application/admin-users";
 import type { NewUser } from "@/modules/advising/domain/models";
 
 const users = new PrismaUserRepository();
@@ -168,6 +170,11 @@ describe("advising integration (real Postgres)", () => {
     const ownStudent = await users.create(account("roster-own", "student"));
     const unassigned = await users.create(account("roster-free", "student"));
     const foreign = await users.create(account("roster-foreign", "student"));
+    const pending = await users.create(account("roster-pending", "student"));
+    // Counselors only see onboarded students, so mark the counseling pool.
+    for (const student of [ownStudent, unassigned, foreign]) {
+      await users.markOnboardedOnce(student.id);
+    }
     const group = await groups.create({
       counselorId: mine.id,
       name: `گروه روستر ${RUN}`,
@@ -194,5 +201,41 @@ describe("advising integration (real Postgres)", () => {
     expect(ids).toContain(unassigned.id);
     expect(ids).not.toContain(foreign.id);
     expect(ids).not.toContain(other.id);
+    expect(ids).not.toContain(pending.id);
+  });
+
+  it("admin onboarded filter narrows rows and total through one WHERE", async () => {
+    if (!live) return;
+
+    const label = `onb-${randomUUID().slice(0, 8)}`;
+    const pendingA = await users.create(account(`${label}-p1`, "student"));
+    const pendingB = await users.create(account(`${label}-p2`, "student"));
+    const done = await users.create(account(`${label}-d1`, "student"));
+    await users.markOnboardedOnce(done.id);
+
+    const list = (onboarded?: "all" | "onboarded" | "pending") =>
+      new ListUsersUseCase(new PrismaAdminUsersRepository()).execute({
+        role: "student",
+        q: label,
+        onboarded,
+        pageSize: 100,
+      });
+
+    const all = await list("all");
+    expect(all.items.map((u) => u.id).sort()).toEqual(
+      [pendingA.id, pendingB.id, done.id].sort(),
+    );
+    expect(all.total).toBe(3);
+
+    const pending = await list("pending");
+    expect(pending.items.map((u) => u.id).sort()).toEqual(
+      [pendingA.id, pendingB.id].sort(),
+    );
+    expect(pending.total).toBe(2);
+    expect(pending.items.every((u) => u.onboardedAt === null)).toBe(true);
+
+    const flagged = await list("onboarded");
+    expect(flagged.items.map((u) => u.id)).toEqual([done.id]);
+    expect(flagged.total).toBe(1);
   });
 });

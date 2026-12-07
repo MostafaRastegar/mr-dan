@@ -1,4 +1,5 @@
 import { getContainer } from "@/server/container";
+import { StudentNotOnboardedError } from "@/modules/advising/domain/errors";
 import type { Actor } from "@/modules/advising/application/planning-access";
 import type { StudentStudyPlanView } from "@/modules/advising/application/study-plan";
 import type { StudentSnapshotView } from "@/modules/advising/application/student-context";
@@ -27,6 +28,14 @@ export async function readStudentDetail(
   studentId: string,
 ): Promise<StudentDetailData> {
   const container = getContainer();
+  // A flag-null student is not a counseling subject yet: refuse before the
+  // heavy context read so no detail surface ever renders.
+  const profile = await container.advising.getProfile.execute({
+    userId: studentId,
+  });
+  if (profile && profile.role === "student" && !profile.onboardedAt) {
+    throw new StudentNotOnboardedError();
+  }
   const context = await container.advising.getStudentContext.execute({
     actor,
     studentId,

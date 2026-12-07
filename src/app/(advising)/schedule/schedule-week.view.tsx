@@ -138,6 +138,7 @@ interface ScheduleWeekViewProps {
   fieldOfStudy: string | null;
   subjects: SubjectRow[];
   reviews: ScheduleReviewsData;
+  hasPlan: boolean;
   error: string | null;
   onSaveMinutes: (row: ScheduleRow, minutes: number) => void;
   onSaveTests: (subject: string, count: number) => void;
@@ -166,6 +167,7 @@ export function ScheduleWeekView(props: ScheduleWeekViewProps): ReactNode {
     fieldOfStudy,
     subjects,
     reviews,
+    hasPlan,
     error,
     onSaveMinutes,
     onSaveTests,
@@ -272,7 +274,11 @@ export function ScheduleWeekView(props: ScheduleWeekViewProps): ReactNode {
 
       {reviews.wired ? (
         <>
-          <ReviewRequestForm />
+          {hasPlan ? (
+            <ReviewRequestForm />
+          ) : (
+            <Empty description="هنوز برنامهٔ هفتگی برای شما تعیین نشده است. مشاور در حال تحلیل وضعیت تحصیلی شماست و برنامه را تنظیم می‌کند." />
+          )}
           <MyReviewRequestsView data={reviews} />
         </>
       ) : null}

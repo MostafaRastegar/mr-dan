@@ -30,6 +30,7 @@ const ADMIN_USER_SELECT = {
   counselorId: true,
   counselor: { select: { username: true } },
   createdAt: true,
+  onboardedAt: true,
 } as const;
 
 type AdminUserDbRow = {
@@ -41,6 +42,7 @@ type AdminUserDbRow = {
   counselorId: string | null;
   counselor: { username: string } | null;
   createdAt: Date;
+  onboardedAt: Date | null;
 };
 
 function mapUser(row: AdminUserDbRow): AdminUserRow {
@@ -53,6 +55,7 @@ function mapUser(row: AdminUserDbRow): AdminUserRow {
     counselorId: row.counselorId,
     counselorUsername: row.counselor?.username ?? null,
     createdAt: row.createdAt.toISOString(),
+    onboardedAt: row.onboardedAt ? row.onboardedAt.toISOString() : null,
   };
 }
 
@@ -87,6 +90,12 @@ export class PrismaAdminUsersRepository implements AdminUsersRepositoryPort {
             ],
           }
         : {}),
+      // One WHERE narrows both the slice and the count below.
+      ...(query.onboarded === "pending"
+        ? { onboardedAt: null }
+        : query.onboarded === "onboarded"
+          ? { onboardedAt: { not: null } }
+          : {}),
     };
     const [rows, total] = await Promise.all([
       this.client.user.findMany({

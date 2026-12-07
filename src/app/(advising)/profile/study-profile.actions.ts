@@ -20,20 +20,26 @@ export async function updateStudyProfileAction(
   return runAction(async () => {
     const values = studyProfileSchema.parse(formValues(formData));
     const actor = { id: user.id, role: user.role };
+    // Presence-based keep: a submit that omits all seven occupied fields must
+    // not zero stored minutes (defense in depth; the wizard sends the full set).
+    const occupied = [
+      values.otherOccupied0,
+      values.otherOccupied1,
+      values.otherOccupied2,
+      values.otherOccupied3,
+      values.otherOccupied4,
+      values.otherOccupied5,
+      values.otherOccupied6,
+    ];
+    const otherOccupiedHours = occupied.some((value) => value !== undefined)
+      ? occupied.map((value) => value ?? 0)
+      : undefined;
     await getContainer().advising.updateStudyProfile.execute({
       actor,
       schoolMode: values.schoolMode ?? undefined,
       needId: values.needId ?? undefined,
       takesMockExams: values.takesMockExams ?? undefined,
-      otherOccupiedHours: [
-        values.otherOccupied0 ?? 0,
-        values.otherOccupied1 ?? 0,
-        values.otherOccupied2 ?? 0,
-        values.otherOccupied3 ?? 0,
-        values.otherOccupied4 ?? 0,
-        values.otherOccupied5 ?? 0,
-        values.otherOccupied6 ?? 0,
-      ],
+      otherOccupiedHours,
       homeworkAverageHours: values.homeworkAverageHours ?? undefined,
     });
 

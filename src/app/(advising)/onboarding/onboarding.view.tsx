@@ -7,11 +7,12 @@ import type {
   OnboardingSectionKey,
   OnboardingStatus,
 } from "@/modules/advising/application/profile-onboarding";
+import { examsNudgeLinks } from "@/modules/advising/application/profile-onboarding";
 import { TEST_IDS } from "@/constants/test-ids";
 
-import { GoalStep } from "./_components/goal-step.vm";
 import { SchoolStep } from "./_components/school-step.vm";
 import { StudyStep } from "./_components/study-step.vm";
+import { ProgramStep } from "./_components/program-step.vm";
 import { SleepStep } from "./_components/sleep-step.vm";
 
 interface OnboardingViewProps {
@@ -22,13 +23,20 @@ interface OnboardingViewProps {
   onStepChange: (index: number) => void;
   onDone: (key: OnboardingSectionKey, values: Record<string, unknown>) => void;
   initialValues: {
-    goal: Record<string, unknown>;
     school: Record<string, unknown>;
     study: Record<string, unknown>;
+    program: Record<string, unknown>;
     sleep: Record<string, unknown>;
   };
   fieldOptions: string[];
   gradeOptions: string[];
+  needOptions: { id: string; label: string }[];
+  examOptions: { id: string; label: string }[];
+  subjects: unknown[];
+  subjectLabels: Record<string, string>;
+  programRows: { id: string; dayOfWeek: number; subject: string; hours: number }[];
+  onProgramRowsChange: (rows: { id: string; dayOfWeek: number; subject: string; hours: number }[]) => void;
+  examStatus: { hasExams: boolean; hasGrades: boolean };
 }
 
 export function OnboardingView(props: OnboardingViewProps): ReactNode {
@@ -42,8 +50,20 @@ export function OnboardingView(props: OnboardingViewProps): ReactNode {
     initialValues,
     fieldOptions,
     gradeOptions,
+    needOptions,
+    examOptions,
+    subjects,
+    subjectLabels,
+    programRows,
+    onProgramRowsChange,
+    examStatus,
   } = props;
   const doneCount = status.sections.filter((section) => done[section.key]).length;
+  const firstOpenIndex = status.sections.findIndex((section) => !done[section.key]);
+  const missingExamData = examsNudgeLinks(
+    examStatus.hasExams,
+    examStatus.hasGrades,
+  );
 
   return (
     <section className="flex flex-col gap-6" data-testid={TEST_IDS.ONBOARDING.PAGE}>
@@ -59,9 +79,10 @@ export function OnboardingView(props: OnboardingViewProps): ReactNode {
       <Steps
         current={step - 1}
         onChange={onStepChange}
-        items={status.sections.map((section) => ({
+        items={status.sections.map((section, index) => ({
           title: section.label,
           status: done[section.key] ? "finish" : undefined,
+          disabled: firstOpenIndex !== -1 && index > firstOpenIndex,
         }))}
         data-testid={TEST_IDS.ONBOARDING.STEPS}
       />
@@ -73,8 +94,32 @@ export function OnboardingView(props: OnboardingViewProps): ReactNode {
             className="m-0 text-base font-semibold text-brand-700"
             data-testid={TEST_IDS.ONBOARDING.DONE}
           >
-            پروفایل شما کامل شد. حالا می‌توانی مشاوره بگیری.
+            {missingExamData.length === 0
+              ? "پروفایل شما کامل شد. حالا می‌توانی مشاوره بگیری."
+              : "پروفایل شما کامل شد. برای شروع مشاورهٔ تحصیلی، آزمون و کارنامه را هم ثبت کن."}
           </p>
+          {missingExamData.length > 0 ? (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {missingExamData.includes("exams") ? (
+                <Link
+                  href="/exams"
+                  data-testid={TEST_IDS.ONBOARDING.LINK_EXAMS}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                >
+                  ثبت آزمون
+                </Link>
+              ) : null}
+              {missingExamData.includes("grades") ? (
+                <Link
+                  href="/grades"
+                  data-testid={TEST_IDS.ONBOARDING.LINK_GRADES}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                >
+                  ثبت کارنامه
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
           <Link
             href="/dashboard"
             className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
@@ -85,12 +130,6 @@ export function OnboardingView(props: OnboardingViewProps): ReactNode {
       ) : (
         <Card className="rounded-2xl">
           {step === 1 ? (
-            <GoalStep
-              initialValues={initialValues.goal}
-              onDone={(values) => onDone("goal", values)}
-            />
-          ) : null}
-          {step === 2 ? (
             <SchoolStep
               initialValues={initialValues.school}
               fieldOptions={fieldOptions}
@@ -98,10 +137,21 @@ export function OnboardingView(props: OnboardingViewProps): ReactNode {
               onDone={(values) => onDone("school", values)}
             />
           ) : null}
-          {step === 3 ? (
+          {step === 2 ? (
             <StudyStep
               initialValues={initialValues.study}
+              needOptions={needOptions}
+              examOptions={examOptions}
               onDone={(values) => onDone("study", values)}
+            />
+          ) : null}
+          {step === 3 ? (
+            <ProgramStep
+              rows={programRows}
+              subjects={subjects as never}
+              subjectLabels={subjectLabels}
+              onRowsChange={onProgramRowsChange}
+              onDone={(values) => onDone("program", values)}
             />
           ) : null}
           {step === 4 ? (

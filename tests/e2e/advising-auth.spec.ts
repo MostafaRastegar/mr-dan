@@ -32,8 +32,10 @@ test.describe("advising auth (identity, profile)", () => {
     await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
     await page.getByTestId(TEST_IDS.FORM.INPUT("schoolName")).fill("دبیرستان اول");
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("register")).click();
-    await expect(page).toHaveURL(/\/profile/);
+    // A fresh student has no onboarding flag yet, so registration lands on the wizard.
+    await expect(page).toHaveURL(/\/onboarding$/);
 
+    await page.goto("/profile");
     await page.getByTestId(TEST_IDS.FORM.INPUT("schoolName")).fill("دبیرستان دوم");
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("profile")).click();
     await expect(page.getByTestId(TEST_IDS.PROFILE.SAVED)).toHaveText("ذخیره شد.");
@@ -48,7 +50,10 @@ test.describe("advising auth (identity, profile)", () => {
     await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
     await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("login")).click();
-    await expect(page).toHaveURL(/\/profile/);
+    // Still un-onboarded, so login pulls the student back to the wizard.
+    await expect(page).toHaveURL(/\/onboarding$/);
+
+    await page.goto("/profile");
     await expect(page.getByRole("heading", { name: "پروفایل" })).toBeVisible();
     await expect(page.getByTestId(TEST_IDS.FORM.INPUT("schoolName"))).toHaveValue("دبیرستان دوم");
   });

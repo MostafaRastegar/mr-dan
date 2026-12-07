@@ -21,6 +21,7 @@ function row(
   index = 0,
   counselorId: string | null = null,
   fullName = id,
+  onboardedAt: string | null = null,
 ): AdminUserRow {
   return {
     id,
@@ -31,6 +32,7 @@ function row(
     counselorId,
     counselorUsername: counselorId,
     createdAt: new Date(Date.UTC(2026, 0, 1 + index)).toISOString(),
+    onboardedAt,
   };
 }
 
@@ -284,6 +286,75 @@ describe("admin user filters", () => {
         (item) => item.role === "student" && item.counselorId === "counselor-1",
       ),
     ).toBe(true);
+  });
+
+  it("AC-14: onboarded=pending returns only flag-null rows with the matching total", async () => {
+    seed(
+      row("pending-1", "student", 0),
+      row("pending-2", "student", 1),
+      row("done-1", "student", 2, null, "done-1", "2026-01-01T00:00:00.000Z"),
+    );
+
+    const page = await list({ onboarded: "pending" });
+
+    expect(page.items.map((item) => item.id).sort()).toEqual([
+      "pending-1",
+      "pending-2",
+    ]);
+    expect(page.total).toBe(2);
+    expect(page.items.every((item) => item.onboardedAt === null)).toBe(true);
+    expect(users.lastQuery).toMatchObject({ onboarded: "pending" });
+  });
+
+  it("AC-14: onboarded=onboarded returns only flagged rows with the matching total", async () => {
+    seed(
+      row("pending-1", "student", 0),
+      row("done-1", "student", 1, null, "done-1", "2026-01-01T00:00:00.000Z"),
+      row("done-2", "student", 2, null, "done-2", "2026-01-02T00:00:00.000Z"),
+    );
+
+    const page = await list({ onboarded: "onboarded" });
+
+    expect(page.items.map((item) => item.id).sort()).toEqual([
+      "done-1",
+      "done-2",
+    ]);
+    expect(page.total).toBe(2);
+    expect(page.items.every((item) => item.onboardedAt !== null)).toBe(true);
+    expect(users.lastQuery).toMatchObject({ onboarded: "onboarded" });
+  });
+
+  it("AC-14: onboarded=all keeps both and rows agree with the total", async () => {
+    seed(
+      row("pending-1", "student", 0),
+      row("done-1", "student", 1, null, "done-1", "2026-01-01T00:00:00.000Z"),
+    );
+
+    const page = await list({ onboarded: "all" });
+
+    expect(page.items.map((item) => item.id).sort()).toEqual([
+      "done-1",
+      "pending-1",
+    ]);
+    expect(page.total).toBe(2);
+    expect(page.items).toHaveLength(page.total);
+  });
+
+  it("AC-14: the onboarded filter composes with role and the page slice", async () => {
+    seed(
+      row("s-pending", "student", 0),
+      row("c-pending", "counselor", 1),
+      row("s-done", "student", 2, null, "s-done", "2026-01-01T00:00:00.000Z"),
+    );
+
+    const page = await list({ onboarded: "pending", role: "student" });
+
+    expect(page.items.map((item) => item.id)).toEqual(["s-pending"]);
+    expect(page.total).toBe(1);
+    expect(users.lastQuery).toMatchObject({
+      onboarded: "pending",
+      role: "student",
+    });
   });
 
   it("ignores an unknown role filter", async () => {

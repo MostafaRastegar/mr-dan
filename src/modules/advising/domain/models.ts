@@ -81,13 +81,13 @@ export interface UserAccount {
   otherOccupiedMinutes: number[] | null;
   homeworkAverageMinutes: number | null;
   createdAt: Date;
+  /** Set once the last onboarding section is complete; null while pending. */
+  onboardedAt?: string | null;
 }
 
 export interface ProfileView extends UserAccount {
   groupName: string | null;
   counselorName: string | null;
-  /** Set once the last onboarding section is complete; null while pending. */
-  onboardedAt?: string | null;
 }
 
 export interface StudentSummary {

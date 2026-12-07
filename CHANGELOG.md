@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-07 — post-login-onboarding (آنبوردینگ پس از ورود)
+
+### Added
+- Post-login role-based landing: student → `/dashboard`, counselor → `/counselor`, admin → `/admin/dashboard`, operator → `/profile`; a student with a null onboarding flag is pulled back to `/onboarding` on every login until they finish or skip for the session.
+- 4-step onboarding wizard (school → study with the full study-profile and mock-exam sub-forms → weekly school program → sleep), each step saving independently through the real Server Actions with sequential access; progress reads «X از ۴».
+- `User.onboardedAt` set exactly once on completion of the last section, whether via the wizard or the normal profile forms; skip is session-only and never writes the flag.
+- Single onboarding progress nag while the flag is null, suppressed on `/onboarding` itself; exams/transcript nudge banner appears only after profile completion, linking `/exams` and `/grades` for the missing source.
+- Admin `/admin/users` «وضعیت آنبوردینگ» filter plus an `onboardedAt` column.
+- Migration `20261207094149_add_user_onboarded_at` (single `ADD COLUMN`).
+
+### Changed
+- Counselor roster, student detail, and assign flows are restricted to onboarded students; an un-onboarded student is redirected with an honest Persian notice.
+- `/schedule`: the plan review-request form is hidden until a weekly study plan exists; an honest notice says no plan yet and the counselor is analyzing the student's academic status. The existing requests list and submit path are unchanged.
+
+### Fixed
+- Advising layout resolves the container once and logs a warn with context when the exam/grade count reads fail, instead of silently swallowing the error.
+
+### Evidence
+- Gate green: `pnpm typecheck` 0 · `pnpm lint` 0 · `pnpm test` 0 (93 files, 691 tests) · `pnpm build` 0 · `prisma migrate status` 0 · gated onboarding e2e 6/6 (last full run).
+- Paths: plan `.opencode/plans/post-login-onboarding.md`, review `.opencode/reviews/post-login-onboarding.md`, behavior doc `docs/behaviors/profile-onboarding.md`, contract `docs/contracts/post-login-onboarding.md`.
+
 ## 2026-12-04 — table-filters (فیلترهای جدول‌ها)
 
 ### Added

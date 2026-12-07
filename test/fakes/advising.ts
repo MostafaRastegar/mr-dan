@@ -64,6 +64,7 @@ function toAccount(row: UserRow): UserAccount {
     otherOccupiedMinutes: row.otherOccupiedMinutes,
     homeworkAverageMinutes: row.homeworkAverageMinutes,
     createdAt: row.createdAt,
+    onboardedAt: row.onboardedAt ?? null,
   };
 }
 
@@ -179,6 +180,7 @@ export class FakeUserRepository implements UserRepositoryPort {
       takesMockExams: null,
       otherOccupiedMinutes: [0, 0, 0, 0, 0, 0, 0],
       homeworkAverageMinutes: null,
+      onboardedAt: null,
       createdAt: new Date(2026, 0, 1),
       passwordHash: input.passwordHash,
     };
@@ -196,16 +198,34 @@ export class FakeUserRepository implements UserRepositoryPort {
       }
     }
 
-    row.fullName = patch.fullName ?? row.fullName;
-    row.email = patch.email ?? row.email;
-    row.grade = patch.grade ?? row.grade;
-    row.fieldOfStudy = patch.fieldOfStudy ?? row.fieldOfStudy;
-    row.goalType =
-      patch.goalType === undefined ? row.goalType : patch.goalType;
-    row.schoolName = patch.schoolName ?? row.schoolName;
-    row.sleepMinutes = patch.sleepMinutes ?? null;
-    row.wakeMinutes = patch.wakeMinutes ?? null;
+    // Presence semantics: `undefined` keeps the stored value, `null` clears it.
+    if (patch.fullName !== undefined) row.fullName = patch.fullName;
+    if (patch.email !== undefined) row.email = patch.email;
+    if (patch.grade !== undefined) row.grade = patch.grade;
+    if (patch.fieldOfStudy !== undefined) row.fieldOfStudy = patch.fieldOfStudy;
+    if (patch.goalType !== undefined) row.goalType = patch.goalType;
+    if (patch.schoolName !== undefined) row.schoolName = patch.schoolName;
+    if (patch.sleepMinutes !== undefined) row.sleepMinutes = patch.sleepMinutes;
+    if (patch.wakeMinutes !== undefined) row.wakeMinutes = patch.wakeMinutes;
+    if (patch.schoolMode !== undefined) row.schoolMode = patch.schoolMode;
+    if (patch.needId !== undefined) row.needId = patch.needId;
+    if (patch.takesMockExams !== undefined) {
+      row.takesMockExams = patch.takesMockExams;
+    }
+    if (patch.otherOccupiedMinutes !== undefined) {
+      row.otherOccupiedMinutes = patch.otherOccupiedMinutes;
+    }
+    if (patch.homeworkAverageMinutes !== undefined) {
+      row.homeworkAverageMinutes = patch.homeworkAverageMinutes;
+    }
     return toAccount(row);
+  }
+
+  async markOnboardedOnce(id: string): Promise<boolean> {
+    const row = this.rows.get(id);
+    if (!row || row.onboardedAt) return false;
+    row.onboardedAt = new Date().toISOString();
+    return true;
   }
 
   async updatePassword(id: string, passwordHash: string): Promise<void> {
@@ -218,6 +238,7 @@ export class FakeUserRepository implements UserRepositoryPort {
       .filter(
         (row) =>
           row.role === "student" &&
+          Boolean(row.onboardedAt) &&
           (row.counselorId === counselorId || row.counselorId === null),
       )
       .map((row) => ({
@@ -243,6 +264,7 @@ export class FakeUserRepository implements UserRepositoryPort {
     q?: string,
   ): Promise<Page<StudentSummary>> {
     const needle = q?.toLowerCase();
+    // `listAssignableStudents` is already restricted to onboarded students.
     const all = (await this.listAssignableStudents(counselorId))
       .filter((row) =>
         scope === "mine"

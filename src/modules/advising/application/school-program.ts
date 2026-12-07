@@ -13,6 +13,7 @@ import type {
   SchoolProgramRepositoryPort,
   UserRepositoryPort,
 } from "@/modules/advising/domain/ports";
+import { completeOnboardingIfNeeded } from "./profile-onboarding";
 
 const ENTRY_MINUTES_MIN = 15;
 const ENTRY_MINUTES_MAX = 720;
@@ -55,12 +56,18 @@ export class AddSchoolProgramEntryUseCase {
       throw new ValidationError("روز هفته نامعتبر است");
     }
 
-    return this.program.create({
+    const entry = await this.program.create({
       studentId: ownerId,
       dayOfWeek: input.dayOfWeek,
       subject: input.subject,
       minutes,
     });
+    await completeOnboardingIfNeeded({
+      userId: ownerId,
+      users: this.users,
+      program: this.program,
+    });
+    return entry;
   }
 }
 

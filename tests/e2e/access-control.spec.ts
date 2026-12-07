@@ -8,6 +8,19 @@ import { TEST_IDS } from "@/constants/test-ids";
 // Skip unless explicitly enabled.
 const e2eEnabled = process.env.E2E_ENABLED === "true";
 
+/** Sets `onboardedAt` for a provisioned user so counselor surfaces include them. */
+function markOnboarded(username: string): void {
+  const code = `(async () => {
+    const { prisma } = await import('./src/shared/prisma');
+    await prisma.user.update({ where: { username: '${username}' }, data: { onboardedAt: new Date() } });
+    await prisma.$disconnect();
+  })();`;
+  execFileSync("pnpm", ["exec", "tsx", "-e", code], {
+    cwd: process.cwd(),
+    encoding: "utf8",
+  });
+}
+
 test.describe("access control baseline", () => {
   test.skip(!e2eEnabled, "E2E tests disabled. Set E2E_ENABLED=true and start services.");
 
@@ -51,7 +64,8 @@ test.describe("access control baseline", () => {
     await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
     await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("register")).click();
-    await expect(page).toHaveURL(/\/profile/);
+    // A fresh student lands on the wizard until onboarding is complete.
+    await expect(page).toHaveURL(/\/onboarding$/);
 
     await page.goto("/counselor/students");
     await expect(page).toHaveURL(/\/profile$/);
@@ -81,7 +95,7 @@ test.describe("counselor roster separation", () => {
     await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
     await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("login")).click();
-    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page).toHaveURL(/\/counselor$/);
 
     await page.goto("/counselor/students");
     await expect(page.getByTestId(TEST_IDS.ROSTER.UNASSIGNED_SECTION)).toBeVisible();
@@ -101,7 +115,7 @@ test.describe("admin panel access control", () => {
     await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
     await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("register")).click();
-    await expect(page).toHaveURL(/\/profile/);
+    await expect(page).toHaveURL(/\/onboarding$/);
   }
 
   test("anonymous GET /admin/users redirects to /login", async ({ page }) => {
@@ -160,7 +174,13 @@ test.describe("admin dashboard", () => {
     await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
     await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("login")).click();
-    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page).toHaveURL(
+      role === "admin"
+        ? /\/admin\/dashboard$/
+        : role === "counselor"
+          ? /\/counselor$/
+          : /\/profile$/,
+    );
   }
 
   async function registerStudent(page: import("@playwright/test").Page) {
@@ -171,7 +191,7 @@ test.describe("admin dashboard", () => {
     await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
     await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("register")).click();
-    await expect(page).toHaveURL(/\/profile/);
+    await expect(page).toHaveURL(/\/onboarding$/);
   }
 
   test("admin sees the five dashboard sections from the admin nav", async ({ page }) => {
@@ -240,7 +260,9 @@ test.describe("role×feature gating", () => {
     await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
     await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("login")).click();
-    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page).toHaveURL(
+      role === "admin" ? /\/admin\/dashboard$/ : /\/counselor$/,
+    );
     return username;
   }
 
@@ -252,7 +274,7 @@ test.describe("role×feature gating", () => {
     await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
     await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("register")).click();
-    await expect(page).toHaveURL(/\/profile/);
+    await expect(page).toHaveURL(/\/onboarding$/);
     return username;
   }
 
@@ -277,6 +299,7 @@ test.describe("role×feature gating", () => {
 
   test("admin supervision of a student is read-only", async ({ page }) => {
     const studentUsername = await registerStudent(page);
+    markOnboarded(studentUsername);
     await provisionAndLogin(page, "admin");
 
     await page.goto(`/admin/users?q=${studentUsername}`);
@@ -304,7 +327,7 @@ test.describe("counselor student snapshot", () => {
     await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
     await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("login")).click();
-    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page).not.toHaveURL(/\/login$/);
   }
 
   function provisionUser(role: "student" | "counselor" | "admin"): {    username: string;
@@ -333,7 +356,7 @@ test.describe("counselor student snapshot", () => {
       const counselor = ${counselorLookup};
       await prisma.user.update({
         where: { id: student.id },
-        data: { goalType: 'termim', counselorId: counselor ? counselor.id : null },
+        data: { goalType: 'termim', counselorId: counselor ? counselor.id : null, onboardedAt: new Date() },
       });
       const exam = await prisma.exam.findFirst({
         where: { examDate: { not: null } },
@@ -470,7 +493,7 @@ test.describe("exam surfaces", () => {
     await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
     await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("register")).click();
-    await expect(page).toHaveURL(/\/profile/);
+    await expect(page).toHaveURL(/\/onboarding$/);
   }
 
   async function saveProfileChoice(
@@ -502,7 +525,9 @@ test.describe("exam surfaces", () => {
     await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
     await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("login")).click();
-    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page).toHaveURL(
+      role === "admin" ? /\/admin\/dashboard$/ : /\/counselor$/,
+    );
   }
 
   test("student with grade and field reaches /exams and /grades", async ({ page }) => {
@@ -655,7 +680,7 @@ test.describe("counselor dashboard", () => {
     await page.getByTestId(TEST_IDS.FORM.INPUT("username")).fill(username);
     await page.getByTestId(TEST_IDS.FORM.INPUT("password")).fill(password);
     await page.getByTestId(TEST_IDS.FORM.SUBMIT("login")).click();
-    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page).not.toHaveURL(/\/login$/);
   }
 
   function provisionUser(role: "student" | "counselor" | "admin"): {
@@ -684,7 +709,7 @@ test.describe("counselor dashboard", () => {
       const counselor = ${counselorLookup};
       await prisma.user.update({
         where: { id: student.id },
-        data: { counselorId: counselor ? counselor.id : null },
+        data: { counselorId: counselor ? counselor.id : null, onboardedAt: new Date() },
       });
       console.log(student.id);
       await prisma.$disconnect();
