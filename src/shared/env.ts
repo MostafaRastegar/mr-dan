@@ -10,6 +10,13 @@ const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 
+  /**
+   * Session cookie `Secure` flag. `auto` follows NODE_ENV (secure only in
+   * production); `false` is for production builds served over plain-HTTP LAN,
+   * where browsers drop `Secure` cookies and the session silently disappears.
+   */
+  SESSION_COOKIE_SECURE: z.enum(["auto", "true", "false"]).default("auto"),
+
   DATABASE_URL: z
     .string()
     .default("postgresql://mr_dan:mr_dan@localhost:5432/mr_dan?schema=public"),

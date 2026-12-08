@@ -11,6 +11,8 @@ export { SESSION_TTL_MS };
 
 export const SESSION_COOKIE_NAME = "mrdan_session";
 
+export type SecureCookieMode = "auto" | "true" | "false";
+
 export interface SessionCookieOptions {
   httpOnly: true;
   sameSite: "lax";
@@ -20,15 +22,26 @@ export interface SessionCookieOptions {
   maxAge: number;
 }
 
+/**
+ * `auto` keeps HTTPS-only cookies in production; `false` exists for production
+ * builds served over plain HTTP on a LAN, where browsers reject `Secure`.
+ */
+export function resolveSecureCookie(
+  mode: SecureCookieMode,
+  isProduction: boolean,
+): boolean {
+  return mode === "auto" ? isProduction : mode === "true";
+}
+
 export function sessionCookieOptions(
   expiresAt: Date,
-  isProduction: boolean,
+  secure: boolean,
 ): SessionCookieOptions {
   return {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    secure: isProduction,
+    secure,
     expires: expiresAt,
     maxAge: Math.round((expiresAt.getTime() - Date.now()) / 1000),
   };

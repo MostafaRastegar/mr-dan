@@ -58,8 +58,8 @@ zod 4 · oxlint · vitest · pnpm · @tabler/icons-react (exact pin)
 
 ## 8. Redirect to `/login` for no reason
 
-- **Check:** cookie name is `mrdan_session`; it is `httpOnly`, so the client cannot read it (expected); `secure` only in production; an expired session row is lazily deleted.
-- **Fix:** test `ResolveSessionUseCase` directly with the cookie token; a replayed cookie after logout must return `null`.
+- **Check:** cookie name is `mrdan_session`; it is `httpOnly`, so the client cannot read it (expected); `secure` follows `SESSION_COOKIE_SECURE` (`auto` = production only) — on a production build served over plain HTTP on a LAN, a `Secure` cookie is dropped by the browser and every request looks logged-out; an expired session row is lazily deleted.
+- **Fix:** set `SESSION_COOKIE_SECURE=false` for plain-HTTP LAN only (keep `auto`/`true` behind HTTPS). Then test `ResolveSessionUseCase` directly with the cookie token; a replayed cookie after logout must return `null`.
 
 ## 9. `redirect()` does nothing
 

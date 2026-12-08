@@ -15,7 +15,7 @@ Use when changing env handling, Docker, CI, logging, metrics, or local setup.
 - Validated at boot; a missing variable is an explicit error, never `undefined` deep in the code.
 - `.env.example` is complete and secret-free.
 - Secrets: `.env` and `.env.oracle` stay in `.gitignore`.
-- Split by concern: `DATABASE_URL`, `CHROMA_URL`, `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `EMBEDDING_MODEL`, `LLM_MODEL`, `MAX_UPLOAD_MB`, `LOG_LEVEL`.
+- Split by concern: `DATABASE_URL`, `CHROMA_URL`, `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `EMBEDDING_MODEL`, `LLM_MODEL`, `MAX_UPLOAD_MB`, `LOG_LEVEL`, `SESSION_COOKIE_SECURE`.
 
 ## Docker Compose
 

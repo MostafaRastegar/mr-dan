@@ -43,6 +43,8 @@ services:
   #     OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
   #     EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nvidia/nemotron-3.5-embed-8b:free}
   #     LLM_MODEL: ${LLM_MODEL:-nvidia/nemotron-3-ultra-550b-a55b:free}
+  #     # Plain-HTTP LAN access: browsers drop Secure cookies, login silently fails.
+  #     SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-auto}
   #   ports:
   #     - "3000:3000"
   #   depends_on:

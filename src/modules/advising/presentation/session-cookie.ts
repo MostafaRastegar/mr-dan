@@ -6,8 +6,11 @@
 
 import { cookies } from "next/headers";
 
+import { env } from "@/shared/env";
+
 import {
   SESSION_COOKIE_NAME,
+  resolveSecureCookie,
   sessionCookieOptions,
 } from "./cookie";
 
@@ -24,7 +27,10 @@ export async function writeSessionCookie(
   store.set(
     SESSION_COOKIE_NAME,
     token,
-    sessionCookieOptions(expiresAt, process.env.NODE_ENV === "production"),
+    sessionCookieOptions(
+      expiresAt,
+      resolveSecureCookie(env.SESSION_COOKIE_SECURE, env.NODE_ENV === "production"),
+    ),
   );
 }
 
