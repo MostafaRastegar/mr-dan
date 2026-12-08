@@ -43,12 +43,14 @@ export function makeHomeworkSchemas(subjects: readonly string[]) {
     .regex(DEADLINE_RE, "تاریخ را به فرمتYYYY-MM-DD وارد کنید")
     .refine(
       (value) => {
+        // Validate the calendar date in UTC: comparing against local parts
+        // rejected every valid date on hosts whose TZ is not Asia/Tehran.
         const [y, m, d] = value.split("-").map(Number);
-        const date = new Date(`${value}T00:00:00+03:30`);
+        const date = new Date(`${value}T00:00:00Z`);
         return (
-          date.getFullYear() === y &&
-          date.getMonth() + 1 === m &&
-          date.getDate() === d
+          date.getUTCFullYear() === y &&
+          date.getUTCMonth() + 1 === m &&
+          date.getUTCDate() === d
         );
       },
       "تاریخ معتبر نیست",
