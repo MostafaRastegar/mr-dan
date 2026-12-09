@@ -230,7 +230,7 @@ describe("architecture", () => {
     const withLocalUi = pages.filter((p) =>
       p.imports.some((i) => vmTarget(i, p.path) !== null),
     );
-    expect(withLocalUi).toHaveLength(28);
+    expect(withLocalUi).toHaveLength(33);
     const violations = withLocalUi.flatMap((page) => {
       const targets = page.imports
         .map((i) => vmTarget(i, page.path))
@@ -357,6 +357,8 @@ describe("architecture", () => {
       "app/(advising)/counselor/students/page.tsx": "capability:group:manage",
       "app/(advising)/counselor/students/[studentId]/page.tsx": "capability:group:manage",
       "app/(advising)/counselor/requests/page.tsx": "capability:group:manage",
+      "app/(advising)/support/page.tsx": "capability:ticket:write",
+      "app/(advising)/support/[ticketId]/page.tsx": "capability:ticket:write",
       "app/admin/page.tsx": "capability:user:read",
       "app/admin/users/page.tsx": "capability:user:read",
       "app/admin/dashboard/page.tsx": "capability:user:read",
@@ -369,6 +371,9 @@ describe("architecture", () => {
       "app/admin/catalog/exams/[examId]/page.tsx": "capability:catalog:manage",
       "app/admin/catalog/terms/page.tsx": "capability:catalog:manage",
       "app/admin/catalog/chapters/page.tsx": "capability:catalog:manage",
+      "app/admin/support/page.tsx": "capability:user:support",
+      "app/admin/support/[ticketId]/page.tsx": "capability:user:support",
+      "app/admin/support/categories/page.tsx": "capability:user:support",
       "app/admin/knowledge/page.tsx": "capability:rag:manage",
       "app/api-docs/page.tsx": "capability:rag:manage",
     };
@@ -421,7 +426,7 @@ describe("architecture", () => {
     const advisingActions = actions.filter((f) =>
       f.path.startsWith("app/(advising)/"),
     );
-    expect(advisingActions).toHaveLength(15);
+    expect(advisingActions).toHaveLength(16);
     for (const file of advisingActions) {
       expect(readFileSync(join(SRC, file.path), "utf8")).toContain(
         "requireSessionUser()",

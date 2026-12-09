@@ -58,3 +58,4 @@ Give every checklist item an explicit **PASS**, **FAIL**, or **N/A**. A FAIL nam
 ## Pitfalls
 
 - `full` review declared done with `approvals.manual_smoke` null — `.opencode/plans/<slug>.orchestrator.json` lacks the human smoke timestamp — before signing off a full-review feature, confirm the approvals block records a real human smoke; green tests are not approval.
+- `full` review flags missing e2e as HIGH — the human waived test scope for this feature but the waiver lived only in chat, not `test_exit_codes`/plan — confirm the human's explicit test-scope waiver is recorded in the plan/handoff before the reviewer reads it, so a deliberate scope cut is not re-reported as HIGH.

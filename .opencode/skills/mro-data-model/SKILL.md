@@ -58,6 +58,14 @@ metadata), relational data in PostgreSQL.
 - `PlanReviewRequest` — student-owned review request; cascade; `status`
   open|in_review|resolved; `message` required; `response`/`handledBy`/`resolvedAt`
   on resolution; indexes (status, createdAt) and (studentId, status).
+- `SupportTicket` — author-owned (student/counselor) support ticket; cascade;
+  `status` open|in_review|answered|closed plus `from` guard in use cases;
+  `categoryId` FK, `handledBy`, `closedAt`; indexes (authorId, createdAt),
+  (status, createdAt), (categoryId).
+- `SupportTicketMessage` — belongs to `SupportTicket` (cascade); author FK
+  cascade; `content`; index (ticketId, createdAt).
+- `TicketCategory` — support-category catalog, admin/operator-managed;
+  `label` unique, `active`, `sortOrder`; retire via `active=false`, never delete.
 - `Need`, `Exam`, `Chapter` — reference catalogs, seeded; `active` flag = soft
   retirement (filter `active` in listing queries). `Exam` with `examDate != null`
   is an authored occurrence (grade, field, publisher, volume); null date keeps

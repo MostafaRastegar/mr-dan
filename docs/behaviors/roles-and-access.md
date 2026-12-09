@@ -74,6 +74,14 @@ view the user directory and support users, but cannot change roles or touch RAG.
   `ForbiddenError` with zero reads.
 - When capability checks run for operator: `user:read` and `user:support` are
   true; `user:manage`, `rag:manage` and `supervise:read` are false.
+- When the support-ticket surfaces are reached, `ticket:write` scopes the author
+  side (student/counselor): `/support` and `/support/[ticketId]` return only the
+  actor's own rows, and a foreign ticket id is `NotFoundError` → the page's
+  not-found state (existence never leaks). `user:support` (admin/operator) opens
+  `/admin/support` and sees every ticket, and `/admin/support/categories`
+  manages the category catalog with the same capability; a student or counselor
+  reaching either admin path is redirected to `/profile`. Category management is
+  retire (`active=false`) only — there is no delete path.
 - When `groups.ts` is inspected, it imports the single `Actor` type from
   `planning-access.ts`; no local copy exists.
 - When the operator signs in, the `(advising)` nav shows `/profile`, `/chat` and
@@ -95,6 +103,7 @@ view the user directory and support users, but cannot change roles or touch RAG.
 | `group:manage`, `student:assign`, `plan:write` | no | yes | yes | no |
 | `supervise:read` | no | no | yes | no |
 | `rag:manage` | no | no | yes | no |
+| `ticket:write` | yes | yes | no | no |
 | `user:read` | no | no | yes | yes |
 | `user:support` | no | no | yes | yes |
 | `user:manage` | no | no | yes | no |
@@ -135,6 +144,8 @@ and stays admin-only.
 | `/counselor/students`, `/counselor/students/[studentId]` | `capability:group:manage` |
 | `/admin`, `/admin/users` | `capability:user:read` |
 | `/admin/catalog/*` (including `exams/[examId]` and `terms`) | `capability:catalog:manage` |
+| `/support`, `/support/[ticketId]` | `capability:ticket:write` |
+| `/admin/support`, `/admin/support/[ticketId]`, `/admin/support/categories` | `capability:user:support` |
 | `/admin/knowledge`, `/api-docs` | `capability:rag:manage` |
 
 Two page-level role checks live inside `src/app/**`: `dashboard/page.tsx`

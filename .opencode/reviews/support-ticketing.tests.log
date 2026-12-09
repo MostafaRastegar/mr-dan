@@ -1,0 +1,45 @@
+# support-ticketing — consolidated gate log
+
+Consolidated from the implementer's recorded runs (not a fresh single session).
+Round 1 fix re-ran the affected tests + typecheck/lint/test; build, migrate
+status and secret-audit codes are from the implementer record.
+
+## Full gate
+
+| Command | Exit |
+|---|---|
+| `pnpm typecheck` | 0 |
+| `pnpm lint` | 0 |
+| `pnpm test` | 0 (94 files, 703 tests) |
+| `pnpm build` | 0 |
+| `pnpm exec prisma migrate status` | 0 ("Database schema is up to date!", 13 migrations) |
+| `secret-audit` (working tree) | 0 |
+
+## Round-1 fix re-run
+
+| Command | Exit |
+|---|---|
+| `pnpm vitest run src/modules/advising/application/support-ticket.test.ts src/modules/advising/presentation/messages.test.ts` | 0 (12 tests) |
+| `pnpm vitest run test/architecture.test.ts src/modules/advising/application/support-ticket.test.ts src/modules/advising/presentation/messages.test.ts` | 0 (28 tests) |
+| `pnpm typecheck && pnpm lint && pnpm test` | 0 / 0 / 0 |
+
+## Per-AC vitest slices (`src/modules/advising/application/support-ticket.test.ts`)
+
+| Slice | Exit |
+|---|---|
+| `-t "happy"` | 0 |
+| `-t "reply"` | 0 |
+| `-t "closed"` | 0 |
+| `-t "scope"` | 0 |
+| `-t "filter"` | 0 |
+| `-t "category"` | 0 |
+| `-t "category-crud"` | 0 |
+| `-t "conflict"` (new, MEDIUM-1) | 0 |
+| `-t "authz"` (new, MEDIUM-2) | 0 |
+
+`pnpm test architecture` → exit 0 (16 tests).
+
+## Deferral
+
+- `mro-doctor --docs` → exit 1 on ~477 pre-existing stale-doc lines from older
+  features (known debt, not this feature's files). AC-13 stays pending.

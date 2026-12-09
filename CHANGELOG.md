@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-09 — support-ticketing (تیکت پشتیبانی)
+
+### Added
+- کانال پشتیبانی درون‌برنامه‌ای برای دانش‌آموز و مشاور (`ticket:write`): `/support` با جدول تیکت‌های خودِ کاربر و `/support/[ticketId]` با رشتهٔ پیام و پاسخ؛ فرم «تیکت جدید» با «موضوع پشتیبانی» الزامی از فهرست موضوع‌های فعال.
+- داشبورد پشتیبانی برای ادمین و اپراتور (`user:support`): `/admin/support` با چهار کارت آمار (بدون پاسخ / در حال بررسی / پاسخ داده‌شده / بسته)، جدول همهٔ تیکت‌ها و فیلترهای `status`/`q`/`page` در URL (rows و total هم‌زمان)، `/admin/support/[ticketId]` با پاسخ و گذار «شروع بررسی»/«بستن تیکت»، و `/admin/support/categories` برای مدیریت موضوع‌ها با الگوی بازنشانی (retire/reactivate، بدون حذف).
+- چرخهٔ وضعیت `open → (in_review | answered) → closed` با گارد `from` در همان تراکنش پیام؛ `closed` پایانی است.
+- مدل‌های `SupportTicket` / `SupportTicketMessage` / `TicketCategory` و migration `20261208144944_add_support_tickets`؛ seed موضوع‌های اولیه با `seedTicketCategories()` در `scripts/seed-advising.ts`.
+
+### Evidence
+- Gate green: `pnpm typecheck && pnpm lint && pnpm test && pnpm build` 0 (703 tests) · `pnpm exec prisma migrate status` 0.
+- Paths: plan `.opencode/plans/support-ticketing.md` (۱۸/۱۹ معیار تأیید)، review `.opencode/reviews/support-ticketing.md` (round 2 PASS)، behavior doc `docs/behaviors/support-ticketing.md`.
+
 ## 2026-12-07 — post-login-onboarding (آنبوردینگ پس از ورود)
 
 ### Added

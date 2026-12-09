@@ -684,6 +684,65 @@ export interface NewStudyPlanProposal {
   appliedAt: Date | null;
 }
 
+/**
+ * پشتیبانی: open → (in_review | answered) → closed. `closed` is terminal; the
+ * status is written by the same transaction that appends the message, never
+ * recomputed by a reader.
+ */
+export const SUPPORT_TICKET_STATUSES = [
+  "open",
+  "in_review",
+  "answered",
+  "closed",
+] as const;
+export type TicketStatus = (typeof SUPPORT_TICKET_STATUSES)[number];
+
+export const SUPPORT_TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
+  open: "بدون پاسخ",
+  in_review: "در حال بررسی",
+  answered: "پاسخ داده‌شده",
+  closed: "بسته",
+};
+
+export const SUPPORT_TICKET_TITLE_MIN = 5;
+export const SUPPORT_TICKET_TITLE_MAX = 120;
+export const SUPPORT_TICKET_CONTENT_MAX = 2000;
+export const TICKET_CATEGORY_LABEL_MIN = 2;
+export const TICKET_CATEGORY_LABEL_MAX = 60;
+
+export interface SupportTicket {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorRole: Role;
+  categoryId: string;
+  categoryLabel: string;
+  title: string;
+  status: TicketStatus;
+  handledBy: string | null;
+  closedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface SupportTicketMessage {
+  id: string;
+  ticketId: string;
+  authorId: string;
+  authorName: string;
+  authorRole: Role;
+  content: string;
+  createdAt: Date;
+}
+
+/** Support-side counts for the dashboard stat cards. */
+export interface TicketStats {
+  open: number;
+  in_review: number;
+  answered: number;
+  closed: number;
+}
+
 /** One row the model proposed; the apply step turns it into a plan entry. */
 export interface ProposedEntry {
   dayOfWeek: number;

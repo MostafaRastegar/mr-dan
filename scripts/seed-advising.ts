@@ -155,6 +155,13 @@ const CHAPTERS = [
 
 const TERMS_SEED = ["نوبت اول ۱۴۰۵–۱۴۰۶", "نوبت دوم ۱۴۰۵–۱۴۰۶"] as const;
 
+const TICKET_CATEGORIES_SEED = [
+  "مشکل ورود و حساب",
+  "خطای سامانه",
+  "درخواست راهنمایی",
+  "سایر",
+] as const;
+
 const OCCURRENCES_SEED = [
   { code: "qalamchi-12tajrobi-1405-mehr03", csv: "۳ و ۱۰ مهر", label: "قلمچی ۱۲ تجربی — ۳ مهر ۱۴۰۵", date: "2026-09-25" },
   { code: "qalamchi-12tajrobi-1405-mehr10", csv: "۳ و ۱۰ مهر", label: "قلمچی ۱۲ تجربی — ۱۰ مهر ۱۴۰۵", date: "2026-10-02" },
@@ -484,6 +491,20 @@ export async function seedReferenceStudent(): Promise<ReferenceStudentSeedResult
   };
 }
 
+/** Idempotent initial support-ticket categories (upsert by the unique label). */
+export async function seedTicketCategories(): Promise<number> {
+  let count = 0;
+  for (const [index, label] of TICKET_CATEGORIES_SEED.entries()) {
+    await prisma.ticketCategory.upsert({
+      where: { label },
+      update: {},
+      create: { label, sortOrder: index },
+    });
+    count += 1;
+  }
+  return count;
+}
+
 export async function seedCatalogs(): Promise<SeedCatalogsResult> {
   let needs = 0;
   for (const n of NEEDS) {
@@ -653,6 +674,7 @@ if (isDirectRun) {
       console.log("group:", GROUP_NAME, result.groupId);
       const catalogs = await seedCatalogs();
       console.log("catalogs seeded:", catalogs);
+      console.log("ticket categories seeded:", await seedTicketCategories());
       const reference = await seedReferenceStudent();
       console.log(
         `ref-student ready: exam=${reference.examCode} budgets=${reference.budgets} weights=${reference.weights} karname=${reference.karname} capacity=${reference.capacity} events=${reference.events}`,

@@ -20,7 +20,7 @@ describe("role×feature capability matrix", () => {
     }
   });
 
-  it("counselor holds only profile + group + assign + plan", () => {
+  it("counselor holds profile + group + assign + plan + ticket", () => {
     expect([...CAPABILITIES.counselor].sort()).toEqual(
       [
         "profile:read",
@@ -28,6 +28,7 @@ describe("role×feature capability matrix", () => {
         "group:manage",
         "student:assign",
         "plan:write",
+        "ticket:write",
       ].sort(),
     );
   });

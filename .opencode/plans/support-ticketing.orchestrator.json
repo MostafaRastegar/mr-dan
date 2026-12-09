@@ -1,0 +1,110 @@
+{
+  "feature": "support-ticketing",
+  "phase": "done",
+  "effort": "full",
+  "plan": ".opencode/plans/support-ticketing.md",
+  "plan_sha256": "df1913188297190894c07e772b8208a9603217e2",
+  "review": ".opencode/reviews/support-ticketing.md",
+  "test_log": ".opencode/reviews/support-ticketing.tests.log",
+  "readme": {
+    "path": "README.md",
+    "state": "updated"
+  },
+  "changelog": {
+    "path": "CHANGELOG.md",
+    "state": "written"
+  },
+  "skills": [
+    "mr-dan-feature-workflow",
+    "mr-dan-architecture",
+    "mr-dan-api",
+    "mr-dan-persistence",
+    "mr-dan-frontend",
+    "mr-dan-data-model",
+    "mr-dan-testing-parity",
+    "mro-data-model",
+    "mro-project-stack"
+  ],
+  "sessions": {
+    "architect": "ses_daa664413ffeONxifilrCZ1uxH",
+    "implementer": "ses_daa3a7641ffej0hh1d2H9580vN",
+    "reviewer": "ses_da6aa1e24ffePAV3uAqZX06hHZ"
+  },
+  "acceptance": {
+    "total": 19,
+    "confirmed": 18,
+    "pending": 1,
+    "deferred": 0
+  },
+  "review_level": "full",
+  "review_level_confirmed": true,
+  "phase_detail": "closed",
+  "changed_files": [
+    "src/modules/advising/domain/ports.ts",
+    "src/modules/advising/domain/models.ts",
+    "src/modules/advising/domain/capabilities.ts",
+    "src/modules/advising/application/support-ticket.ts",
+    "src/modules/advising/application/support-ticket.test.ts",
+    "src/modules/advising/presentation/messages.ts",
+    "src/modules/advising/presentation/ticket-schemas.ts",
+    "src/modules/advising/presentation/ticket-format.ts",
+    "test/fakes/in-memory-support-tickets.ts",
+    "src/server/container.ts",
+    "src/app/_components/ticket-thread.view.tsx",
+    "src/app/_components/ticket-thread.vm.tsx",
+    "src/app/(advising)/support",
+    "src/app/admin/support",
+    "src/app/(advising)/advising-nav.config.ts",
+    "src/app/admin/admin-nav.config.ts",
+    "src/constants/test-ids.ts",
+    "test/architecture.test.ts",
+    "src/modules/advising/domain/capabilities.test.ts"
+  ],
+  "test_exit_codes": [
+    {
+      "command": "pnpm vitest run support-ticket.test.ts messages.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "pnpm typecheck",
+      "exit": 0
+    },
+    {
+      "command": "pnpm lint",
+      "exit": 0
+    },
+    {
+      "command": "pnpm test",
+      "exit": 0
+    }
+  ],
+  "review_round": 2,
+  "severity_history": [
+    {
+      "round": 1,
+      "critical": 1,
+      "high": 1,
+      "medium": 5,
+      "low": 7
+    },
+    {
+      "round": 2,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    }
+  ],
+  "approvals": {
+    "plan": "2026-12-08T12:37:05Z",
+    "ui": "2026-12-08T14:10:00Z",
+    "manual_smoke": "2026-12-09T11:00:00Z",
+    "final": "2026-12-09T12:20:00Z"
+  },
+  "budget": {
+    "turns_per_phase": 20,
+    "review_rounds": 2
+  },
+  "log": ".opencode/plans/support-ticketing.log.jsonl",
+  "blockers": "none"
+}

@@ -120,6 +120,19 @@ export async function bookConfig(): Promise<CatalogConfig> {
   };
 }
 
+export const TICKET_CATEGORY_CONFIG: CatalogConfig = {
+  ...CATALOG_PAGE,
+  title: "موضوع‌های پشتیبانی",
+  columns: [
+    { key: "label", label: "برچسب" },
+    { key: "sortOrder", label: "ترتیب" },
+  ],
+  fields: [
+    { name: "label", label: "برچسب", kind: "text", required: true },
+    { name: "sortOrder", label: "ترتیب", kind: "number" },
+  ],
+};
+
 export const NEED_CONFIG: CatalogConfig = {
   ...CATALOG_PAGE,
   title: "نیازها",

@@ -111,6 +111,13 @@ export const NAV_GROUPS: NavGroup[] = [
         capability: "profile:read",
         roles: ["student", "counselor", "admin", "operator"],
       },
+      {
+        href: "/support",
+        label: "پشتیبانی",
+        testId: TEST_IDS.NAV.SUPPORT,
+        capability: "ticket:write",
+        roles: ["student", "counselor"],
+      },
     ],
   },
   {

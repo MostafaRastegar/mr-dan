@@ -72,6 +72,18 @@ export const ADMIN_LINKS: AdminLink[] = [
     capability: "catalog:manage",
   },
   {
+    href: "/admin/support",
+    label: "تیکت‌های پشتیبانی",
+    testId: TEST_IDS.ADMIN.NAV_SUPPORT,
+    capability: "user:support",
+  },
+  {
+    href: "/admin/support/categories",
+    label: "موضوع‌های پشتیبانی",
+    testId: TEST_IDS.ADMIN.NAV_CATALOG("ticket-categories"),
+    capability: "user:support",
+  },
+  {
     href: "/admin/knowledge",
     label: "دانش RAG",
     testId: TEST_IDS.ADMIN.NAV_KNOWLEDGE,

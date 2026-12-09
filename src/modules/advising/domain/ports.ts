@@ -58,7 +58,11 @@ import type {
   StudyPlanEntry,
   SubjectRow,
   SupplementaryCourse,
+  SupportTicket,
+  SupportTicketMessage,
   Term,
+  TicketStats,
+  TicketStatus,
   UserAccount,
   WeeklyGoal,
   WeeklyScheduleEntry,
@@ -614,4 +618,75 @@ export interface ReplacePlanInput {
     testsTarget: number;
     note: string | null;
   }[];
+}
+
+/** Who the ticket rows are scoped to; a URL param never widens it. */
+export type TicketScope =
+  | { kind: "author"; authorId: string }
+  | { kind: "support" };
+
+/** Task/author filters; every field applies to both the slice and the count. */
+export interface TicketListQuery {
+  scope: TicketScope;
+  status: TicketStatus | "all";
+  /** Author fullName/username contains; always ANDed with the scope's WHERE, blank means none. */
+  q?: string;
+  page: number;
+  pageSize: number;
+}
+
+/** One support-ticket category; `label` is the natural key. */
+export interface TicketCategory {
+  id: string;
+  label: string;
+  active: boolean;
+  sortOrder: number;
+}
+
+/** Admin category list; `q` on label, `active` narrows both slice and count. */
+export interface TicketCategoryListQuery extends PageQuery {
+  q?: string;
+  active?: boolean;
+}
+
+export interface TicketCategoryRepositoryPort {
+  /** Active only, ordered by sortOrder then label (create-form options). */
+  listActive(): Promise<TicketCategory[]>;
+  /** Admin list, including retired rows. */
+  listAll(query: TicketCategoryListQuery): Promise<Page<TicketCategory>>;
+  findByLabel(label: string): Promise<TicketCategory | null>;
+  create(input: { label: string; sortOrder?: number }): Promise<TicketCategory>;
+  update(input: { id: string; label: string; sortOrder?: number }): Promise<TicketCategory>;
+  /** Retire/reactivate; there is no delete path. */
+  setActive(id: string, active: boolean): Promise<void>;
+}
+
+export interface SupportTicketRepositoryPort {
+  create(input: {
+    authorId: string;
+    categoryId: string;
+    title: string;
+    content: string;
+  }): Promise<SupportTicket>;
+  findById(id: string): Promise<SupportTicket | null>;
+  listMessages(ticketId: string): Promise<SupportTicketMessage[]>;
+  list(query: TicketListQuery): Promise<Page<SupportTicket>>;
+  /** Appends a message and sets the next status in one transaction; `from` guards. */
+  addMessage(input: {
+    id: string;
+    authorId: string;
+    content: string;
+    from: TicketStatus;
+    to: TicketStatus;
+    handledBy: string | null;
+  }): Promise<SupportTicket>;
+  /** Status-only move (شروع بررسی / بستن); `from` guards concurrency. */
+  setStatus(input: {
+    id: string;
+    from: TicketStatus;
+    to: TicketStatus;
+    handledBy: string | null;
+    closedAt: Date | null;
+  }): Promise<SupportTicket>;
+  stats(scope: TicketScope): Promise<TicketStats>;
 }

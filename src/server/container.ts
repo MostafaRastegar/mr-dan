@@ -138,6 +138,16 @@ import {
   type ReviewStatsReader,
 } from "@/modules/advising/application/review-request";
 import {
+  CreateTicketUseCase,
+  GetTicketUseCase,
+  ListActiveTicketCategoriesUseCase,
+  ListTicketsUseCase,
+  ManageTicketCategoriesUseCase,
+  ReplyTicketUseCase,
+  TicketStatsUseCase,
+  UpdateTicketStatusUseCase,
+} from "@/modules/advising/application/support-ticket";
+import {
   GeneratePlansBatchUseCase,
   GenerateStudentPlanUseCase,
   type BatchGeneration,
@@ -175,6 +185,8 @@ import { PrismaAdminUsersRepository } from "@/modules/advising/infrastructure/pr
 import { PrismaAdminMetricsRepository } from "@/modules/advising/infrastructure/prisma-admin-metrics";
 import { PrismaProposalRepository } from "@/modules/advising/infrastructure/prisma-proposal-repository";
 import { PrismaReviewRequestRepository } from "@/modules/advising/infrastructure/prisma-review-request-repository";
+import { PrismaSupportTicketRepository } from "@/modules/advising/infrastructure/prisma-support-ticket-repository";
+import { PrismaTicketCategoryRepository } from "@/modules/advising/infrastructure/prisma-ticket-category-repository";
 import { OpenRouterPlanModel } from "@/modules/advising/infrastructure/openrouter-plan-model";
 import { ScryptAuthCrypto } from "@/modules/advising/infrastructure/auth-crypto";
 import { InMemoryExamData } from "../../test/fakes/in-memory-exam-data";
@@ -189,6 +201,8 @@ import {
   FakeChapterRepository,
 } from "../../test/fakes/advisor-program";
 import { InMemoryReviewRequests } from "../../test/fakes/in-memory-review-request-repo";
+import { InMemorySupportTickets } from "../../test/fakes/in-memory-support-tickets";
+import { InMemoryTicketCategories } from "../../test/fakes/in-memory-ticket-categories";
 import { adminUsersMock } from "../../test/fakes/admin-users";
 import { adminCatalogMock } from "../../test/fakes/admin-catalog";
 import { InMemoryBatchGeneration } from "../../test/fakes/in-memory-batch-generation";
@@ -293,6 +307,19 @@ type Container = {
       transition: TransitionReviewRequestUseCase;
       stats: ReviewRequestStatsUseCase;
     } | null;
+    tickets: {
+      create: CreateTicketUseCase;
+      list: ListTicketsUseCase;
+      get: GetTicketUseCase;
+      reply: ReplyTicketUseCase;
+      status: UpdateTicketStatusUseCase;
+      stats: TicketStatsUseCase;
+    } | null;
+    /** Category option list + support-unit CRUD; the mock shares the ticket fake. */
+    ticketCategories: {
+      listActive: ListActiveTicketCategoriesUseCase;
+      manage: ManageTicketCategoriesUseCase;
+    } | null;
     /** Always wired; the `UI_MOCK=1` branch swaps in the in-memory batch. */
     batchGeneration: BatchGeneration | null;
     /** Real Prisma adapters; the `UI_MOCK=1` branch swaps in the fakes. */
@@ -337,7 +364,7 @@ const globalForContainer = globalThis as unknown as {
  * Bump when the container's shape changes: the cache lives on `globalThis`
  * across HMR, so adding keys stays invisible to an already-running dev server.
  */
-const CONTAINER_VERSION = 28;
+const CONTAINER_VERSION = 30;
 
 function build(): Container {
   const documentRepository = new PrismaDocumentRepository();
@@ -439,6 +466,8 @@ function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container[
   const examEntries = new PrismaExamEntryRepository();
   const schoolGrades = new PrismaSchoolGradeRepository();
   const termRepository = new PrismaTermRepository();
+  const ticketRepository = new PrismaSupportTicketRepository();
+  const ticketCategoryRepository = new PrismaTicketCategoryRepository();
   const crypto = new ScryptAuthCrypto();
   const saveMealPlan = new SaveMealPlanUseCase(users, mealPlans);
   const listHomework = new ListHomeworkUseCase(users, homework);
@@ -478,6 +507,10 @@ function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container[
   const catalogAdminSource = mocked
     ? adminCatalogMock(mockOptions)
     : catalogAdmin;
+  const ticketCategoryMock = new InMemoryTicketCategories({
+    empty: process.env.UI_MOCK_EMPTY === "1",
+    fail: process.env.UI_MOCK_FAIL === "1",
+  });
   const mockReads = mocked
     ? {
         catalogOptions: new InMemoryCatalogOptions(mockOptions),
@@ -634,6 +667,24 @@ function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container[
       ? async () => mockReads.chapters
       : () => chapters.listAll(),
     reviewRequests: review.reviewRequests,
+    tickets: mocked
+      ? buildTicketMock(ticketCategoryMock)
+      : {
+          create: new CreateTicketUseCase(ticketRepository, ticketCategoryRepository),
+          list: new ListTicketsUseCase(ticketRepository),
+          get: new GetTicketUseCase(ticketRepository),
+          reply: new ReplyTicketUseCase(ticketRepository),
+          status: new UpdateTicketStatusUseCase(ticketRepository),
+          stats: new TicketStatsUseCase(ticketRepository),
+        },
+    ticketCategories: {
+      listActive: new ListActiveTicketCategoriesUseCase(
+        mocked ? ticketCategoryMock : ticketCategoryRepository,
+      ),
+      manage: new ManageTicketCategoriesUseCase(
+        mocked ? ticketCategoryMock : ticketCategoryRepository,
+      ),
+    },
     generateStudentPlan: review.generateStudentPlan,
     batchGeneration: review.batchGeneration,
     examData,
@@ -853,6 +904,30 @@ function buildReviewMock(): ReviewMock {
       stats: new ReviewRequestStatsUseCase(store),
     },
     batchGeneration: new InMemoryBatchGeneration(options),
+  };
+}
+
+/**
+ * Support tickets against the in-memory store; kept for the UI gate / dev mock
+ * (`UI_MOCK=1`), the Prisma adapter is the production path. `UI_MOCK_EMPTY=1`
+ * demos honest empties, `UI_MOCK_FAIL=1` a read error.
+ */
+function buildTicketMock(
+  categories: InMemoryTicketCategories,
+): NonNullable<Container["advising"]["tickets"]> {
+  const store = new InMemorySupportTickets({
+    empty: process.env.UI_MOCK_EMPTY === "1",
+    fail: process.env.UI_MOCK_FAIL === "1",
+    demo: process.env.UI_MOCK_EMPTY !== "1",
+  });
+  for (const row of categories.entries()) store.registerCategory(row.id, row.label);
+  return {
+    create: new CreateTicketUseCase(store, categories),
+    list: new ListTicketsUseCase(store),
+    get: new GetTicketUseCase(store),
+    reply: new ReplyTicketUseCase(store),
+    status: new UpdateTicketStatusUseCase(store),
+    stats: new TicketStatsUseCase(store),
   };
 }
 

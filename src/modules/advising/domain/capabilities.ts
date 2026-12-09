@@ -33,6 +33,7 @@ export type Capability =
   | "user:read"
   | "user:support"
   | "user:manage"
+  | "ticket:write"
   | "catalog:manage";
 
 // Weekly schedule authoring is NOT a capability: it is `plan:write` plus
@@ -62,6 +63,7 @@ export const CAPABILITIES: Record<Role, readonly Capability[]> = {
     "exam:write",
     "grade:read",
     "grade:write",
+    "ticket:write",
   ],
   counselor: [
     "profile:read",
@@ -69,6 +71,7 @@ export const CAPABILITIES: Record<Role, readonly Capability[]> = {
     "group:manage",
     "student:assign",
     "plan:write",
+    "ticket:write",
   ],
   admin: [
     "profile:read",

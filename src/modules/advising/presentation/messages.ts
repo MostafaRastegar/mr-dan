@@ -35,6 +35,12 @@ const MESSAGES: Record<string, string> = {
   plan_model_error: "تولید برنامه با مدل ممکن نشد؛ چند لحظه بعد دوباره تلاش کنید",
   no_target_exam: "برای این دانش‌آموز آزمون هدف با بودجه‌بندی ثبت نشده است",
   homework_completed: "این تکلیف قبلاً انجام شده است",
+  conflict: "این مورد هم‌زمان تغییر کرد؛ صفحه را تازه کنید و دوباره تلاش کنید",
+  title: "عنوان تیکت باید بین ۵ تا ۱۲۰ نویسه باشد",
+  content: "متن پیام نباید خالی و نباید بیشتر از ۲۰۰۰ نویسه باشد",
+  category_invalid: "موضوع پشتیبانی نامعتبر است",
+  status_transition: "تغییر وضعیت تیکت مجاز نیست",
+  category_label: "برچسب موضوع معتبر نیست",
   chapters: "فصل‌های انتخاب‌شده معتبر نیستند",
   note: "یادداشت نباید بیشتر از ۲۰۰ نویسه باشد",
   subject: "این درس در برنامهٔ مشاور نیست",
@@ -67,6 +73,9 @@ const FIELD_FOR_CODE: Record<string, string> = {
   chapters: "chapters",
   note: "note",
   subject: "subject",
+  title: "title",
+  content: "content",
+  category_invalid: "categoryId",
 };
 
 export function toActionError(error: unknown): ActionError {

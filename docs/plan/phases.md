@@ -283,6 +283,16 @@ cd mr-rag && python -m scripts.eval_retrieval --mode dense
 
 **پلن:** [`.opencode/plans/ai-advisor.md`](../../.opencode/plans/ai-advisor.md)
 
+### فاز ۵.۱۲ — کانال پشتیبانی (تیکت)
+
+- `SupportTicket` + `SupportTicketMessage` + `TicketCategory` (migration `add_support_tickets`). نویسنده (دانش‌آموز/مشاور، `ticket:write`) در `/support` تیکت می‌سازد و پاسخ می‌دهد؛ واحد پشتیبانی (ادمین/اپراتور، `user:support`) در `/admin/support` صف، آمار و پاسخ/گذار وضعیت دارد.
+- چرخهٔ وضعیت `open → (in_review | answered) → closed` با گارد `from` و نوشتن وضعیت در همان تراکنش پیام؛ `closed` پایانی است. فیلترهای `status`/`q`/`page` در URL و `WHERE` دیتابیس.
+- موضوع پشتیبانی الزامی از کاتالوگ `TicketCategory`؛ مدیریت در `/admin/support/categories` با الگوی بازنشانی (بدون حذف) و seed اولیه در `scripts/seed-advising.ts`. بدون کلید محیطی جدید.
+
+**دروازه:** `pnpm typecheck && pnpm lint && pnpm test && pnpm build` سبز؛ `prisma migrate status` در sync؛ `test/architecture.test.ts` سبز؛ `secret-audit` و `mro-doctor --docs` سبز.
+
+**پلن:** [`.opencode/plans/support-ticketing.md`](../../.opencode/plans/support-ticketing.md)
+
 ### خارج از فاز ۵ (ثبت‌شده)
 
 - Telegram (bot/reminder/link code) — حذف کامل
