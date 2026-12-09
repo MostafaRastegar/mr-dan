@@ -19,6 +19,8 @@ export interface TicketFilters {
   status: TicketStatusFilter;
   q: string;
   page: number;
+  /** Counselor «ارجاع‌شده به من» tab; ignored for every other role. */
+  assigned: boolean;
 }
 
 /** Text is always rendered beside the tag: colour is never the only signal. */
@@ -50,6 +52,27 @@ export const ROLE_LABEL: Record<Role, string> = {
 export const AUTHOR_TICKETS_PATH = "/support";
 export const SUPPORT_TICKETS_PATH = "/admin/support";
 
+/** Assignment surface labels, kept here so views never hard-code Persian. */
+export const TICKET_ASSIGN_LABELS = {
+  authorCounselor: "مشاور دانش‌آموز",
+  noCounselor: "بدون مشاور",
+  assignToAuthor: "ارجاع به این مشاور",
+  assignToOther: "ارجاع به مشاور دیگر",
+  assign: "ارجاع",
+  assignedTo: "ارجاع‌شده به",
+  unassign: "لغو ارجاع",
+  noCounselors: "مشاوری در دسترس نیست",
+} as const;
+
+export const TICKET_SCOPE_TABS = {
+  mine: "تیکت‌های من",
+  assigned: "ارجاع‌شده به من",
+} as const;
+
+export function parseTicketAssigned(raw: string | undefined): boolean {
+  return raw === "1";
+}
+
 export function parseTicketStatus(raw: string | undefined): TicketStatusFilter {
   return SUPPORT_TICKET_STATUSES.find((status) => status === raw) ?? "all";
 }
@@ -63,11 +86,13 @@ export function readTicketFilters(params: {
   status?: string;
   q?: string;
   page?: string;
+  assigned?: string;
 }): TicketFilters {
   return {
     status: parseTicketStatus(params.status),
     q: params.q?.trim() ?? "",
     page: parseTicketPage(params.page),
+    assigned: parseTicketAssigned(params.assigned),
   };
 }
 
@@ -80,6 +105,7 @@ export function ticketListHref(
   if (filters.status !== "all") params.set("status", filters.status);
   if (filters.q) params.set("q", filters.q);
   if (filters.page > 1) params.set("page", String(filters.page));
+  if (filters.assigned) params.set("assigned", "1");
   const query = params.toString();
   return query ? `${basePath}?${query}` : basePath;
 }

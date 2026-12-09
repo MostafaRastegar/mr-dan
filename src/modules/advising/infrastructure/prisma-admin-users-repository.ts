@@ -117,9 +117,9 @@ export class PrismaAdminUsersRepository implements AdminUsersRepositoryPort {
 
   async listCounselors(): Promise<AdminCounselorOption[]> {
     return this.client.user.findMany({
-      where: { students: { some: {} } },
-      select: { id: true, username: true },
-      orderBy: { username: "asc" },
+      where: { role: "counselor" },
+      select: { id: true, username: true, fullName: true },
+      orderBy: { fullName: "asc" },
     });
   }
 

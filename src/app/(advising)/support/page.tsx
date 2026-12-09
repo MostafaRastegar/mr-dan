@@ -15,6 +15,7 @@ export default async function SupportPage(props: {
     status?: string;
     q?: string;
     page?: string;
+    assigned?: string;
   }>;
 }) {
   const { user } = await requireCapability("ticket:write");
@@ -30,6 +31,7 @@ export default async function SupportPage(props: {
       data={result.data}
       filters={filters}
       categories={categories}
+      showScopeTabs={user.role === "counselor"}
     />
   );
 }

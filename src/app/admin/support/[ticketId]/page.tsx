@@ -17,5 +17,7 @@ export default async function AdminSupportTicketPage(props: {
   if (result.status === "unavailable") return <TicketDetailUnavailable />;
   if (result.status === "not_found") return <TicketDetailNotFound />;
   if (result.status === "error") return <TicketDetailError />;
-  return <TicketDetailWrapper data={result.data} />;
+  return (
+    <TicketDetailWrapper data={result.data} counselors={result.counselors} />
+  );
 }

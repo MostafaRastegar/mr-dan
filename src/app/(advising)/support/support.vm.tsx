@@ -22,10 +22,12 @@ export function TicketListWrapper({
   data,
   filters,
   categories,
+  showScopeTabs,
 }: {
   data: TicketQueueView;
   filters: TicketFilters;
   categories: TicketCategory[];
+  showScopeTabs: boolean;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState<TicketStatusFilter>(filters.status);
@@ -47,11 +49,14 @@ export function TicketListWrapper({
       <TicketListView
         data={data}
         status={status}
+        assigned={filters.assigned}
+        showScopeTabs={showScopeTabs}
         loading={navigating}
         onStatusChange={setStatus}
         onApply={() => navigate({ page: 1 })}
         onReset={reset}
         onPageChange={(page) => navigate({ page })}
+        onScopeChange={(assigned) => navigate({ assigned, page: 1 })}
         onOpenNew={() => setOpen(true)}
       />
       <NewTicketSheetWrapper

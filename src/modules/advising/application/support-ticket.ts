@@ -33,6 +33,7 @@ import type {
   TicketCategoryRepositoryPort,
   TicketScope,
 } from "@/modules/advising/domain/ports";
+import type { AdminUsersRepositoryPort } from "@/modules/advising/domain/ports";
 import type { Actor } from "@/modules/advising/application/planning-access";
 import { clampPage } from "@/modules/advising/application/pagination";
 
@@ -115,9 +116,16 @@ export class ListTicketsUseCase {
     status?: TicketStatus | "all";
     q?: string;
     page?: number;
+    /** Counselor-only: `?assigned=1` narrows to tickets assigned to them. */
+    assigned?: boolean;
   }): Promise<TicketQueueView> {
-    const scope = scopeFor(input.actor);
-    if (!scope) throw new ForbiddenError();
+    const base = scopeFor(input.actor);
+    if (!base) throw new ForbiddenError();
+
+    const scope: TicketScope =
+      input.assigned && input.actor.role === "counselor"
+        ? { kind: "assigned", counselorId: input.actor.id }
+        : base;
 
     const page = Math.max(1, Math.floor(input.page ?? 1));
     const q = input.q?.trim();
@@ -144,14 +152,17 @@ export class GetTicketUseCase {
 
     const ticket = await this.tickets.findById(input.id);
     const canManage = scope.kind === "support";
+    const isAuthor = ticket?.authorId === input.actor.id;
+    const isAssignee = ticket?.assignedCounselorId === input.actor.id;
     // A foreign ticket is not-found: the author never learns it exists.
     if (!ticket) throw new NotFoundError("support_ticket");
-    if (!canManage && ticket.authorId !== input.actor.id) {
+    if (!canManage && !isAuthor && !isAssignee) {
       throw new NotFoundError("support_ticket");
     }
 
     const messages = await this.tickets.listMessages(ticket.id);
-    const canReply = ticket.status !== "closed" && (canManage || ticket.authorId === input.actor.id);
+    const canReply =
+      ticket.status !== "closed" && (canManage || isAuthor || isAssignee);
     return { ticket, messages, canReply, canManage };
   }
 }
@@ -170,7 +181,9 @@ export class ReplyTicketUseCase {
     const ticket = await this.tickets.findById(input.id);
     if (!ticket) throw new NotFoundError("support_ticket");
     const canManage = scope.kind === "support";
-    if (!canManage && ticket.authorId !== input.actor.id) {
+    const isAuthor = ticket.authorId === input.actor.id;
+    const isAssignee = ticket.assignedCounselorId === input.actor.id;
+    if (!canManage && !isAuthor && !isAssignee) {
       throw new NotFoundError("support_ticket");
     }
     if (ticket.status === "closed") {
@@ -178,15 +191,67 @@ export class ReplyTicketUseCase {
     }
 
     const content = assertContent(input.content);
-    // Author reply re-opens the queue; a support reply marks it answered.
-    const to: TicketStatus = canManage ? "answered" : "open";
+    // Author reply re-opens the queue; a support or assignee reply marks it
+    // answered. Precedence: support → assignee → author.
+    const handled = canManage || isAssignee;
+    const to: TicketStatus = handled ? "answered" : "open";
     return this.tickets.addMessage({
       id: ticket.id,
       authorId: input.actor.id,
       content,
       from: ticket.status,
       to,
-      handledBy: canManage ? input.actor.id : ticket.handledBy,
+      handledBy: handled ? input.actor.id : ticket.handledBy,
+    });
+  }
+}
+
+/**
+ * Support-unit assignment: assign/re-assign to a counselor or clear it.
+ * Assign flips the ticket to `in_review`; unassign keeps the current status and
+ * handler (history). A closed ticket accepts no assignment move.
+ */
+export class AssignTicketUseCase {
+  constructor(
+    private readonly tickets: SupportTicketRepositoryPort,
+    private readonly users: AdminUsersRepositoryPort,
+  ) {}
+
+  async execute(input: {
+    actor: Actor;
+    id: string;
+    counselorId: string | null;
+  }): Promise<SupportTicket> {
+    assertSupport(input.actor);
+    const ticket = await this.tickets.findById(input.id);
+    if (!ticket) throw new NotFoundError("support_ticket");
+    if (ticket.status === "closed") throw new ForbiddenError();
+
+    if (input.counselorId === null) {
+      if (!ticket.assignedCounselorId) {
+        throw new ValidationError("status_transition");
+      }
+      return this.tickets.setAssignee({
+        id: ticket.id,
+        from: ticket.status,
+        to: ticket.status,
+        handledBy: ticket.handledBy,
+        assignedCounselorId: null,
+        assignedAt: null,
+      });
+    }
+
+    const target = await this.users.findById(input.counselorId);
+    if (!target || target.role !== "counselor") {
+      throw new ValidationError("assignee_invalid");
+    }
+    return this.tickets.setAssignee({
+      id: ticket.id,
+      from: ticket.status,
+      to: "in_review",
+      handledBy: input.actor.id,
+      assignedCounselorId: target.id,
+      assignedAt: new Date(),
     });
   }
 }

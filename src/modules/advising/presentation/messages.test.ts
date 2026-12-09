@@ -28,4 +28,11 @@ describe("admin action error mapping", () => {
       "این مورد هم‌زمان تغییر کرد؛ صفحه را تازه کنید و دوباره تلاش کنید",
     );
   });
+
+  it("maps assignee_invalid to the counselor field error", () => {
+    expect(toActionError(new ValidationError("assignee_invalid"))).toMatchObject({
+      message: "مشاور انتخاب‌شده معتبر نیست",
+      fieldErrors: { counselorId: "مشاور انتخاب‌شده معتبر نیست" },
+    });
+  });
 });

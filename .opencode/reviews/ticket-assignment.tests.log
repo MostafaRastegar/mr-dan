@@ -1,0 +1,42 @@
+# ticket-assignment — consolidated gate log
+
+Consolidated from the implementer's recorded runs (not a fresh single session).
+Round-1 fix re-ran the affected test files, the per-AC slices, the architecture
+test and typecheck/lint/test/build; migrate status was re-run after.
+
+## Full gate (round-1 fix)
+
+| Command | Exit |
+|---|---|
+| `pnpm typecheck` | 0 |
+| `pnpm lint` | 0 |
+| `pnpm test` | 0 (94 files, 711 tests) |
+| `pnpm build` | 0 |
+| `pnpm exec prisma migrate status` | 0 ("Database schema is up to date!", 14 migrations) |
+| `secret-audit` (working tree) | 0 (implementer record) |
+
+## Round-1 fix re-run
+
+| Command | Exit |
+|---|---|
+| `pnpm vitest run src/modules/advising/application/support-ticket.test.ts src/modules/advising/presentation/messages.test.ts` | 0 (2 files, 20 tests) |
+| `pnpm test architecture` | 0 (16 tests) |
+
+## Per-AC vitest slices
+
+| Slice | Exit | Result |
+|---|---|---|
+| `support-ticket.test.ts -t "assign"` | 0 | 7 passed, 10 skipped |
+| `messages.test.ts -t "assignee"` | 0 | 1 passed, 2 skipped |
+| `support-ticket.test.ts -t "assigned-reply"` | 0 | 1 passed, 16 skipped |
+| `support-ticket.test.ts -t "assigned-scope"` | 0 | 1 passed, 16 skipped |
+| `support-ticket.test.ts -t "assign-closed"` | 0 | 1 passed, 16 skipped |
+| `support-ticket.test.ts -t "assigned-filter"` | 0 | 1 passed, 16 skipped |
+| `support-ticket.test.ts -t "assign-conflict"` | 0 | 1 passed, 16 skipped |
+| `test/architecture.test.ts` | 0 | 16 passed |
+
+## Deferral
+
+- `mro-doctor --docs` → exit 1 on 446 pre-existing stale-doc lines from older
+  features (known baseline debt, not this feature's files). AC-11 accepted with
+  content evidence; AC-12 manual smoke stays open (human gate).

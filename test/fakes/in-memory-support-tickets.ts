@@ -31,7 +31,12 @@ export interface SupportTicketMockOptions {
   demo?: boolean;
 }
 
-type DemoUser = { fullName: string; role: Role };
+type DemoUser = {
+  fullName: string;
+  role: Role;
+  counselorId?: string | null;
+  counselorName?: string | null;
+};
 
 const DEMO_STUDENTS = [
   "سارا محمدی",
@@ -82,8 +87,18 @@ export class InMemorySupportTickets implements SupportTicketRepositoryPort {
   }
 
   /** Seed an author's display name/role so the thread/table can render it. */
-  registerUser(id: string, fullName: string, role: Role): void {
-    this.users.set(id, { fullName, role });
+  registerUser(
+    id: string,
+    fullName: string,
+    role: Role,
+    counselor?: { id: string; name: string } | null,
+  ): void {
+    this.users.set(id, {
+      fullName,
+      role,
+      counselorId: counselor?.id ?? null,
+      counselorName: counselor?.name ?? null,
+    });
   }
 
   /** Seed a category so a created ticket can join its label. */
@@ -104,6 +119,11 @@ export class InMemorySupportTickets implements SupportTicketRepositoryPort {
       authorId: input.authorId,
       authorName: this.nameOf(input.authorId),
       authorRole: this.roleOf(input.authorId),
+      authorCounselorId: this.counselorOf(input.authorId)?.id ?? null,
+      authorCounselorName: this.counselorOf(input.authorId)?.name ?? null,
+      assignedCounselorId: null,
+      assignedCounselorName: null,
+      assignedAt: null,
       categoryId: input.categoryId,
       categoryLabel: this.categoryLabels.get(input.categoryId) ?? "سایر",
       title: input.title,
@@ -207,10 +227,39 @@ export class InMemorySupportTickets implements SupportTicketRepositoryPort {
     return next;
   }
 
+  async setAssignee(input: {
+    id: string;
+    from: TicketStatus;
+    to: TicketStatus;
+    handledBy: string | null;
+    assignedCounselorId: string | null;
+    assignedAt: Date | null;
+  }): Promise<SupportTicket> {
+    this.guard();
+    const index = this.rows.findIndex((row) => row.id === input.id);
+    if (index < 0) throw new ConflictError("تیکت یافت نشد");
+    const current = this.rows[index];
+    if (current.status !== input.from) {
+      throw new ConflictError();
+    }
+    const next: SupportTicket = {
+      ...current,
+      status: input.to,
+      handledBy: input.handledBy,
+      assignedCounselorId: input.assignedCounselorId,
+      assignedCounselorName: input.assignedCounselorId
+        ? this.nameOf(input.assignedCounselorId)
+        : null,
+      assignedAt: input.assignedAt,
+      updatedAt: new Date(),
+    };
+    this.rows[index] = next;
+    return next;
+  }
+
   async stats(scope: TicketScope): Promise<TicketStats> {
     this.guard();
-    this.seed(scope);
-    const scoped = this.rows.filter((row) => this.inScope(row, scope));
+    this.seed(scope);    const scoped = this.rows.filter((row) => this.inScope(row, scope));
     const count = (status: TicketStatus) =>
       scoped.filter((row) => row.status === status).length;
     return {
@@ -233,8 +282,20 @@ export class InMemorySupportTickets implements SupportTicketRepositoryPort {
     return this.users.get(authorId)?.role ?? "student";
   }
 
+  private counselorOf(
+    authorId: string,
+  ): { id: string; name: string } | null {
+    const user = this.users.get(authorId);
+    return user?.counselorId
+      ? { id: user.counselorId, name: user.counselorName ?? user.counselorId }
+      : null;
+  }
+
   private inScope(row: SupportTicket, scope: TicketScope): boolean {
     if (scope.kind === "support") return true;
+    if (scope.kind === "assigned") {
+      return row.assignedCounselorId === scope.counselorId;
+    }
     return row.authorId === scope.authorId;
   }
 
@@ -258,11 +319,36 @@ export class InMemorySupportTickets implements SupportTicketRepositoryPort {
   private seed(scope: TicketScope): void {
     if (!this.demo || this.empty) return;
     const key =
-      scope.kind === "author" ? `author:${scope.authorId}` : "support";
+      scope.kind === "author"
+        ? `author:${scope.authorId}`
+        : scope.kind === "assigned"
+          ? `assigned:${scope.counselorId}`
+          : "support";
     if (this.seeded.has(key)) return;
     this.seeded.add(key);
     if (scope.kind === "author") this.seedAuthor(scope.authorId);
+    else if (scope.kind === "assigned") this.seedAssigned(scope.counselorId);
     else this.seedQueue();
+  }
+
+  private seedAssigned(counselorId: string): void {
+    // Register the demo counselors here too, so a ticket seeded for the
+    // `?assigned=1` tab resolves Persian names before `seedQueue` runs.
+    this.registerUser("u-karimi", "نگار کریمی", "counselor");
+    this.registerUser("u-ahmadi", "مریم احمدی", "counselor");
+    const authorId = `demo-student-assigned`;
+    this.registerUser(authorId, DEMO_STUDENTS[0], "student", {
+      id: "u-karimi",
+      name: "نگار کریمی",
+    });
+    this.seedTicket({
+      authorId,
+      title: DEMO_TITLES[0],
+      content: DEMO_MESSAGES[0],
+      status: "in_review",
+      ageDays: 1,
+      assignedCounselorId: counselorId,
+    });
   }
 
   private seedAuthor(authorId: string): void {
@@ -301,11 +387,24 @@ export class InMemorySupportTickets implements SupportTicketRepositoryPort {
       "closed",
       "answered",
     ];
+    this.registerUser("u-karimi", "نگار کریمی", "counselor");
+    this.registerUser("u-ahmadi", "مریم احمدی", "counselor");
+    this.registerUser("demo-operator", "کارشناس پشتیبانی", "operator");
     for (let index = 0; index < 6; index += 1) {
       const authorId = `demo-student-${(index % DEMO_STUDENTS.length) + 1}`;
-      this.registerUser(authorId, DEMO_STUDENTS[index % DEMO_STUDENTS.length], "student");
-      this.registerUser("demo-operator", "کارشناس پشتیبانی", "operator");
+      const counselor =
+        index % 2 === 0
+          ? { id: "u-karimi", name: "نگار کریمی" }
+          : { id: "u-ahmadi", name: "مریم احمدی" };
+      this.registerUser(
+        authorId,
+        DEMO_STUDENTS[index % DEMO_STUDENTS.length],
+        "student",
+        counselor,
+      );
       const status = statuses[index];
+      // One ticket carries an assignment so the admin detail shows it.
+      const assigned = index === 2;
       this.seedTicket({
         authorId,
         title: DEMO_TITLES[index % DEMO_TITLES.length],
@@ -317,6 +416,7 @@ export class InMemorySupportTickets implements SupportTicketRepositoryPort {
             ? null
             : "سلام، درخواست شما ثبت شد و در حال بررسی است.",
         handledBy: status === "open" || status === "in_review" ? null : "demo-operator",
+        assignedCounselorId: assigned ? counselor.id : null,
       });
     }
   }
@@ -329,13 +429,22 @@ export class InMemorySupportTickets implements SupportTicketRepositoryPort {
     ageDays: number;
     reply?: string | null;
     handledBy?: string | null;
+    assignedCounselorId?: string | null;
   }): void {
     const createdAt = daysAgo(input.ageDays);
+    const authorCounselor = this.counselorOf(input.authorId);
     const ticket: SupportTicket = {
       id: `mock-ticket-${this.nextId++}`,
       authorId: input.authorId,
       authorName: this.nameOf(input.authorId),
       authorRole: this.roleOf(input.authorId),
+      authorCounselorId: authorCounselor?.id ?? null,
+      authorCounselorName: authorCounselor?.name ?? null,
+      assignedCounselorId: input.assignedCounselorId ?? null,
+      assignedCounselorName: input.assignedCounselorId
+        ? this.nameOf(input.assignedCounselorId)
+        : null,
+      assignedAt: input.assignedCounselorId ? createdAt : null,
       categoryId: "mock-category-other",
       categoryLabel: this.categoryLabels.get("mock-category-other") ?? "سایر",
       title: input.title,

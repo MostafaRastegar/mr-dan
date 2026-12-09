@@ -31,10 +31,20 @@ const TICKET_SELECT = {
   title: true,
   status: true,
   handledBy: true,
+  assignedCounselorId: true,
+  assignedAt: true,
   closedAt: true,
   createdAt: true,
   updatedAt: true,
-  author: { select: { fullName: true, role: true } },
+  author: {
+    select: {
+      fullName: true,
+      role: true,
+      counselorId: true,
+      counselor: { select: { fullName: true } },
+    },
+  },
+  assignedCounselor: { select: { fullName: true } },
   category: { select: { label: true } },
 } as const;
 
@@ -63,6 +73,11 @@ function toTicket(row: TicketRow): SupportTicket {
     authorId: row.authorId,
     authorName: row.author.fullName,
     authorRole: toRole(row.author.role),
+    authorCounselorId: row.author.counselorId,
+    authorCounselorName: row.author.counselor?.fullName ?? null,
+    assignedCounselorId: row.assignedCounselorId,
+    assignedCounselorName: row.assignedCounselor?.fullName ?? null,
+    assignedAt: row.assignedAt,
     categoryId: row.categoryId,
     categoryLabel: row.category.label,
     title: row.title,
@@ -87,7 +102,11 @@ function toMessage(row: MessageRow): SupportTicketMessage {
 }
 
 function scopeWhere(scope: TicketScope): Prisma.SupportTicketWhereInput {
-  return scope.kind === "author" ? { authorId: scope.authorId } : {};
+  if (scope.kind === "author") return { authorId: scope.authorId };
+  if (scope.kind === "assigned") {
+    return { assignedCounselorId: scope.counselorId };
+  }
+  return {};
 }
 
 function listWhere(query: TicketListQuery): Prisma.SupportTicketWhereInput {
@@ -214,6 +233,33 @@ export class PrismaSupportTicketRepository implements SupportTicketRepositoryPor
       select: TICKET_SELECT,
     });
     return toTicket(row);
+  }
+
+  async setAssignee(input: {
+    id: string;
+    from: TicketStatus;
+    to: TicketStatus;
+    handledBy: string | null;
+    assignedCounselorId: string | null;
+    assignedAt: Date | null;
+  }): Promise<SupportTicket> {
+    return this.client.$transaction(async (tx) => {
+      const moved = await tx.supportTicket.updateMany({
+        where: { id: input.id, status: input.from },
+        data: {
+          status: input.to,
+          handledBy: input.handledBy,
+          assignedCounselorId: input.assignedCounselorId,
+          assignedAt: input.assignedAt,
+        },
+      });
+      if (moved.count === 0) throw new ConflictError();
+      const row = await tx.supportTicket.findUniqueOrThrow({
+        where: { id: input.id },
+        select: TICKET_SELECT,
+      });
+      return toTicket(row);
+    });
   }
 
   async stats(scope: TicketScope): Promise<TicketStats> {

@@ -60,8 +60,10 @@ metadata), relational data in PostgreSQL.
   on resolution; indexes (status, createdAt) and (studentId, status).
 - `SupportTicket` — author-owned (student/counselor) support ticket; cascade;
   `status` open|in_review|answered|closed plus `from` guard in use cases;
-  `categoryId` FK, `handledBy`, `closedAt`; indexes (authorId, createdAt),
-  (status, createdAt), (categoryId).
+  `categoryId` FK, `handledBy`, `closedAt`, `assignedCounselorId` (FK
+  `onDelete: SetNull`, `TicketAssignee` back-relation) + `assignedAt`; indexes
+  (authorId, createdAt), (status, createdAt), (categoryId),
+  (assignedCounselorId).
 - `SupportTicketMessage` — belongs to `SupportTicket` (cascade); author FK
   cascade; `content`; index (ticketId, createdAt).
 - `TicketCategory` — support-category catalog, admin/operator-managed;

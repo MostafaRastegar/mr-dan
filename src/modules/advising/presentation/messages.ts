@@ -39,6 +39,7 @@ const MESSAGES: Record<string, string> = {
   title: "عنوان تیکت باید بین ۵ تا ۱۲۰ نویسه باشد",
   content: "متن پیام نباید خالی و نباید بیشتر از ۲۰۰۰ نویسه باشد",
   category_invalid: "موضوع پشتیبانی نامعتبر است",
+  assignee_invalid: "مشاور انتخاب‌شده معتبر نیست",
   status_transition: "تغییر وضعیت تیکت مجاز نیست",
   category_label: "برچسب موضوع معتبر نیست",
   chapters: "فصل‌های انتخاب‌شده معتبر نیستند",
@@ -76,6 +77,7 @@ const FIELD_FOR_CODE: Record<string, string> = {
   title: "title",
   content: "content",
   category_invalid: "categoryId",
+  assignee_invalid: "counselorId",
 };
 
 export function toActionError(error: unknown): ActionError {

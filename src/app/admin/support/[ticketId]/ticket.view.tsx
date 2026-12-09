@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Empty, Form, Input, Tag } from "antd";
+import { Alert, Button, Card, Empty, Form, Input, Select, Tag } from "antd";
 import type { FormInstance } from "antd";
 import Title from "antd/es/typography/Title";
 import Link from "next/link";
@@ -8,9 +8,11 @@ import type { TicketDetailView as Detail } from "@/modules/advising/application/
 import {
   SUPPORT_TICKET_CONTENT_MAX,
   SUPPORT_TICKET_STATUS_LABELS,
+  type AdminCounselorOption,
 } from "@/modules/advising/domain/models";
 import {
   ROLE_LABEL,
+  TICKET_ASSIGN_LABELS,
   TICKET_STATUS_COLOR,
 } from "@/modules/advising/presentation/ticket-format";
 import { TicketThread } from "@/app/_components/ticket-thread.vm";
@@ -47,12 +49,23 @@ export function TicketDetailError(): ReactNode {
 
 export function TicketDetailView(props: {
   data: Detail;
+  counselors: AdminCounselorOption[];
   form: FormInstance<{ content: string }>;
   error: string | null;
   pending: boolean;
+  assignForm: FormInstance<{ counselorId?: string }>;
+  assignError: string | null;
+  assignPending: boolean;
+  assignAuthorPending: boolean;
+  assignAuthorError: string | null;
+  unassignPending: boolean;
+  unassignError: string | null;
   transitionError: string | null;
   transitionPending: boolean;
   onSubmit: (values: { content: string }) => void;
+  onAssign: (counselorId: string) => void;
+  onAssignFormSubmit: (values: { counselorId?: string }) => void;
+  onUnassign: () => void;
   onStartReview: () => void;
   onClose: () => void;
 }): ReactNode {
@@ -60,6 +73,8 @@ export function TicketDetailView(props: {
   const canStartReview =
     ticket.status === "open" || ticket.status === "answered";
   const canClose = ticket.status !== "closed";
+  const canAssign = ticket.status !== "closed";
+  const authorCounselorId = ticket.authorCounselorId;
 
   return (
     <div
@@ -111,6 +126,97 @@ export function TicketDetailView(props: {
             </span>
           ) : null}
         </div>
+      ) : null}
+
+      {canAssign ? (
+        <Card className="rounded-2xl">
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-slate-600">
+                {TICKET_ASSIGN_LABELS.authorCounselor}:
+              </span>
+              <span className="font-medium">
+                {ticket.authorCounselorName ?? TICKET_ASSIGN_LABELS.noCounselor}
+              </span>
+              {authorCounselorId ? (
+                <Button
+                  size="small"
+                  htmlType="button"
+                  onClick={() => props.onAssign(authorCounselorId)}
+                  loading={props.assignAuthorPending}
+                  data-testid={TEST_IDS.SUPPORT_TICKET.ASSIGN_AUTHOR}
+                >
+                  {TICKET_ASSIGN_LABELS.assignToAuthor}
+                </Button>
+              ) : null}
+              {props.assignAuthorError ? (
+                <span role="alert" className="text-sm text-red-600">
+                  {props.assignAuthorError}
+                </span>
+              ) : null}
+            </div>
+
+            <Form
+              form={props.assignForm}
+              layout="inline"
+              requiredMark={false}
+              onFinish={props.onAssignFormSubmit}
+              className="flex flex-wrap items-end gap-2"
+            >
+              <Form.Item
+                name="counselorId"
+                label={TICKET_ASSIGN_LABELS.assignToOther}
+                rules={[{ required: true, message: "مشاور را انتخاب کنید" }]}
+                className="!mb-0 min-w-56"
+              >
+                <Select
+                  options={props.counselors.map((row) => ({
+                    value: row.id,
+                    label: row.fullName,
+                  }))}
+                  notFoundContent={TICKET_ASSIGN_LABELS.noCounselors}
+                  data-testid={TEST_IDS.SUPPORT_TICKET.ASSIGN_SELECT}
+                />
+              </Form.Item>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={props.assignPending}
+                data-testid={TEST_IDS.SUPPORT_TICKET.ASSIGN_SUBMIT}
+              >
+                {TICKET_ASSIGN_LABELS.assign}
+              </Button>
+            </Form>
+            {props.assignError ? (
+              <Alert role="alert" type="error" showIcon message={props.assignError} />
+            ) : null}
+
+            {ticket.assignedCounselorName ? (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-slate-600">
+                  {TICKET_ASSIGN_LABELS.assignedTo}:
+                </span>
+                <span className="font-medium">
+                  {ticket.assignedCounselorName}
+                </span>
+                <Button
+                  size="small"
+                  danger
+                  onClick={props.onUnassign}
+                  loading={props.unassignPending}
+                  data-testid={TEST_IDS.SUPPORT_TICKET.UNASSIGN}
+                >
+                  {TICKET_ASSIGN_LABELS.unassign}
+                </Button>
+              </div>
+            ) : null}
+            {props.unassignError ? (
+              <span role="alert" className="text-sm text-red-600">
+                {props.unassignError}
+              </span>
+            ) : null}
+          </div>
+        </Card>
       ) : null}
 
       <TicketThread messages={messages} />

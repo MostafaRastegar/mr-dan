@@ -138,6 +138,7 @@ import {
   type ReviewStatsReader,
 } from "@/modules/advising/application/review-request";
 import {
+  AssignTicketUseCase,
   CreateTicketUseCase,
   GetTicketUseCase,
   ListActiveTicketCategoriesUseCase,
@@ -158,7 +159,10 @@ import {
   PlanHomeworkTimeUseCase,
 } from "@/modules/advising/application/homework-plan";
 import type { Chapter } from "@/modules/advising/domain/models";
-import type { UserRepositoryPort } from "@/modules/advising/domain/ports";
+import type {
+  AdminUsersRepositoryPort,
+  UserRepositoryPort,
+} from "@/modules/advising/domain/ports";
 import {
   PrismaUserRepository,
 } from "@/modules/advising/infrastructure/prisma-user-repository";
@@ -313,6 +317,7 @@ type Container = {
       get: GetTicketUseCase;
       reply: ReplyTicketUseCase;
       status: UpdateTicketStatusUseCase;
+      assign: AssignTicketUseCase;
       stats: TicketStatsUseCase;
     } | null;
     /** Category option list + support-unit CRUD; the mock shares the ticket fake. */
@@ -364,7 +369,7 @@ const globalForContainer = globalThis as unknown as {
  * Bump when the container's shape changes: the cache lives on `globalThis`
  * across HMR, so adding keys stays invisible to an already-running dev server.
  */
-const CONTAINER_VERSION = 30;
+const CONTAINER_VERSION = 31;
 
 function build(): Container {
   const documentRepository = new PrismaDocumentRepository();
@@ -668,13 +673,14 @@ function buildAdvising(ragStats: Pick<AdminStatsUseCase, "execute">): Container[
       : () => chapters.listAll(),
     reviewRequests: review.reviewRequests,
     tickets: mocked
-      ? buildTicketMock(ticketCategoryMock)
+      ? buildTicketMock(ticketCategoryMock, adminUsersSource)
       : {
           create: new CreateTicketUseCase(ticketRepository, ticketCategoryRepository),
           list: new ListTicketsUseCase(ticketRepository),
           get: new GetTicketUseCase(ticketRepository),
           reply: new ReplyTicketUseCase(ticketRepository),
           status: new UpdateTicketStatusUseCase(ticketRepository),
+          assign: new AssignTicketUseCase(ticketRepository, adminUsers),
           stats: new TicketStatsUseCase(ticketRepository),
         },
     ticketCategories: {
@@ -914,6 +920,7 @@ function buildReviewMock(): ReviewMock {
  */
 function buildTicketMock(
   categories: InMemoryTicketCategories,
+  users: AdminUsersRepositoryPort,
 ): NonNullable<Container["advising"]["tickets"]> {
   const store = new InMemorySupportTickets({
     empty: process.env.UI_MOCK_EMPTY === "1",
@@ -927,6 +934,7 @@ function buildTicketMock(
     get: new GetTicketUseCase(store),
     reply: new ReplyTicketUseCase(store),
     status: new UpdateTicketStatusUseCase(store),
+    assign: new AssignTicketUseCase(store, users),
     stats: new TicketStatsUseCase(store),
   };
 }

@@ -118,6 +118,7 @@ model User {
   testRecords          TestRecord[]     @relation("StudentTestRecords")
   tickets              SupportTicket[]  @relation("TicketAuthor")
   ticketMessages       SupportTicketMessage[] @relation("TicketMessageAuthor")
+  assignedTickets      SupportTicket[]  @relation("TicketAssignee")
 
   /// Set once when all 5 onboarding sections are complete; never cleared.
   onboardedAt DateTime?
@@ -521,6 +522,9 @@ model SupportTicket {
   title      String // 5..120 chars, zod-validated at the boundary
   status     String   @default("open") // open | in_review | answered | closed
   handledBy  String? // last support-side handler (admin/operator id)
+  assignedCounselorId String?
+  assignedCounselor   User?    @relation("TicketAssignee", fields: [assignedCounselorId], references: [id], onDelete: SetNull)
+  assignedAt DateTime?
   closedAt   DateTime?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -529,6 +533,7 @@ model SupportTicket {
   @@index([authorId, createdAt])
   @@index([status, createdAt])
   @@index([categoryId])
+  @@index([assignedCounselorId])
 }
 
 model SupportTicketMessage {

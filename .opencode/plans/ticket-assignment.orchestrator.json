@@ -1,0 +1,111 @@
+{
+  "feature": "ticket-assignment",
+  "phase": "done",
+  "phase_detail": "closed",
+  "effort": "full",
+  "plan": ".opencode/plans/ticket-assignment.md",
+  "plan_sha256": "77bb115633291e5edcdf87475bb0af6e008d3c91",
+  "review": ".opencode/reviews/ticket-assignment.md",
+  "test_log": ".opencode/reviews/ticket-assignment.tests.log",
+  "readme": {
+    "path": "README.md",
+    "state": "updated"
+  },
+  "changelog": {
+    "path": "CHANGELOG.md",
+    "state": "written"
+  },
+  "skills": [
+    "mr-dan-feature-workflow",
+    "mr-dan-architecture",
+    "mr-dan-persistence",
+    "mr-dan-frontend",
+    "mro-data-model",
+    "mro-project-stack"
+  ],
+  "sessions": {
+    "implementer": "ses_da5fd6402ffe0XsHQZooN0E7rI",
+    "reviewer": "ses_da513c764ffeeH06VyPjY1AlhN"
+  },
+  "acceptance": {
+    "total": 12,
+    "confirmed": 12,
+    "pending": 0,
+    "deferred": 0
+  },
+  "changed_files": [
+    "src/modules/advising/domain/models.ts",
+    "src/modules/advising/domain/ports.ts",
+    "src/modules/advising/application/support-ticket.ts",
+    "src/modules/advising/presentation/ticket-schemas.ts",
+    "src/modules/advising/presentation/ticket-format.ts",
+    "src/modules/advising/presentation/messages.ts",
+    "src/modules/advising/infrastructure/prisma-admin-users-repository.ts",
+    "src/modules/advising/infrastructure/prisma-support-ticket-repository.ts",
+    "test/fakes/admin-users.ts",
+    "test/fakes/in-memory-support-tickets.ts",
+    "src/server/container.ts",
+    "src/app/admin/support/support.actions.ts",
+    "src/app/admin/support/[ticketId]",
+    "src/app/(advising)/support",
+    "src/constants/test-ids.ts",
+    "src/modules/advising/application/support-ticket.test.ts",
+    "src/modules/advising/presentation/messages.test.ts"
+  ],
+  "test_exit_codes": [
+    {
+      "command": "pnpm vitest run (targeted)",
+      "exit": 0
+    },
+    {
+      "command": "pnpm typecheck",
+      "exit": 0
+    },
+    {
+      "command": "pnpm lint",
+      "exit": 0
+    },
+    {
+      "command": "pnpm test",
+      "exit": 0
+    },
+    {
+      "command": "pnpm build",
+      "exit": 0
+    },
+    {
+      "command": "pnpm exec prisma migrate status",
+      "exit": 0
+    }
+  ],
+  "review_round": 1,
+  "severity_history": [
+    {
+      "round": 1,
+      "critical": 1,
+      "high": 1,
+      "medium": 1,
+      "low": 4
+    },
+    {
+      "round": 2,
+      "critical": 1,
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    }
+  ],
+  "approvals": {
+    "plan": "2026-12-09T15:00:00Z",
+    "ui": "2026-12-09T17:00:00Z",
+    "manual_smoke": "2026-12-09T20:30:00Z",
+    "final": "2026-12-09T21:00:00Z"
+  },
+  "budget": {
+    "turns_per_phase": 20,
+    "review_rounds": 2
+  },
+  "log": ".opencode/plans/ticket-assignment.log.jsonl",
+  "blockers": "none",
+  "notes": "effort full — trigger: migration (SupportTicket assignment fields). Prior feature support-ticketing is closed (commit 9159f80)."
+}

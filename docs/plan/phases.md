@@ -288,6 +288,7 @@ cd mr-rag && python -m scripts.eval_retrieval --mode dense
 - `SupportTicket` + `SupportTicketMessage` + `TicketCategory` (migration `add_support_tickets`). نویسنده (دانش‌آموز/مشاور، `ticket:write`) در `/support` تیکت می‌سازد و پاسخ می‌دهد؛ واحد پشتیبانی (ادمین/اپراتور، `user:support`) در `/admin/support` صف، آمار و پاسخ/گذار وضعیت دارد.
 - چرخهٔ وضعیت `open → (in_review | answered) → closed` با گارد `from` و نوشتن وضعیت در همان تراکنش پیام؛ `closed` پایانی است. فیلترهای `status`/`q`/`page` در URL و `WHERE` دیتابیس.
 - موضوع پشتیبانی الزامی از کاتالوگ `TicketCategory`؛ مدیریت در `/admin/support/categories` با الگوی بازنشانی (بدون حذف) و seed اولیه در `scripts/seed-advising.ts`. بدون کلید محیطی جدید.
+- ارجاع تیکت به مشاور (migration `add_ticket_assignment`): ادمین/اپراتور از جزئیات تیکت به هر مشاور فعال ارجاع می‌دهد (یا ارجاع را لغو می‌کند)؛ ستون‌های `assignedCounselorId` (FK `SetNull`) و `assignedAt`. ارجاع تیکت را `in_review` با `handledBy` = ادمین می‌کند و لغو، وضعیت را نگه می‌دارد. مشاور ارجاع‌شده در تب «ارجاع‌شده به من» (`/support?assigned=1`) فقط تیکت‌های خودش را می‌بیند و پاسخ می‌دهد؛ تیکت غیرخودش `NotFoundError`. دروازهٔ UI-first پیش از بک‌اند طی شد.
 
 **دروازه:** `pnpm typecheck && pnpm lint && pnpm test && pnpm build` سبز؛ `prisma migrate status` در sync؛ `test/architecture.test.ts` سبز؛ `secret-audit` و `mro-doctor --docs` سبز.
 

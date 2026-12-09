@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-09 — ticket-assignment (ارجاع تیکت پشتیبانی)
+
+### Added
+- ادمین/اپراتور (`user:support`) از صفحهٔ جزئیات تیکت به مشاور ارجاع می‌دهد: «مشاور دانش‌آموز» با دکمهٔ یک‌کلیکی ارجاع، `Select` مشاوران فعال برای «ارجاع به مشاور دیگر»، «ارجاع‌شده به» و «لغو ارجاع» (روی تیکت بسته پنهان). ارجاع تیکت را «در حال بررسی» و `handledBy` را ادمین می‌کند؛ لغو ارجاع وضعیت را دست‌نخورده نگه می‌دارد و ارجاع پس از بسته‌شدن به‌عنوان تاریخچه می‌ماند.
+- مشاورِ ارجاع‌شده روی `/support` تب «ارجاع‌شده به من» (`?assigned=1`) می‌بیند، ترد را می‌خواند و پاسخ می‌دهد؛ پاسخ او تیکت را «پاسخ داده‌شده» می‌کند و دانش‌آموز همان را می‌بیند. تیکت غیرخودش برای مشاور `NotFoundError` است (بدون لو رفتن وجود).
+- مدل: `SupportTicket.assignedCounselorId` (FK `SetNull`) + `assignedAt` + index و back-relation؛ migration `20261209125733_add_ticket_assignment`.
+
+### Evidence
+- Gate green: `pnpm typecheck && pnpm lint && pnpm test && pnpm build` 0 (711 tests) · `pnpm exec prisma migrate status` 0.
+- Paths: plan `.opencode/plans/ticket-assignment.md` (۱۲/۱۲ معیار تأیید)، review `.opencode/reviews/ticket-assignment.md` (round 2: همهٔ یافته‌های کد رفع شد)، behavior doc `docs/behaviors/support-ticketing.md`.
+
 ## 2026-12-09 — support-ticketing (تیکت پشتیبانی)
 
 ### Added

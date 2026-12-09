@@ -437,6 +437,11 @@ export const TEST_IDS = {
     UNAVAILABLE: "support-ticket-unavailable",
     NOT_FOUND: "support-ticket-not-found",
     CATEGORY: "support-ticket-category",
+    ASSIGN_SELECT: "support-ticket-assign-select",
+    ASSIGN_SUBMIT: "support-ticket-assign-submit",
+    ASSIGN_AUTHOR: "support-ticket-assign-author",
+    UNASSIGN: "support-ticket-unassign",
+    ASSIGNED_TAB: "support-ticket-assigned-tab",
   },
   EXAMS_NUDGE: {
     BANNER: "exams-nudge-banner",

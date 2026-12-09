@@ -64,6 +64,13 @@ export const ticketTransitionSchema = z.object({
   to: z.enum(["in_review", "closed"]),
 });
 
+export const assignTicketSchema = z.object({
+  id: z.string().min(1, "تیکت نامعتبر است"),
+  /** Omitted means unassign. */
+  counselorId: z.string().trim().min(1).optional(),
+});
+
 export type CreateTicketInput = z.infer<typeof createTicketSchema>;
 export type ReplyTicketInput = z.infer<typeof replyTicketSchema>;
 export type TicketTransitionInput = z.infer<typeof ticketTransitionSchema>;
+export type AssignTicketInput = z.infer<typeof assignTicketSchema>;

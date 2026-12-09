@@ -1,4 +1,4 @@
-import { Button, Card, Empty, Pagination, Select, Tag } from "antd";
+import { Button, Card, Empty, Pagination, Select, Tabs, Tag } from "antd";
 import Title from "antd/es/typography/Title";
 import type { TableProps } from "antd";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import {
   type SupportTicket,
 } from "@/modules/advising/domain/models";
 import {
+  TICKET_SCOPE_TABS,
   TICKET_STATUS_COLOR,
   TICKET_STATUS_OPTIONS,
   type TicketStatusFilter,
@@ -46,65 +47,86 @@ export function TicketListError(): ReactNode {
   );
 }
 
-const columns: NonNullable<TableProps<SupportTicket>["columns"]> = [
-  {
-    title: "عنوان",
-    dataIndex: "title",
-    key: "title",
-    render: (value: string) => (
-      <span className="break-words font-medium">{value}</span>
-    ),
-  },
-  {
-    title: "موضوع",
-    dataIndex: "categoryLabel",
-    key: "category",
-    render: (value: string) => <span className="break-words">{value}</span>,
-  },
-  {
-    title: "وضعیت",
-    key: "status",
-    render: (_, row) => (
-      <Tag color={TICKET_STATUS_COLOR[row.status]} className="m-0">
-        {SUPPORT_TICKET_STATUS_LABELS[row.status]}
-      </Tag>
-    ),
-  },
-  {
-    title: "آخرین بروزرسانی",
-    dataIndex: "updatedAt",
-    key: "updatedAt",
-    render: (value: Date) => (
-      <span className="whitespace-nowrap">{DATE_FORMAT.format(value)}</span>
-    ),
-  },
-  {
-    title: "عملیات",
-    key: "actions",
-    render: (_, row) => (
-      <Link
-        href={`/support/${row.id}`}
-        aria-label={`مشاهدهٔ تیکت ${row.title}`}
-        data-testid={TEST_IDS.SUPPORT_TICKET.ROW(row.id)}
-        className="font-medium text-brand-800 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-      >
-        مشاهده
-      </Link>
-    ),
-  },
-];
+function buildColumns(
+  showAuthor: boolean,
+): NonNullable<TableProps<SupportTicket>["columns"]> {
+  const columns: NonNullable<TableProps<SupportTicket>["columns"]> = [
+    ...(showAuthor
+      ? [
+          {
+            title: "نویسنده",
+            dataIndex: "authorName",
+            key: "authorName",
+            render: (value: string) => (
+              <span className="break-words">{value}</span>
+            ),
+          },
+        ]
+      : []),
+    {
+      title: "عنوان",
+      dataIndex: "title",
+      key: "title",
+      render: (value: string) => (
+        <span className="break-words font-medium">{value}</span>
+      ),
+    },
+    {
+      title: "موضوع",
+      dataIndex: "categoryLabel",
+      key: "category",
+      render: (value: string) => <span className="break-words">{value}</span>,
+    },
+    {
+      title: "وضعیت",
+      key: "status",
+      render: (_, row) => (
+        <Tag color={TICKET_STATUS_COLOR[row.status]} className="m-0">
+          {SUPPORT_TICKET_STATUS_LABELS[row.status]}
+        </Tag>
+      ),
+    },
+    {
+      title: "آخرین بروزرسانی",
+      dataIndex: "updatedAt",
+      key: "updatedAt",
+      render: (value: Date) => (
+        <span className="whitespace-nowrap">{DATE_FORMAT.format(value)}</span>
+      ),
+    },
+    {
+      title: "عملیات",
+      key: "actions",
+      render: (_, row) => (
+        <Link
+          href={`/support/${row.id}`}
+          aria-label={`مشاهدهٔ تیکت ${row.title}`}
+          data-testid={TEST_IDS.SUPPORT_TICKET.ROW(row.id)}
+          className="font-medium text-brand-800 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+        >
+          مشاهده
+        </Link>
+      ),
+    },
+  ];
+  return columns;
+}
 
 export function TicketListView(props: {
   data: TicketQueueView;
   status: TicketStatusFilter;
+  assigned: boolean;
+  showScopeTabs: boolean;
   loading: boolean;
   onStatusChange: (status: TicketStatusFilter) => void;
   onApply: () => void;
   onReset: () => void;
   onPageChange: (page: number) => void;
+  onScopeChange: (assigned: boolean) => void;
   onOpenNew: () => void;
 }): ReactNode {
   const { page } = props.data;
+  const columns = buildColumns(props.assigned);
 
   return (
     <div className="flex flex-col gap-4 md:gap-6">
@@ -125,6 +147,19 @@ export function TicketListView(props: {
           تیکت جدید
         </Button>
       </header>
+
+      {props.showScopeTabs ? (
+        <div data-testid={TEST_IDS.SUPPORT_TICKET.ASSIGNED_TAB}>
+          <Tabs
+            activeKey={props.assigned ? "assigned" : "mine"}
+            onChange={(key) => props.onScopeChange(key === "assigned")}
+            items={[
+              { key: "mine", label: TICKET_SCOPE_TABS.mine },
+              { key: "assigned", label: TICKET_SCOPE_TABS.assigned },
+            ]}
+          />
+        </div>
+      ) : null}
 
       <TableFilter
         testId={TEST_IDS.TABLE_FILTER("support", "status")}
@@ -158,7 +193,13 @@ export function TicketListView(props: {
       <Card className="rounded-2xl">
         {page.items.length === 0 ? (
           <div data-testid={TEST_IDS.SUPPORT_TICKET.EMPTY}>
-            <Empty description="هنوز تیکتی ثبت نکرده‌اید" />
+            <Empty
+              description={
+                props.assigned
+                  ? "تیکتی به شما ارجاع نشده است"
+                  : "هنوز تیکتی ثبت نکرده‌اید"
+              }
+            />
           </div>
         ) : (
           <>

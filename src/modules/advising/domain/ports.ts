@@ -355,7 +355,7 @@ export interface CatalogAdminRepositoryPort {
 /** Admin user directory: paginated, role mutation only. */
 export interface AdminUsersRepositoryPort {
   listUsers(query: AdminUserListQuery): Promise<Page<AdminUserRow>>;
-  /** Users who actually have students, for the counselor filter dropdown. */
+  /** Users with `role === "counselor"` (assignment/option lists), fullName sorted. */
   listCounselors(): Promise<AdminCounselorOption[]>;
   findById(id: string): Promise<AdminUserRow | null>;
   countAdmins(): Promise<number>;
@@ -623,6 +623,7 @@ export interface ReplacePlanInput {
 /** Who the ticket rows are scoped to; a URL param never widens it. */
 export type TicketScope =
   | { kind: "author"; authorId: string }
+  | { kind: "assigned"; counselorId: string }
   | { kind: "support" };
 
 /** Task/author filters; every field applies to both the slice and the count. */
@@ -687,6 +688,15 @@ export interface SupportTicketRepositoryPort {
     to: TicketStatus;
     handledBy: string | null;
     closedAt: Date | null;
+  }): Promise<SupportTicket>;
+  /** Assigns/re-assigns/unassigns in one call; `from` guards concurrency. */
+  setAssignee(input: {
+    id: string;
+    from: TicketStatus;
+    to: TicketStatus;
+    handledBy: string | null;
+    assignedCounselorId: string | null;
+    assignedAt: Date | null;
   }): Promise<SupportTicket>;
   stats(scope: TicketScope): Promise<TicketStats>;
 }

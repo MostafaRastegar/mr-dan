@@ -26,6 +26,7 @@ export async function readTicketList(
       status: filters.status,
       q: filters.q || undefined,
       page: filters.page,
+      assigned: actor.role === "counselor" ? filters.assigned : false,
     });
     return { status: "ok", data };
   } catch {

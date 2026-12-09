@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  AssignTicketUseCase,
   CreateTicketUseCase,
   GetTicketUseCase,
   ListActiveTicketCategoriesUseCase,
@@ -21,21 +22,68 @@ import type { Actor } from "@/modules/advising/application/planning-access";
 
 import { InMemorySupportTickets } from "../../../../test/fakes/in-memory-support-tickets";
 import { InMemoryTicketCategories } from "../../../../test/fakes/in-memory-ticket-categories";
+import { FakeAdminUsersRepository } from "../../../../test/fakes/admin-users";
 
 const studentA: Actor = { id: "student-a", role: "student" };
 const studentB: Actor = { id: "student-b", role: "student" };
 const operator: Actor = { id: "operator-1", role: "operator" };
+const admin: Actor = { id: "admin-1", role: "admin" };
+const counselorA: Actor = { id: "counselor-1", role: "counselor" };
+const counselorB: Actor = { id: "counselor-2", role: "counselor" };
 
 function build() {
   const store = new InMemorySupportTickets();
   const categories = new InMemoryTicketCategories();
-  store.registerUser(studentA.id, "سارا محمدی", "student");
-  store.registerUser(studentB.id, "رضا کریمی", "student");
+  store.registerUser(studentA.id, "سارا محمدی", "student", {
+    id: counselorA.id,
+    name: "نگار کریمی",
+  });
+  store.registerUser(studentB.id, "رضا کریمی", "student", {
+    id: counselorB.id,
+    name: "مریم احمدی",
+  });
   store.registerUser(operator.id, "کارشناس پشتیبانی", "operator");
+  store.registerUser(admin.id, "مدیر سامانه", "admin");
+  store.registerUser(counselorA.id, "نگار کریمی", "counselor");
+  store.registerUser(counselorB.id, "مریم احمدی", "counselor");
+  const users = new FakeAdminUsersRepository();
+  users.seed([
+    {
+      id: counselorA.id,
+      username: "karimi",
+      fullName: "نگار کریمی",
+      email: null,
+      role: "counselor",
+      counselorId: null,
+      counselorUsername: null,
+      createdAt: "2026-11-01T00:00:00.000Z",
+    },
+    {
+      id: counselorB.id,
+      username: "ahmadi",
+      fullName: "مریم احمدی",
+      email: null,
+      role: "counselor",
+      counselorId: null,
+      counselorUsername: null,
+      createdAt: "2026-11-02T00:00:00.000Z",
+    },
+    {
+      id: studentA.id,
+      username: "sara",
+      fullName: "سارا محمدی",
+      email: null,
+      role: "student",
+      counselorId: counselorA.id,
+      counselorUsername: "karimi",
+      createdAt: "2026-11-03T00:00:00.000Z",
+    },
+  ]);
   const [first] = categories.entries();
   for (const row of categories.entries()) store.registerCategory(row.id, row.label);
   return {
     store,
+    users,
     categories,
     categoryId: first.id,
     create: new CreateTicketUseCase(store, categories),
@@ -43,6 +91,7 @@ function build() {
     get: new GetTicketUseCase(store),
     reply: new ReplyTicketUseCase(store),
     status: new UpdateTicketStatusUseCase(store),
+    assign: new AssignTicketUseCase(store, users),
     stats: new TicketStatsUseCase(store),
     listCategories: new ListActiveTicketCategoriesUseCase(categories),
     manageCategories: new ManageTicketCategoriesUseCase(categories),
@@ -314,5 +363,223 @@ describe("support tickets", () => {
     await expect(uc.stats.execute({ actor: studentA })).rejects.toBeInstanceOf(
       ForbiddenError,
     );
+  });
+
+  it("assign: admin assigns the author's own counselor; re-assign overwrites; unassign clears", async () => {
+    const uc = build();
+    const ticket = await uc.create.execute({
+      actor: studentA,
+      categoryId: uc.categoryId,
+      title: "تیکت ارجاع",
+      content: "لطفاً به مشاورم ارجاع دهید.",
+    });
+    expect(ticket.authorCounselorId).toBe(counselorA.id);
+
+    const assigned = await uc.assign.execute({
+      actor: admin,
+      id: ticket.id,
+      counselorId: ticket.authorCounselorId,
+    });
+    expect(assigned.status).toBe("in_review");
+    expect(assigned.handledBy).toBe(admin.id);
+    expect(assigned.assignedCounselorId).toBe(counselorA.id);
+    expect(assigned.assignedCounselorName).toBe("نگار کریمی");
+    expect(assigned.assignedAt).toBeInstanceOf(Date);
+
+    const reassigned = await uc.assign.execute({
+      actor: admin,
+      id: ticket.id,
+      counselorId: counselorB.id,
+    });
+    expect(reassigned.assignedCounselorId).toBe(counselorB.id);
+
+    const unassigned = await uc.assign.execute({
+      actor: admin,
+      id: ticket.id,
+      counselorId: null,
+    });
+    expect(unassigned.assignedCounselorId).toBeNull();
+    expect(unassigned.assignedAt).toBeNull();
+    expect(unassigned.status).toBe("in_review");
+    expect(unassigned.handledBy).toBe(admin.id);
+
+    // Only `user:support` may assign: counselor and student are rejected.
+    await expect(
+      uc.assign.execute({
+        actor: counselorA,
+        id: ticket.id,
+        counselorId: counselorB.id,
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(
+      uc.assign.execute({
+        actor: studentA,
+        id: ticket.id,
+        counselorId: counselorA.id,
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("assign: assigning to a non-counselor target is assignee_invalid", async () => {
+    const uc = build();
+    const ticket = await uc.create.execute({
+      actor: studentA,
+      categoryId: uc.categoryId,
+      title: "تیکت هدف نامعتبر",
+      content: "متن",
+    });
+    await expect(
+      uc.assign.execute({ actor: admin, id: ticket.id, counselorId: studentA.id }),
+    ).rejects.toThrow("assignee_invalid");
+    await expect(
+      uc.assign.execute({ actor: admin, id: ticket.id, counselorId: admin.id }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      uc.assign.execute({ actor: admin, id: ticket.id, counselorId: "ghost" }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      uc.assign.execute({ actor: admin, id: ticket.id, counselorId: null }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it("assign-closed: a closed ticket rejects assignment but keeps its history", async () => {
+    const uc = build();
+    const ticket = await uc.create.execute({
+      actor: studentA,
+      categoryId: uc.categoryId,
+      title: "تیکت بسته برای ارجاع",
+      content: "متن",
+    });
+    await uc.assign.execute({ actor: admin, id: ticket.id, counselorId: counselorA.id });
+    await uc.status.execute({ actor: operator, id: ticket.id, to: "closed" });
+
+    await expect(
+      uc.assign.execute({ actor: admin, id: ticket.id, counselorId: counselorB.id }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    const kept = await uc.get.execute({ actor: admin, id: ticket.id });
+    expect(kept.ticket.assignedCounselorId).toBe(counselorA.id);
+  });
+
+  it("assigned-reply: the assignee reads and answers; the author reply re-opens", async () => {
+    const uc = build();
+    const ticket = await uc.create.execute({
+      actor: studentA,
+      categoryId: uc.categoryId,
+      title: "تیکت پاسخ مشاور",
+      content: "سؤالی دارم.",
+    });
+    await uc.assign.execute({ actor: admin, id: ticket.id, counselorId: counselorA.id });
+
+    const detail = await uc.get.execute({ actor: counselorA, id: ticket.id });
+    expect(detail.canReply).toBe(true);
+    expect(detail.canManage).toBe(false);
+    expect(detail.messages.length).toBeGreaterThan(0);
+
+    const answered = await uc.reply.execute({
+      actor: counselorA,
+      id: ticket.id,
+      content: "پاسخ مشاور.",
+    });
+    expect(answered.status).toBe("answered");
+    expect(answered.handledBy).toBe(counselorA.id);
+
+    const studentView = await uc.get.execute({ actor: studentA, id: ticket.id });
+    expect(studentView.messages.some((m) => m.content === "پاسخ مشاور.")).toBe(true);
+
+    const reopened = await uc.reply.execute({
+      actor: studentA,
+      id: ticket.id,
+      content: "سؤال بعدی.",
+    });
+    expect(reopened.status).toBe("open");
+  });
+
+  it("assigned-scope: a non-assignee counselor gets not-found; the assignee has no admin moves", async () => {
+    const uc = build();
+    const ticket = await uc.create.execute({
+      actor: studentA,
+      categoryId: uc.categoryId,
+      title: "تیکت دامنه",
+      content: "متن",
+    });
+    await uc.assign.execute({ actor: admin, id: ticket.id, counselorId: counselorA.id });
+
+    await expect(
+      uc.get.execute({ actor: counselorB, id: ticket.id }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    await expect(
+      uc.reply.execute({ actor: counselorB, id: ticket.id, content: "پاسخ" }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    await expect(
+      uc.status.execute({ actor: counselorA, id: ticket.id, to: "closed" }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("assigned-filter: the counselor's assigned list returns only assigned rows", async () => {
+    const uc = build();
+    const authored = await uc.create.execute({
+      actor: counselorA,
+      categoryId: uc.categoryId,
+      title: "تیکت نوشتهٔ مشاور",
+      content: "متن",
+    });
+    const assignedTicket = await uc.create.execute({
+      actor: studentA,
+      categoryId: uc.categoryId,
+      title: "تیکت ارجاعی",
+      content: "متن",
+    });
+    await uc.assign.execute({
+      actor: admin,
+      id: assignedTicket.id,
+      counselorId: counselorA.id,
+    });
+
+    const assignedList = await uc.list.execute({
+      actor: counselorA,
+      assigned: true,
+    });
+    const ids = assignedList.page.items.map((row) => row.id);
+    expect(ids).toContain(assignedTicket.id);
+    expect(ids).not.toContain(authored.id);
+
+    // A student's `assigned` param is ignored: still only their own rows.
+    const studentList = await uc.list.execute({ actor: studentA, assigned: true });
+    expect(studentList.page.items.every((row) => row.authorId === studentA.id)).toBe(true);
+
+    // The admin's `assigned` param is ignored too: support scope, full queue.
+    const adminList = await uc.list.execute({ actor: admin, assigned: true });
+    expect(adminList.canManage).toBe(true);
+    expect(adminList.page.items.map((row) => row.id)).toContain(authored.id);
+  });
+
+  // Exercises the fake's `from` guard; the production guard is the
+  // `updateMany({ where: { id, status: from } })` in
+  // prisma-support-ticket-repository.ts (adapter-test gap, no Prisma harness).
+  it("assign-conflict: a stale from-guard rejects the assignment write", async () => {
+    const uc = build();
+    const ticket = await uc.create.execute({
+      actor: studentA,
+      categoryId: uc.categoryId,
+      title: "تیکت تعارض ارجاع",
+      content: "متن",
+    });
+    await uc.store.setStatus({
+      id: ticket.id,
+      from: "open",
+      to: "answered",
+      handledBy: operator.id,
+      closedAt: null,
+    });
+    await expect(
+      uc.store.setAssignee({
+        id: ticket.id,
+        from: "open",
+        to: "in_review",
+        handledBy: admin.id,
+        assignedCounselorId: counselorA.id,
+        assignedAt: new Date(),
+      }),
+    ).rejects.toBeInstanceOf(ConflictError);
   });
 });

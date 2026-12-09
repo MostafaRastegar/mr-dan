@@ -149,6 +149,7 @@ export function SupportQueueView(props: {
               status,
               q: "",
               page: 1,
+              assigned: false,
             })}
             data-testid={TEST_IDS.SUPPORT_TICKET.STAT(status)}
             className="rounded-card border border-hairline bg-white p-4 transition hover:border-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"

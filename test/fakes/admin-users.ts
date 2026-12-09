@@ -63,14 +63,10 @@ export class FakeAdminUsersRepository implements AdminUsersRepositoryPort {
   }
 
   async listCounselors(): Promise<AdminCounselorOption[]> {
-    const ids = new Set(
-      [...this.rows.values()]
-        .map((row) => row.counselorId)
-        .filter((id): id is string => id !== null),
-    );
-    return [...ids]
-      .map((id) => ({ id, username: this.rows.get(id)?.username ?? id }))
-      .sort((a, b) => a.username.localeCompare(b.username));
+    return [...this.rows.values()]
+      .filter((row) => row.role === "counselor")
+      .map((row) => ({ id: row.id, username: row.username, fullName: row.fullName }))
+      .sort((a, b) => a.fullName.localeCompare(b.fullName));
   }
 
   async findById(id: string): Promise<AdminUserRow | null> {

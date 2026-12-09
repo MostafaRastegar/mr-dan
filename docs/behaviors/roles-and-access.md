@@ -1,6 +1,6 @@
 ---
-last_verified: 2026-12-04
-source_files: src/server/advising-guards.ts, src/modules/advising/domain/models.ts, src/modules/advising/domain/capabilities.ts, src/modules/advising/application/planning-access.ts, src/modules/advising/application/groups.ts, src/modules/advising/application/schedule.ts, src/modules/advising/application/study-plan.ts, src/modules/advising/application/free-time.ts, src/modules/advising/application/weekly-goal.ts, src/modules/advising/application/school-program.ts, src/modules/advising/application/homework.ts, src/modules/advising/application/nutrition.ts, src/app/(advising)/advising-nav.config.ts, src/app/(advising)/layout.tsx, src/app/(advising)/dashboard/page.tsx, src/app/(advising)/counselor/page.tsx, src/app/(advising)/counselor/counselor-dashboard.server.tsx, src/app/(advising)/counselor/counselor-dashboard.vm.tsx, src/app/(advising)/counselor/counselor-dashboard.view.tsx, src/modules/advising/application/counselor-dashboard.ts, src/modules/advising/presentation/counselor-dashboard-table.ts, src/app/(advising)/counselor/students/page.tsx, src/app/(advising)/counselor/students/[studentId]/page.tsx, src/app/(advising)/counselor/students/[studentId]/student-detail.read.ts, src/app/(advising)/counselor/students/[studentId]/student-detail.read.test.ts, src/app/admin/users/page.tsx, src/modules/advising/presentation/schedule-schemas.ts, src/app/(advising)/schedule/school-program.actions.ts, src/app/(advising)/schedule/study-log.actions.ts, src/app/(advising)/schedule/page.tsx, test/architecture.test.ts
+last_verified: 2026-12-09
+source_files: src/server/advising-guards.ts, src/modules/advising/application/support-ticket.ts, src/modules/advising/domain/models.ts, src/modules/advising/domain/ports.ts, src/modules/advising/domain/capabilities.ts, src/modules/advising/application/planning-access.ts, src/modules/advising/application/groups.ts, src/modules/advising/application/schedule.ts, src/modules/advising/application/study-plan.ts, src/modules/advising/application/free-time.ts, src/modules/advising/application/weekly-goal.ts, src/modules/advising/application/school-program.ts, src/modules/advising/application/homework.ts, src/modules/advising/application/nutrition.ts, src/app/(advising)/advising-nav.config.ts, src/app/(advising)/layout.tsx, src/app/(advising)/dashboard/page.tsx, src/app/(advising)/counselor/page.tsx, src/app/(advising)/counselor/counselor-dashboard.server.tsx, src/app/(advising)/counselor/counselor-dashboard.vm.tsx, src/app/(advising)/counselor/counselor-dashboard.view.tsx, src/modules/advising/application/counselor-dashboard.ts, src/modules/advising/presentation/counselor-dashboard-table.ts, src/app/(advising)/counselor/students/page.tsx, src/app/(advising)/counselor/students/[studentId]/page.tsx, src/app/(advising)/counselor/students/[studentId]/student-detail.read.ts, src/app/(advising)/counselor/students/[studentId]/student-detail.read.test.ts, src/app/(advising)/support/page.tsx, src/app/(advising)/support/support.read.ts, src/app/admin/support/[ticketId]/ticket.view.tsx, src/app/admin/users/page.tsx, src/modules/advising/presentation/schedule-schemas.ts, src/app/(advising)/schedule/school-program.actions.ts, src/app/(advising)/schedule/study-log.actions.ts, src/app/(advising)/schedule/page.tsx, test/architecture.test.ts
 ---
 
 # Behavior: roles and access
@@ -81,7 +81,13 @@ view the user directory and support users, but cannot change roles or touch RAG.
   `/admin/support` and sees every ticket, and `/admin/support/categories`
   manages the category catalog with the same capability; a student or counselor
   reaching either admin path is redirected to `/profile`. Category management is
-  retire (`active=false`) only — there is no delete path.
+  retire (`active=false`) only — there is no delete path. A counselor assigned to
+  a ticket (`SupportTicket.assignedCounselorId === actor.id`) gains read + reply
+  on that one ticket without `user:support`: `GetTicketUseCase` /
+  `ReplyTicketUseCase` accept the assignee when not closed, `ListTicketsUseCase`
+  honors `assigned: true` as scope `{kind:"assigned"}`, and any foreign or
+  unassigned ticket is `NotFoundError` (no existence leak); the assignee gains no
+  admin transitions.
 - When `groups.ts` is inspected, it imports the single `Actor` type from
   `planning-access.ts`; no local copy exists.
 - When the operator signs in, the `(advising)` nav shows `/profile`, `/chat` and

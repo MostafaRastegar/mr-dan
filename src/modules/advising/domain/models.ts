@@ -153,6 +153,7 @@ export interface AdminUserRow {
 export interface AdminCounselorOption {
   id: string;
   username: string;
+  fullName: string;
 }
 
 export interface Page<T> {
@@ -715,6 +716,13 @@ export interface SupportTicket {
   authorId: string;
   authorName: string;
   authorRole: Role;
+  /** The author's own counselor (join-filled); null when they have none. */
+  authorCounselorId: string | null;
+  authorCounselorName: string | null;
+  /** Support assignment: the counselor who answers this ticket. */
+  assignedCounselorId: string | null;
+  assignedCounselorName: string | null;
+  assignedAt: Date | null;
   categoryId: string;
   categoryLabel: string;
   title: string;

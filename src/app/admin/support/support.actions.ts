@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  assignTicketSchema,
   replyTicketSchema,
   ticketTransitionSchema,
 } from "@/modules/advising/presentation/ticket-schemas";
@@ -42,6 +43,25 @@ export async function setTicketStatusAction(
       actor: { id: user.id, role: user.role },
       id: input.id,
       to: input.to,
+    });
+    return { id: ticket.id };
+  });
+}
+
+/** Assign / re-assign / unassign a ticket (counselorId omitted = unassign). */
+export async function assignTicketAction(
+  _previous: ActionState<{ id: string }> | null,
+  formData: FormData,
+): Promise<ActionState<{ id: string }>> {
+  const { user } = await requireSessionUser();
+  return runAction(async () => {
+    const input = assignTicketSchema.parse(formValues(formData));
+    const tickets = getContainer().advising.tickets;
+    if (!tickets) throw new Error("support tickets unavailable");
+    const ticket = await tickets.assign.execute({
+      actor: { id: user.id, role: user.role },
+      id: input.id,
+      counselorId: input.counselorId ?? null,
     });
     return { id: ticket.id };
   });
