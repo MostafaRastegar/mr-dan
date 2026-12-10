@@ -34,6 +34,21 @@ services:
       timeout: 3s
       retries: 10
 
+  uptime-kuma:
+    image: hub.hamdocker.ir/louislam/uptime-kuma:2
+    container_name: uptime-kuma
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    volumes:
+      - uptime-kuma-data:/app/data
+    environment:
+      - TZ=Asia/Tehran
+    networks:
+      - app_network
+    extra_hosts:
+        - "host.docker.internal:host-gateway"
+
   # app:
   #   build: .
   #   profiles: ["full"]
@@ -52,6 +67,7 @@ services:
   #       condition: service_healthy
   #     chromadb:
   #       condition: service_healthy
+
 networks:
   app_network:
     driver: bridge
@@ -59,3 +75,4 @@ networks:
 volumes:
   postgres-data:
   chroma-data:
+  uptime-kuma-data:
